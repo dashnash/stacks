@@ -1,0 +1,51 @@
+# Throwaway spike for stacks#179 Phase 0. Not part of DashyHQ; never merged.
+#   brew install xcodegen && xcodegen generate --spec spikes/179-body-tracking/project.yml
+name: BodySpike
+options:
+  bundleIdPrefix: ninja.dashnash.spike
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.1"
+packages:
+  BodySpikeCore:
+    path: Core
+targets:
+  BodySpike:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["Info.plist"]
+    dependencies:
+      - package: BodySpikeCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ninja.dashnash.spike.body179
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Body Spike
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: Body Spike measures how fast this iPhone tracks your body. No picture is saved or sent.
+schemes:
+  BodySpike:
+    build:
+      targets:
+        BodySpike: all
+    run:
+      # Release, no debugger: a Debug build would time unoptimised code.
+      config: Release
+      debugEnabled: false
