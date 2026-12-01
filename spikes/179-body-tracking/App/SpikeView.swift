@@ -54,7 +54,7 @@ struct SpikeView: View {
     /// The device check for left and right: what Vision calls the hand you hold up.
     private var raised: String? {
         guard let b = model.frame.body else { return nil }
-        func up(_ wrist: Joint, _ shoulder: Joint) -> Bool {
+        func up(_ wrist: BodySpikeCore.Joint, _ shoulder: BodySpikeCore.Joint) -> Bool {
             guard let w = b.point(wrist), let s = b.point(shoulder) else { return false }
             return w.y < s.y
         }
@@ -130,7 +130,7 @@ struct SpikeView: View {
 
     private func one(_ v: Double?) -> String { v.map { String(format: "%.1f", $0) } ?? "-" }
 
-    private func angle(_ a: Joint, _ b: Joint, _ c: Joint) -> String {
+    private func angle(_ a: BodySpikeCore.Joint, _ b: BodySpikeCore.Joint, _ c: BodySpikeCore.Joint) -> String {
         let image = model.frame.image
         return model.frame.body?.angle(a, b, c, aspect: image.w / image.h).map { String(format: "%.0f°", $0) } ?? "-"
     }
@@ -163,7 +163,7 @@ struct Overlay: View {
                     path.addLine(to: at(q))
                     context.stroke(path, with: .color(.white), lineWidth: 4)
                 }
-                for joint in Joint.allCases {
+                for joint in BodySpikeCore.Joint.allCases {
                     guard let p = body.point(joint) else { continue }
                     let c = at(p)
                     let color: Color = joint.isLeft ? .green : joint.isRight ? .orange : .white

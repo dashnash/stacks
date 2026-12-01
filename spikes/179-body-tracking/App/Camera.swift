@@ -38,7 +38,7 @@ final class Camera: NSObject, @unchecked Sendable {
     private var bufferFacts = ""
     private var maskFacts = ""
 
-    private static let joints: [(VNHumanBodyPoseObservation.JointName, Joint)] = [
+    private static let joints: [(VNHumanBodyPoseObservation.JointName, BodySpikeCore.Joint)] = [
         (.nose, .nose), (.leftEye, .leftEye), (.rightEye, .rightEye), (.leftEar, .leftEar), (.rightEar, .rightEar), (.neck, .neck),
         (.leftShoulder, .leftShoulder), (.rightShoulder, .rightShoulder), (.leftElbow, .leftElbow), (.rightElbow, .rightElbow),
         (.leftWrist, .leftWrist), (.rightWrist, .rightWrist), (.root, .root), (.leftHip, .leftHip), (.rightHip, .rightHip),
@@ -258,7 +258,7 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
 
     private static func body(_ o: VNHumanBodyPoseObservation) -> TrackedBody {
         let points = (try? o.recognizedPoints(.all)) ?? [:]
-        var joints: [Joint: TrackedBody.Seen] = [:]
+        var joints: [BodySpikeCore.Joint: TrackedBody.Seen] = [:]
         for (name, joint) in Camera.joints {
             // Vision's origin is the bottom left; confidence 0 means the point is invalid.
             guard let p = points[name], p.confidence > 0 else { continue }
