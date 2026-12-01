@@ -1,7 +1,7 @@
 # #95 Runner registration token can administer this repo (SEC-02)
 
-**Status: specced, not implemented (the owner chose to skip it for now).** The work lives in the
-homelab repo, which isn't attached to Stacks sessions.
+**Status: implemented 2026-12-01 in the homelab repo** (homelab #601 plan 4.8). The text below is the
+spec as written before that.
 
 The self-hosted runners register with a fine-grained PAT holding **Administration: read and write**
 on `dashnash/stacks` (vault key `github_runner_stacks_pat_prod`, `/etc/github-runner/pat` on
