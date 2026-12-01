@@ -1,6 +1,6 @@
 # Owner steps for the P1 fixes
 
-**Status (2026-11-18): done except #95** (deferred, tracked in another session) and two dated
+**Status (2026-12-01): done except** two dated
 checks under #97 (a reminder is set for 2026-12-02). Also confirm the #99 code-security settings.
 
 Everything an agent can't do for the November 2026 P1 issues: AWS with admin credentials, GitHub
@@ -22,9 +22,10 @@ All P1 PRs are merged and deployed.
 - [x] Re-run **Deploy** (or wait for the next merge) and check that staging is still green.
 - Ongoing: from now on, tag each production parameter after `put-parameter`. The commands are in `docs/SETUP.md` §7/§8 and `docs/IOS_SETUP.md`.
 
-## #95 Runner token ([spec](specs/95-runner-token-scope.md), not implemented)
+## #95 Runner token ([spec](specs/95-runner-token-scope.md), implemented in the homelab repo)
 
-- [ ] Deferred by choice. In the homelab repo: fix the vault exposure first, then follow the spec. A
+- [x] Done 2026-11-30 and 2026-12-01 (homelab #601): the runners register through the GitHub App
+  `dashnash-stacks-runner`, and the old PAT is revoked and deleted from the store and the host. A
   GitHub App changes the token's lifetime and where it's stored, **not** its scope: on a user-owned
   repo, runner registration always needs repo Administration.
 
