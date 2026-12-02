@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AccountMenu, ApiError, BuildVersion, ErrorNote, Spinner, useApi, useHashRoute, usePrewarmRoom, useStacks } from '@stacks/web';
 import { manifest } from '../../api/manifest';
 import { Phone } from './Phone';
+import { Rooms } from './Rooms';
 import { Screen } from './Screen';
 
 /** A desktop (a fine pointer) starts rooms; phones join them. */
@@ -59,6 +60,8 @@ function JoinByCode() {
 
 function Home() {
   const api = useApi();
+  const { session } = useStacks();
+  const admin = !!session?.canManageAccess;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [desktop] = useState(isDesktop);
@@ -94,7 +97,21 @@ function Home() {
         </p>
       )}
       <ErrorNote error={error} className="error" />
+      {error instanceof ApiError && error.code === 'TOO_MANY_GAMES' && (
+        <p className="small">
+          {admin ? (
+            <a href="#/rooms">See the running rooms and close one</a>
+          ) : (
+            'Rooms end on their own after 10 minutes without anyone moving, or ask whoever manages Mirror to close one.'
+          )}
+        </p>
+      )}
       <JoinByCode />
+      {admin && (
+        <p className="small">
+          <a href="#/rooms">Running rooms</a>
+        </p>
+      )}
     </section>
   );
 }
@@ -107,6 +124,7 @@ function Routed() {
   const [page, id] = segments;
   if (signedIn && page === 'room' && id) return <Screen key={id} roomId={id} />;
   if (signedIn && page === 'phone' && id) return <Phone key={id} roomId={id} />;
+  if (signedIn && page === 'rooms') return <Rooms key={`${session.user.id}:${session.role}`} />;
   if (page === 'autoplay') return <Spinner />;
   return signedIn ? <Home key={`${session.user.id}:${session.role}`} /> : <Landing />;
 }

@@ -79,6 +79,23 @@ the owner's pasted logs at the gate.
   sends `{ status: 'stopped' }`; **Start again** is on the phone and the desktop (the desktop's asks
   the phone).
 
+### Running rooms (added after the first release, on the owner's ask)
+
+The owner hit "Too many games running" (`maxRooms: 2`). Two changes:
+
+- **A room ends a minute after its desktop goes.** Closing the desktop tab didn't end a room: the
+  phone kept sending frames, so it never went idle and held its place until `maxHours` (1 h). Now
+  the server ends it `SCREEN_GONE_END_MS` (60 s) after the owner's screen seat is let go (the
+  runtime lets a seat go 20 s after it drops), keeping the run's summary as its results. A screen
+  that comes back in time keeps it going.
+- **Running rooms** (`#/rooms`, for people who manage access, linked from Home and from the
+  "Too many games" error): every open or starting room with its code, who started it and when,
+  and who holds its seats, with **Close** (two steps; it ends the room for everyone). It uses the
+  platform's `GET /rooms` and `POST /rooms/:id/end` (creator or access managers only). The seats'
+  names need the room view to list them (a separate platform PR adds `seats`); until then the
+  page shows how many seats are taken. Pre-warmed rooms aren't listed: `POST /rooms` retires the
+  oldest one itself when the limit is reached.
+
 ### Preview
 
 **Default `preview: 'inset'`** until the Phase 1 gate shows whether WebKit slows the page under the

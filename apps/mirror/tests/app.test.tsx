@@ -204,3 +204,48 @@ describe('Mirror: explained, not broken', () => {
     expect(await screen.findByRole('img', { name: 'QR code to open Mirror on your phone' }, T)).toBeInTheDocument();
   });
 });
+
+describe('Mirror: running rooms (owners)', () => {
+  const OLIVE = 'olive@demo.stacks';
+  const go = (hash: string) => act(() => void (window.location.hash = hash));
+
+  /** Start a room from Home (the desktop joins it), then come back home. */
+  async function startRoom() {
+    go('#/');
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }, T));
+    await waitFor(() => expect(window.location.hash).toMatch(/^#\/room\//), T);
+    await screen.findByRole('region', { name: 'Your wireframe' }, T);
+  }
+
+  it('lists the running rooms with who started them, and closes one', async () => {
+    await renderDemo(OLIVE);
+    await startRoom();
+    go('#/');
+    await userEvent.click(await screen.findByRole('link', { name: 'Running rooms' }, T));
+    const list = await screen.findByRole('region', { name: 'Running rooms' }, T);
+    const row = await within(list).findByRole('listitem', {}, T);
+    expect(row).toHaveTextContent(/started by Olive/);
+    expect(row).toHaveTextContent(/seats taken|desktop/);
+    await userEvent.click(within(row).getByRole('button', { name: 'Close' }));
+    await userEvent.click(within(row).getByRole('button', { name: /^Close .* now$/ }));
+    expect(await within(list).findByText('No rooms running.', {}, T)).toBeInTheDocument();
+  });
+
+  it('is only for people who manage access', async () => {
+    await renderDemo(MAX);
+    go('#/rooms');
+    expect(await screen.findByRole('alert', {}, T)).toHaveTextContent('Only people who manage access');
+    go('#/');
+    expect(await screen.findByRole('button', { name: 'Start' }, T)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Running rooms' })).toBeNull();
+  });
+
+  it('points owners at it when every room is taken', async () => {
+    await renderDemo(OLIVE);
+    for (let i = 0; i < (manifest.gameServer?.maxRooms ?? 4); i++) await startRoom();
+    go('#/');
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }, T));
+    expect(await screen.findByText(/Too many games running/, {}, T)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See the running rooms and close one' })).toHaveAttribute('href', '#/rooms');
+  });
+});

@@ -11,6 +11,7 @@ import {
   DEFAULT_OPTS,
   DEVICE,
   PHONE_STATUSES,
+  SCREEN_GONE_END_MS,
   TICK_HZ,
   type Opts,
   type PhoneStats,
@@ -38,6 +39,8 @@ export interface State {
   opts: Opts;
   run: number;
   summary: RunSummary | null;
+  /** When the owner's last screen seat went (null while one is here). */
+  screenGoneAt: number | null;
 }
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -123,6 +126,7 @@ export default defineGame<State, ServerEvent, Snapshot>({
     opts: { ...DEFAULT_OPTS },
     run: 0,
     summary: null,
+    screenGoneAt: null,
   }),
   onJoin: (s, p) => {
     if (s.owner === null) s.owner = p.userId;
@@ -130,6 +134,7 @@ export default defineGame<State, ServerEvent, Snapshot>({
       s.room.send(p.id, { notYours: true });
       return;
     }
+    if (p.device === DEVICE.screen) s.screenGoneAt = null;
     if (p.device === DEVICE.phone) {
       // A new phone (or the same one rejoining after its seat was let go) starts over.
       s.phone = p.id;
@@ -140,6 +145,7 @@ export default defineGame<State, ServerEvent, Snapshot>({
     }
   },
   onLeave: (s, p) => {
+    if (mine(s, p) && p.device === DEVICE.screen) s.screenGoneAt = s.room.elapsedMs;
     if (p.id === s.phone) {
       s.phone = null;
       s.frame = null;
@@ -186,6 +192,13 @@ export default defineGame<State, ServerEvent, Snapshot>({
     } else if ('summary' in event) {
       const sum = validSummary(event.summary);
       if (sum) s.summary = sum;
+    }
+  },
+  // Nobody is watching: end the room (its summary is kept) rather than let the phone hold it open.
+  tick: (s) => {
+    if (s.screenGoneAt !== null && s.room.elapsedMs - s.screenGoneAt >= SCREEN_GONE_END_MS) {
+      s.screenGoneAt = null;
+      s.room.end(s.summary ? { v: 1, startedAt: s.startedAt, ...s.summary } : undefined);
     }
   },
   snapshot: (s, p): Snapshot => {

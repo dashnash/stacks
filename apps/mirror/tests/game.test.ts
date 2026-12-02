@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { playGame, type TestPlayer } from '@stacks/testing';
 import { BODY_JOINTS, fakeBody, type BodyBatch, type BodyFrame } from '@stacks/native';
 import game from '../game/server';
-import { AWAY_MS, type PhoneSnapshot, type PhoneStats, type Results, type RunSummary, type ScreenSnapshot, type ServerEvent } from '../game/protocol';
+import { AWAY_MS, SCREEN_GONE_END_MS, type PhoneSnapshot, type PhoneStats, type Results, type RunSummary, type ScreenSnapshot, type ServerEvent } from '../game/protocol';
 import { pack } from '../game/wire';
 
 const ANN = 'ann@test.dev';
@@ -92,6 +92,30 @@ describe('pairing and ownership', () => {
     again.input(pack(fakeFrame(), 0, 200));
     g.advance(50);
     expect(screen.state!.f?.s).toBe(0);
+  });
+
+  it('ends itself a minute after the screen goes, even while the phone tracks', () => {
+    const { g, screen, phone } = setup();
+    phone.event({ status: 'live' });
+    screen.leave();
+    for (let t = 0; t < SCREEN_GONE_END_MS - 1000; t += 1000) {
+      phone.input(pack(fakeFrame(), t + 1, t));
+      g.advance(1000);
+    }
+    expect(g.ended).toBeFalsy();
+    g.advance(2000);
+    expect(g.ended).toBeTruthy();
+  });
+
+  it('keeps going when the screen comes back in time', () => {
+    const { g, screen, phone } = setup();
+    phone.event({ status: 'live' });
+    screen.leave();
+    g.advance(SCREEN_GONE_END_MS / 2);
+    g.join(ANN, { device: 'screen' });
+    g.advance(SCREEN_GONE_END_MS);
+    phone.event({ ping: 1 });
+    expect(g.ended).toBeFalsy();
   });
 
   it('forgets the phone when its seat goes', () => {
