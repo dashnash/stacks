@@ -418,6 +418,12 @@ describe("fakeBody", () => {
       processed: 30,
     });
     expect(r.stats[1]!.tracked).toBeGreaterThanOrEqual(29);
+    expect(r.stats.every((st) => st.tracked <= st.processed)).toBe(true);
+    r.fb.thermal('critical');
+    r.c.advance(3000);
+    expect(r.stats.at(-1)).toMatchObject({ hz: 15, processed: 15 });
+    expect(r.stats.at(-1)!.tracked).toBeGreaterThanOrEqual(14);
+    expect(r.stats.every((st) => st.tracked <= st.processed)).toBe(true);
   });
 
   it("drops the right wrist one frame in three when seated, and sends nobody as no joints", async () => {

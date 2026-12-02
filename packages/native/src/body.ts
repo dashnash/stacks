@@ -593,7 +593,7 @@ export function fakeBody(opts: FakeBodyOptions = {}) {
           batch.frames = frames.slice(-BODY_LIMITS.maxFramesPerBatch);
         if (t >= nextStats - 1) {
           const since = (nextStats - t0) / 1000 - 1;
-          tracked = tracked.filter((s) => s >= since);
+          tracked = tracked.filter((s) => s > since + 1e-9); // the last second, not both of its ends
           nextStats += 1000;
           const outlineOn = a.outline && degrade.applied(a.hz).outlineEvery > 0;
           batch.stats = {
