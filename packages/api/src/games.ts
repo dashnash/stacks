@@ -105,6 +105,11 @@ export interface Room {
   maxPlayers: number;
   /** Seats taken (people who joined and haven't left; one person on two devices holds two). */
   players: number;
+  /**
+   * Who holds them (empty once ended). The game server lets a seat go 20 s after its device drops,
+   * so these are the devices connected now, or within those 20 s. Names only, never emails.
+   */
+  seats: RoomSeat[];
   endedAt?: string;
   /** Why it ended: `idle`, `time`, `ended` (by its creator or an approver), `stopped`, `error`. */
   endedReason?: string;
@@ -173,6 +178,19 @@ export interface GamePlayerInfo {
 export interface GameSeatInfo extends GamePlayerInfo {
   userId: string;
   device: string;
+}
+
+/** A taken seat, as a room lists it: `joinedAt` is absent on seats recorded before it was. */
+export interface RoomSeat extends GameSeatInfo {
+  joinedAt?: string;
+}
+
+type SeatItem = Item & Partial<GameSeatInfo> & { joinedAt?: string };
+
+/** A seat record as a {@link RoomSeat} (older records may lack `userId` and `device`: the seat id is the user id then). */
+function seatOf(p: SeatItem): RoomSeat {
+  const id = p.id ?? p.SK.slice('PLAYER#'.length);
+  return { id, userId: p.userId ?? id, device: p.device ?? DEFAULT_DEVICE, name: p.name ?? '', ...(p.joinedAt ? { joinedAt: p.joinedAt } : {}) };
 }
 
 /**
@@ -318,6 +336,7 @@ async function view(store: Store, meta: RoomMeta, warmMs: number): Promise<Room>
   const endedAt = meta.endedAt ?? server?.endedAt;
   // The API's `unused` wins: retiring a warm room stops its task, which then reports `stopped`.
   const endedReason = meta.endedReason === 'unused' ? 'unused' : (server?.reason ?? meta.endedReason);
+  const seats = ended ? [] : (items.filter((i) => i.SK.startsWith('PLAYER#')) as SeatItem[]).map(seatOf);
   return {
     id: meta.id,
     code: meta.code,
@@ -326,7 +345,8 @@ async function view(store: Store, meta: RoomMeta, warmMs: number): Promise<Room>
     createdBy: { id: meta.createdBy, name: meta.createdByName },
     createdAt: meta.createdAt,
     maxPlayers: meta.maxPlayers,
-    players: ended ? 0 : items.filter((i) => i.SK.startsWith('PLAYER#')).length,
+    players: seats.length,
+    seats,
     ...(ended && endedAt ? { endedAt } : {}),
     ...(ended && endedReason ? { endedReason } : {}),
     ...(server?.results !== undefined ? { results: server.results } : {}),
@@ -667,7 +687,8 @@ export function gameRooms(deps: AppDeps, manifest: AppManifest) {
         if (mine.length >= MAX_SEATS_PER_USER) throw new HttpError(409, `You are already in this game on ${MAX_SEATS_PER_USER} devices`, 'TOO_MANY_SEATS');
       }
       const now = deps.now();
-      if (!already) await store.put({ ...key, ...seat, joinedAt: now.toISOString() });
+      const joinedAt = now.toISOString();
+      if (!already) await store.put({ ...key, ...seat, joinedAt });
       const exp = Math.floor(now.getTime() / 1000) + TICKET_TTL_SECONDS;
       const ticket = await signGameTicket(await deps.games.key(), { roomId: id, userId: player.id, device, name: player.name, exp });
       // TURN credentials outlive the ticket: they must last as long as the connection may.
@@ -681,7 +702,7 @@ export function gameRooms(deps: AppDeps, manifest: AppManifest) {
         iceServers,
         channels: { room: roomChannels.room(id), toServer: roomChannels.toServer(id), toMe: roomChannels.toPlayer(id, player.id) },
         player: seat,
-        room: already ? room : { ...room, players: room.players + 1 },
+        room: already ? room : { ...room, players: room.players + 1, seats: [...room.seats, { ...seat, joinedAt }] },
       };
     },
 

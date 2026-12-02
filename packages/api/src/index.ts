@@ -94,4 +94,4 @@ export {
   TURN_KEY_NAMES,
   verifyGameTicket,
 } from './games';
-export type { GamePlayerInfo, GameSeatInfo, Games, GameTicket, IceCandidateInit, IceServer, JoinResponse, Room, RoomServerRecord, RoomStatus, ToPlayerSignal, ToServerSignal } from './games';
+export type { GamePlayerInfo, GameSeatInfo, Games, GameTicket, IceCandidateInit, IceServer, JoinResponse, Room, RoomSeat, RoomServerRecord, RoomStatus, ToPlayerSignal, ToServerSignal } from './games';
