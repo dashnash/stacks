@@ -13,7 +13,7 @@
   "defaultRole": "PLAYER",
   "publicRoutes": ["/"],
   "modules": [],
-  "native": ["motion", "haptics", "screen"],
+  "native": ["motion", "haptics", "screen", "body"],
   "accountMenu": "standard",
   "owners": ["dashiell.nash@gmail.com"]
 }

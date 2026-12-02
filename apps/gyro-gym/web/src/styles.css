@@ -86,3 +86,13 @@ button { font: inherit; cursor: pointer; }
   .graphs { grid-template-columns: 1fr; }
   .big { font-size: 1.25rem; }
 }
+
+.body-view { position: relative; display: flex; justify-content: center; margin-bottom: 8px; }
+.body-canvas { width: min(270px, 70vw); aspect-ratio: 9 / 16; background: radial-gradient(circle, #1d2320 0%, #121513 75%); border: 1px solid var(--line); border-radius: 12px; touch-action: none; }
+.body-lost, .body-people { position: absolute; left: 0; right: 0; text-align: center; font-weight: 800; margin: 0; }
+.body-lost { top: 45%; color: var(--bad); font-size: 1.3rem; }
+.body-people { bottom: 8px; color: #ffb84d; font-size: 0.85rem; }
+.body-stats { grid-template-columns: repeat(3, 1fr); }
+.body-log { white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; background: #151917; border-radius: 8px; padding: 8px; overflow-x: auto; }
+/* Keep clear of the app's inset camera view (DashyHQ 1.2.0+, bottom left). */
+.body-panel { padding-bottom: var(--stacks-native-body-inset, 0px); }

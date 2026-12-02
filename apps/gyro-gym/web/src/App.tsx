@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AccountMenu, BuildVersion, useHashRoute } from '@stacks/web';
 import type { Attitude } from '@stacks/native';
 import { manifest } from '../../api/manifest';
+import { Body } from './Body';
 import { Kit } from './Kit';
 import { Lab } from './Lab';
 import { Maze } from './Maze';
@@ -12,6 +13,7 @@ const TABS = [
   { path: '/', label: 'Lab' },
   { path: '/kit', label: 'Kit' },
   { path: '/maze', label: 'Maze' },
+  { path: '/body', label: 'Body' },
 ] as const;
 
 /** Everything works signed in or out: nothing is stored on the server. */
@@ -36,7 +38,7 @@ export function App() {
             </a>
           ))}
         </nav>
-        <main>{tab.path === '/kit' ? <Kit /> : tab.path === '/maze' ? <Maze /> : <Lab />}</main>
+        <main>{tab.path === '/kit' ? <Kit /> : tab.path === '/maze' ? <Maze /> : tab.path === '/body' ? <Body /> : <Lab />}</main>
         {/* Platform rule: the build is shown on every screen (tools/app-conformance). */}
         <footer className="foot muted small">
           {manifest.tagline} · <BuildVersion className="build" />
