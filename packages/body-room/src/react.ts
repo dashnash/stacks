@@ -49,7 +49,10 @@ export interface BodyPhoneOptions {
   sendInput: (input: PhoneInput) => void;
   /** The settings to run with, from the phone's snapshot; `run` goes up when the desktop asks to start again. */
   settings: { opts: BodyOpts; run: number } | null;
-  /** The app's line under the framing guide in the phone's own preview (≤ 120 characters). */
+  /**
+   * The app's line under the framing guide in the phone's own preview (≤ 120 characters). It is
+   * read when tracking (re)starts: changing it doesn't restart the camera.
+   */
   prompt?: string;
 }
 
@@ -125,12 +128,17 @@ export function useBodyPhone(o: BodyPhoneOptions): BodyPhone {
 
   // Track with the room's settings; again whenever they change or someone asks to start again.
   const opts = settings?.opts;
-  const runKey = settings && opts ? `${opts.mode}|${opts.outline}|${opts.preview}|${settings.run}|${local}|${prompt ?? ''}` : null;
+  const runKey = settings && opts ? `${opts.mode}|${opts.outline}|${opts.preview}|${settings.run}|${local}` : null;
   const optsRef = useRef(opts);
   optsRef.current = opts;
+  const promptRef = useRef(prompt);
+  promptRef.current = prompt;
+  const runKeyRef = useRef(runKey);
+  runKeyRef.current = runKey;
   const lastKey = useRef<string | null>(null);
   useEffect(() => {
     const op = optsRef.current;
+    const prompt = promptRef.current;
     if (!live || !allowed || !op || !runKey) return;
     // Stopped or failed: wait for a new request (a settings change, Start again).
     if (STOPPED.includes(statusRef.current.status) && lastKey.current === runKey) return;
@@ -166,7 +174,7 @@ export function useBodyPhone(o: BodyPhoneOptions): BodyPhone {
         recent.current.push(t);
         const tc = clock.toServer(t - frame.ms);
         if (tc === null) return; // no clock yet: the first pong comes within a round trip
-        input.current(pack(frame, ++seq.current, tc));
+        input.current(pack(frame, seq.current++, tc));
       },
     );
     stop.ready.then(
@@ -182,7 +190,7 @@ export function useBodyPhone(o: BodyPhoneOptions): BodyPhone {
     };
     streamStop.current = end;
     return end;
-  }, [live, allowed, runKey, report, clock, prompt]);
+  }, [live, allowed, runKey, report, clock]);
 
   useEffect(
     () => () => {
@@ -194,6 +202,8 @@ export function useBodyPhone(o: BodyPhoneOptions): BodyPhone {
 
   const stop = useCallback(() => {
     streamStop.current?.();
+    // Holds even before tracking has begun: the stream waits for a new request (Start again, a setting).
+    lastKey.current = runKeyRef.current;
     report('stopped');
   }, [report]);
   const startAgain = useCallback(() => setLocal((n) => n + 1), []);

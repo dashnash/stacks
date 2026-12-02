@@ -310,14 +310,26 @@ describe('stats, the clock and the app’s own events', () => {
     expect(pong.pong.s).toBeGreaterThanOrEqual(1000);
   });
 
-  it('leaves the owner’s other events to the app, and swallows everyone else’s', () => {
+  it('leaves only the owner’s screen events to the app: not the phone’s, a replaced phone’s or anyone else’s', () => {
     const { g, screen, phone } = setup();
     const bob = g.join(BOB, { device: 'screen' });
     screen.event({ game: 'start' });
-    phone.event({ wave: true });
+    phone.event({ restart: true });
     bob.event({ game: 'end' });
     screen.event('not an object');
     g.advance(20);
-    expect(screen.state!.app).toBe(2);
+    expect(screen.state!.app).toBe(1);
+    // A second phone takes the seat over; the old seat's events are ignored too.
+    g.join(ANN, { device: 'phone' });
+    phone.event({ opts: { mode: 'full' } });
+    g.advance(20);
+    expect(screen.state!.app).toBe(1);
+  });
+
+  it('relays only stats with every drop count', () => {
+    const { g, screen, phone } = setup();
+    phone.event({ stats: { ...stats(), drops: {} } });
+    g.advance(20);
+    expect(events(screen).some((e) => 'stats' in e)).toBe(false);
   });
 });

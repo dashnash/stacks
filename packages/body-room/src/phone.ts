@@ -52,6 +52,7 @@ const nullable = (v: unknown) => v === null || fin(v);
 const pair = (v: unknown) => isObj(v) && nullable(v.p50) && nullable(v.p95);
 const STATES = ['running', 'paused', 'interrupted'];
 const THERMAL = ['nominal', 'fair', 'serious', 'critical'];
+const DROPS = ['late', 'outOfBuffers', 'discontinuity', 'other', 'failed'];
 
 /** Settings from the desktop (a browser): only known values, else null. */
 export function validOpts(v: unknown): Partial<BodyOpts> | null {
@@ -77,6 +78,7 @@ export function validStats(v: unknown): PhoneStats | null {
   if (!isObj(v) || !STATES.includes(v.state as string) || !THERMAL.includes(v.thermal as string) || typeof v.outline !== 'boolean') return null;
   if (![v.hz, v.level, v.captured, v.processed, v.tracked, v.page].every(fin) || !nullable(v.bound) || !nullable(v.rtt)) return null;
   if (!pair(v.latency) || !pair(v.vision) || !isObj(v.drops) || !Object.values(v.drops).every(fin)) return null;
+  if (!DROPS.every((k) => fin((v.drops as Record<string, unknown>)[k]))) return null;
   if (v.app !== undefined && (typeof v.app !== 'string' || v.app.length > 32)) return null;
   if (JSON.stringify(v).length > 1500) return null;
   return v as unknown as PhoneStats;

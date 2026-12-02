@@ -39,7 +39,7 @@ export default defineGame<State, LinkEvent | MyEvent, Snapshot>({
   onJoin: (s, p) => { if (!s.link.join(p)) return; /* the owner's seat */ },
   onLeave: (s, p) => s.link.leave(p),
   onInput: (s, p, input) => { const f = s.link.input(p, input); /* a new, valid frame, or null */ },
-  onEvent: (s, p, e) => { if (s.link.event(p, e)) return; /* an object from one of the owner's seats */ },
+  onEvent: (s, p, e) => { if (s.link.event(p, e)) return; /* an object from the owner's screen seat */ },
   tick: (s) => { if ((s.link.screenGoneMs() ?? 0) >= SCREEN_GONE_END_MS) s.room.end(results(s)); },
   snapshot: (s, p) => s.link.mine(p) ? { ph: s.link.status(), f: s.link.liveFrame() ?? undefined, msg: s.link.message() } : { refused: true },
 });
@@ -49,8 +49,9 @@ export default defineGame<State, LinkEvent | MyEvent, Snapshot>({
   and `msg`, `heardAt`, `screenGoneAt`. `mine(p)`, `isPhone(p)`, `isScreen(p)`, `screens()`.
 - `event()` answers `{ ping: c }` from the owner's seats with `{ pong: { c, s } }` (`s` the server's
   live clock), takes the phone's `{ status, message? }` and `{ stats }` (relayed to the owner's
-  screens when `validStats` passes), and returns `true` for those and for anything from someone
-  else's seat. `false` means the event is the app's.
+  screens when `validStats` passes), and returns `true` for those and for anything else: someone
+  else's seat, any other phone event, a replaced phone seat. `false` means the event is from the
+  owner's `screen` seat (the desktop's controls) and is the app's.
 - `status()`: `none` (no phone), `away` (nothing for `AWAY_MS`, 3 s), or what the phone reported
   (`starting` until it does).
 - `SCREEN_GONE_END_MS` (60 s): how long to keep a room after its desktop goes; the app ends it.
@@ -58,8 +59,10 @@ export default defineGame<State, LinkEvent | MyEvent, Snapshot>({
 ## The phone page (`@stacks/body-room/react`)
 
 ```tsx
+// Snapshots come at the room's tick (up to 60/s): keep the same object while nothing changed.
+const same = (a, b) => a && a.run === b.run && a.opts.mode === b.opts.mode && a.opts.outline === b.opts.outline && a.opts.preview === b.opts.preview;
 const room = useGameRoom<Snap, PhoneInput, PageEvent | LinkEvent>(roomId, { device: DEVICE.phone,
-  onState: (s) => setSettings({ opts: s.opts, run: s.run }), onEvent: (e) => 'pong' in e && phone.onPong(e.pong) });
+  onState: (s) => setSettings((k) => (same(k, s) ? k : { opts: s.opts, run: s.run })), onEvent: (e) => 'pong' in e && phone.onPong(e.pong) });
 const phone = useBodyPhone({ app: 'Shape Shift', live: room.status === 'live', sendEvent: room.sendEvent,
   sendInput: room.sendInput, settings, prompt: 'Hold a T to start.' });
 // phone.status, phone.says, phone.canRestart, phone.stop(), phone.startAgain()
@@ -67,7 +70,9 @@ const phone = useBodyPhone({ app: 'Shape Shift', live: room.status === 'live', s
 
 - It asks for the camera (`body.requestPermission`), then runs `native.body.start` with `settings.opts`
   (`{ mode, outline, preview }`), 64 outline points and `prompt`, keeping the screen awake and in
-  portrait. It restarts when the settings change or `run` goes up (the desktop's Start again).
+  portrait. It restarts when the settings change or `run` goes up (the desktop's Start again);
+  `prompt` is read at each (re)start. `stop()` holds until one of those, even before tracking began.
+- Frames are numbered from 0 when the page loads (`s`); the room takes 0 as a new stream.
 - It sends `{ status }` (`starting`, `live`, `paused`, `stopped`, `unsupported`, `old`, `denied`,
   `forbidden`, `failed`), `{ stats }` about once a second (`PhoneStats`: the app's `BodyStats` plus
   `page`, `bound`, `rtt`, `app`), and one packed frame per camera frame with its capture time on the

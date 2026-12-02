@@ -413,12 +413,20 @@ describe('fakeBody', () => {
     expect(f.joints.leftWrist).toMatchObject({ x: 0.7, y: 0.1 });
     expect(f.joints.rightWrist!.x).toBe(1); // clamped into the picture
     expect(f.people).toBe(1);
+    expect(fb.currentPose).toBe('custom');
     fb.set({});
     c.advance(100);
     expect(frames.at(-1)).toMatchObject({ people: 0, joints: {} });
     fb.pose('armsUp');
     c.advance(100);
     expect(Object.keys(frames.at(-1)!.joints)).toHaveLength(BODY_JOINTS.length);
+    expect(fb.currentPose).toBe('armsUp');
+    // set() copies the points: changing the caller's arrays later changes nothing.
+    const mine: [number, number] = [0.5, 0.5];
+    fb.set({ neck: mine });
+    mine[0] = 0.9;
+    c.advance(100);
+    expect(frames.at(-1)!.joints.neck!.x).toBe(0.5);
   });
 
   it('draws an outline of the asked points around the joints, clockwise and inside the picture', async () => {

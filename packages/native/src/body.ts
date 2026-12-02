@@ -564,7 +564,7 @@ export function fakeBody(opts: FakeBodyOptions = {}) {
      * real person.
      */
     set(points: FakePoints | null) {
-      custom = points ? { ...points } : null;
+      custom = points ? (Object.fromEntries(Object.entries(points).map(([k, p]) => [k, [p[0], p[1]]])) as Pts) : null;
       touch();
     },
     /** Shift the body, in picture fractions (a drag). */
@@ -595,8 +595,9 @@ export function fakeBody(opts: FakeBodyOptions = {}) {
     get args() {
       return args;
     },
-    get currentPose() {
-      return current(now()).pose;
+    /** The pose being shown: `custom` while `set` holds one. */
+    get currentPose(): FakePose | 'custom' {
+      return custom ? 'custom' : current(now()).pose;
     },
     get level() {
       return degrade.level;

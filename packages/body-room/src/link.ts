@@ -103,8 +103,9 @@ export class PhoneLink {
 
   /**
    * `onEvent`: true when the link took the event (a ping from the owner's seats, the phone's status
-   * or stats) or ignored it (anyone else's seat, not an object). False leaves it to the app: then
-   * it is an object from one of the owner's seats.
+   * or stats) or ignored it (anyone else's seat, any other phone event, a replaced phone seat, not
+   * an object). False leaves it to the app: then it is an object from the owner's `screen` seat (the
+   * desktop's controls), and nothing else.
    */
   event(p: GamePlayer, event: unknown): boolean {
     if (!isObj(event) || !this.mine(p)) return true;
@@ -114,7 +115,7 @@ export class PhoneLink {
       if (p.id === this.phone) this.heardAt = this.room.elapsedMs;
       return true;
     }
-    if (p.id !== this.phone) return false;
+    if (p.id !== this.phone) return !this.isScreen(p);
     this.heardAt = this.room.elapsedMs;
     if ('status' in event) {
       const st = event.status;
@@ -127,9 +128,8 @@ export class PhoneLink {
     if ('stats' in event) {
       const stats = validStats(event.stats);
       if (stats) for (const seat of this.screens()) this.room.send(seat.id, { stats });
-      return true;
     }
-    return false;
+    return true;
   }
 
   /** The phone's status as the screen sees it. */

@@ -12,7 +12,7 @@ let sent: PageEvent[];
 let inputs: PhoneInput[];
 let api: { setSettings: (s: { opts: BodyOpts; run: number }) => void; phone: ReturnType<typeof useBodyPhone> } | null;
 
-function Harness({ prompt }: { prompt?: string }) {
+function Harness({ prompt, onApi }: { prompt?: string; onApi?: () => void }) {
   const [settings, setSettings] = useState<{ opts: BodyOpts; run: number }>({ opts: DEFAULT_OPTS, run: 0 });
   const pong = useRef<(p: { c: number; s: number }) => void>(() => {});
   const phone = useBodyPhone({
@@ -30,6 +30,7 @@ function Harness({ prompt }: { prompt?: string }) {
   });
   pong.current = phone.onPong;
   api = { setSettings, phone };
+  onApi?.();
   return <p data-testid="status">{phone.status ?? 'none'}</p>;
 }
 
@@ -64,6 +65,41 @@ describe('useBodyPhone', () => {
     const stats = sent.find((e) => 'stats' in e) as { stats: { page: number; bound: number | null } };
     expect(stats.stats.page).toBeGreaterThan(0);
     expect(stats.stats.bound).not.toBeNull();
+  });
+
+  it('numbers frames from 0, so the room takes the first as a new stream', async () => {
+    render(<Harness />);
+    await waitFor(() => expect(inputs.length).toBeGreaterThan(1));
+    expect(inputs[0]!.s).toBe(0);
+    expect(inputs[1]!.s).toBe(1);
+  });
+
+  it('doesn’t restart the camera when only the prompt changes', async () => {
+    const { rerender } = render(<Harness prompt="one" />);
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('live'));
+    const starts = statuses().filter((s) => s === 'starting').length;
+    rerender(<Harness prompt="two" />);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(statuses().filter((s) => s === 'starting').length).toBe(starts);
+    expect(body.args?.prompt).toBe('one');
+  });
+
+  it('holds Stop pressed before tracking has begun', async () => {
+    let stopped = false;
+    render(
+      <Harness
+        onApi={() => {
+          if (!stopped && api!.phone.status === 'starting') {
+            stopped = true;
+            queueMicrotask(() => act(() => api!.phone.stop()));
+          }
+        }}
+      />,
+    );
+    await waitFor(() => expect(stopped).toBe(true));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(screen.getByTestId('status')).toHaveTextContent('stopped');
+    expect(body.running).toBe(false);
   });
 
   it('restarts when the desktop changes a setting', async () => {
