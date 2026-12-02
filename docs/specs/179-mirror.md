@@ -34,7 +34,7 @@ the owner's pasted logs at the gate.
   Games. Built with `/new-app` (`npm run new-app -- mirror`), so it has the template's sign-in,
   `<AccountMenu />`, `<BuildVersion />`, demo and tests.
 - Manifest: `"modules": ["realtime", "gameServer"]`, `"native": ["body", "screen"]` (`screen` for
-  keep awake and portrait lock on the phone), `"gameServer": { "maxRooms": 2, "maxPlayers": 2,
+  keep awake and portrait lock on the phone), `"gameServer": { "maxRooms": 2, "maxPlayers": 3,
   "idleMinutes": 10, "maxHours": 1 }`. No `motion`, `camera` or `haptics`.
 - **Who may use it: `private`**, roles `OWNER` (manages access and approvers) and `MEMBER`
   (`defaultRole`, uses it), the owner's Gmail in `owners`. People ask to join and the owner lets them
@@ -54,11 +54,13 @@ the owner's pasted logs at the gate.
   joins the same room as device `phone`. One person, two seats (`maxSeatsPerUser: 2`).
 - **The room is the creator's.** The first seat to join owns the room; a seat from any other user is
   told "This is someone else's Mirror" (an event) and the server ignores its input and sends it no
-  frames. So nobody can watch another person's body by guessing a code.
+  frames. So nobody can watch another person's body by guessing a code. The refused page gives its
+  seat up (`room.leave()`).
 - **One phone and one screen.** A second connection with the same device label takes the seat over,
   per the runtime: rescanning the QR with the phone just works, and opening the room in another
-  desktop tab moves the screen there. So a room has two seats at most (`maxPlayers: 2`,
-  `maxSeatsPerUser: 2`).
+  desktop tab moves the screen there. The owner uses two seats; `maxPlayers: 3` leaves one spare, so
+  a stranger who joins first (and is refused) can't block the owner's phone, since the server can't
+  remove a seat itself. `maxSeatsPerUser: 2`.
 - **What a plain browser in the phone seat sees** (Safari, or any page without `native.body`): the
   phone page still joins (so the desktop can say what's wrong), shows "Mirror needs the DashyHQ app on
   an iPhone. Open this link in DashyHQ" with a button that copies the link, and sends
