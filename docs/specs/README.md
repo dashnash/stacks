@@ -36,6 +36,14 @@ A desktop-screen + iPhone light-gun game, built on game rooms and the Game kit.
 | 4 | [#144 Themes](144-sky-shot-themes.md) | `apps/sky-shot/` (app task) | no |
 | 5 | [#167 Camera calibration](167-whee-camera-calibration.md) | `native/ios`, `native/protocol`, `packages/native`, then `apps/sky-shot/` | yes: an iOS build with the camera |
 
+## Shape Shift (December 2026)
+
+A body-motion game: a propped-up iPhone tracks the player, the desktop draws their wireframe (#179).
+
+| Order | Spec | Touches | Needs the owner after merge |
+| --- | --- | --- | --- |
+| 1 | [#179 Body tracking, Phase 1](179-body-tracking.md) | `native/ios`, `native/protocol`, `packages/native`, `packages/manifest`, `scripts/pr-paths.mjs`, then `apps/gyro-gym/` (`body` needs code-owner review) | yes: the device gate with DashyHQ Test 1.2.0 |
+
 ## Sharing (November 2026)
 
 | Order | Spec | Touches | Needs the owner after merge |
