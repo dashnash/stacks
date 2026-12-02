@@ -99,6 +99,9 @@ final class BodyKitTests: XCTestCase {
         XCTAssertEqual([low.hz, low.outlinePoints], [10, 128])
         XCTAssertEqual(low.minConfidence, 0.1)
         XCTAssertEqual(try BodyKit.start(["outline": .string("yes"), "preview": .string("weird"), "hz": .string("fast")]), BodyKit.Start())
+        // Out of Int's range: clamped, not a crash.
+        let huge = try BodyKit.start(["hz": .number(1e20), "outlinePoints": .number(-1e300)])
+        XCTAssertEqual([huge.hz, huge.outlinePoints], [30, 16])
     }
 
     func testOnlyTheFrontCamera() {

@@ -102,7 +102,7 @@ measurements): pose 30 frames/s processed, 20.4/s tracked, p95 59.2 ms capture t
       "outline": true,
       "captured": 30,
       "processed": 30,
-      "tracked": 20.4,
+      "tracked": 20,
       "drops": {
         "late": 0,
         "outOfBuffers": 0,

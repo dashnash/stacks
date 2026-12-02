@@ -19,8 +19,14 @@ final class BodyTracker {
     private var preview: BodyPreview?
     private var observers: [NSObjectProtocol] = []
     private var configured = false
+    /// Each start (and each stop) bumps it: a start that awaited past a newer one gives up.
+    private var attempt = 0
+    private var starting = false
+    private var paused = false
 
     var running: Bool { channel != nil }
+    /// Running, or on its way (asking for the camera, configuring it): `camera.locate` must wait.
+    var busy: Bool { running || starting }
 
     init(shell: Shell) {
         self.shell = shell
@@ -39,7 +45,7 @@ final class BodyTracker {
             MainActor.assumeIsolated { self?.setState("interrupted") }
         })
         observers.append(center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.setState("running") }
+            MainActor.assumeIsolated { self?.setState(self?.paused == true ? "paused" : "running") }
         })
         observers.append(center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.end(.failed, "The camera stopped") }
@@ -66,14 +72,23 @@ final class BodyTracker {
     /// `body.start`: one stream per page, so a running one stops first.
     func start(_ start: BodyKit.Start) async throws -> JSONValue {
         stop()
+        let mine = attempt
+        starting = true
+        defer { if attempt == mine { starting = false } }
+        // After each wait: a newer start, a stop or the page going away wins, and this one gives up.
+        func stillWanted() throws {
+            guard attempt == mine else { throw BridgeError(.cancelled, "Body tracking was started again or stopped") }
+        }
         guard await Self.requestPermission() == "granted" else {
             throw BridgeError(.forbidden, "Camera access is off for DashyHQ: turn it on in Settings")
         }
+        try stillWanted()
         guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) else {
             throw BridgeError(.unsupported, "This device has no front camera")
         }
         guard let shell, let presenter = shell.presenter else { throw BridgeError(.failed, "Nothing to show the camera on") }
         try await configure(device)
+        try stillWanted()
 
         streams += 1
         let id = "body-\(streams)"
@@ -102,8 +117,11 @@ final class BodyTracker {
 
     /// Stop now, saying nothing more to the page (it asked, or it went away).
     func stop() {
+        attempt += 1 // any start still waiting gives up
+        starting = false
         guard channel != nil else { return }
         channel = nil
+        paused = false
         link?.invalidate()
         link = nil
         capture.end()
@@ -137,6 +155,7 @@ final class BodyTracker {
 
     private func pause() {
         guard running else { return }
+        paused = true
         setState("paused")
         flush()
         let session = session
@@ -145,6 +164,7 @@ final class BodyTracker {
 
     private func resume() {
         guard running else { return }
+        paused = false
         let session = session
         sessionQueue.async { if !session.isRunning { session.startRunning() } }
         setState("running")

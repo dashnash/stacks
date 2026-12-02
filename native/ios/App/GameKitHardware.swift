@@ -19,6 +19,8 @@ final class GameKitHardware {
     private var engine: CHHapticEngine?
     private var observers: [NSObjectProtocol] = []
     private var locator: CameraLocator?
+    /// `camera.locate` from its first wait until it answers (the locator exists only once shown).
+    private var locating = false
     /// `body.*`: body tracking with the front camera (#179).
     private let body: BodyTracker
 
@@ -97,7 +99,9 @@ final class GameKitHardware {
     func locate(_ locate: CameraKit.Locate) async throws -> JSONValue {
         guard channel != nil else { throw BridgeError(.failed, "Start motion before camera.locate") }
         guard locator == nil else { throw BridgeError(.failed, "The camera is already looking") }
-        guard !body.running else { throw BridgeError(.failed, "The camera is in use (body tracking)") }
+        guard !body.busy else { throw BridgeError(.failed, "The camera is in use (body tracking)") }
+        locating = true
+        defer { locating = false }
         guard let presenter = shell?.presenter else { throw BridgeError(.failed, "Nothing to show the camera on") }
         defer { locator = nil }
         return try await CameraLocator.run(locate, on: presenter, attitude: { [weak self] in
@@ -110,7 +114,7 @@ final class GameKitHardware {
 
     /// Starts body tracking (one stream per page); not while `camera.locate` is looking.
     func startBody(_ start: BodyKit.Start) async throws -> JSONValue {
-        guard locator == nil else { throw BridgeError(.failed, "The camera is in use") }
+        guard locator == nil, !locating else { throw BridgeError(.failed, "The camera is in use") }
         return try await body.start(start)
     }
 

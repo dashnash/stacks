@@ -75,8 +75,9 @@ public enum BodyKit {
         var s = Start()
         s.mode = args["mode"]?.stringValue == "upper" ? .upper : .full
         if case .bool(true)? = args["outline"] { s.outline = true }
-        if let n = number("outlinePoints") { s.outlinePoints = min(maxPoints, max(minPoints, Int(n.rounded()))) }
-        if let n = number("hz") { s.hz = min(maxHz, max(minHz, Int(n.rounded()))) }
+        // Clamped as Doubles first: Int(1e20) would trap, and a page must never crash the app.
+        if let n = number("outlinePoints") { s.outlinePoints = Int(min(Double(maxPoints), max(Double(minPoints), n)).rounded()) }
+        if let n = number("hz") { s.hz = Int(min(Double(maxHz), max(Double(minHz), n)).rounded()) }
         if let n = number("minConfidence") { s.minConfidence = min(maxConfidence, max(minConfidence, n)) }
         s.preview = args["preview"]?.stringValue == "inset" ? .inset : .full
         if let p = args["prompt"]?.stringValue, !p.isEmpty { s.prompt = String(p.prefix(maxPromptLength)) }
