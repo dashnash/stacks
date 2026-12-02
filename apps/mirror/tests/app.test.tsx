@@ -218,15 +218,20 @@ describe('Mirror: running rooms (owners)', () => {
     await screen.findByRole('region', { name: 'Your wireframe' }, T);
   }
 
-  it('lists the running rooms with who started them, and closes one', async () => {
-    await renderDemo(OLIVE);
+  it('lists the running rooms with who started them and who is connected, and closes one', async () => {
+    const demo = await renderDemo(OLIVE);
     await startRoom();
+    // A phone joins too. The desktop's seat stays listed after it navigates away (a seat is kept 20 s after its device drops).
+    const id = decodeURIComponent(window.location.hash.split('/')[2]!);
+    await waitFor(async () => expect((await demo.client.get<{ room: { status: string } }>(`/rooms/${encodeURIComponent(id)}`)).room.status).toBe('open'), T);
+    await demo.client.post(`/rooms/${encodeURIComponent(id)}/join`, { device: 'phone' });
     go('#/');
     await userEvent.click(await screen.findByRole('link', { name: 'Running rooms' }, T));
     const list = await screen.findByRole('region', { name: 'Running rooms' }, T);
     const row = await within(list).findByRole('listitem', {}, T);
     expect(row).toHaveTextContent(/started by Olive/);
-    expect(row).toHaveTextContent(/seats taken|desktop/);
+    await waitFor(() => expect(row).toHaveTextContent('Olive (phone)'), T);
+    expect(row).toHaveTextContent('Olive (desktop)');
     await userEvent.click(within(row).getByRole('button', { name: 'Close' }));
     await userEvent.click(within(row).getByRole('button', { name: /^Close .* now$/ }));
     expect(await within(list).findByText('No rooms running.', {}, T)).toBeInTheDocument();
