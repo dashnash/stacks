@@ -20,7 +20,7 @@ export function verdictLine(v: Verdict): string {
 
 export function resultLine(r: GameResult): string {
   const late = r.late.reduce((a, b) => a + b, 0);
-  return `Game: ${r.score}/${r.max} · ${r.perfect} Perfect · ${r.good} Good · ${r.miss} Miss · ${r.pauses} pauses · ${r.calibrations} calibrations · ${r.seconds} s · budget ${r.budget} ms${r.standard ? ' · standard sizes' : ''} · late frames ${late}`;
+  return `Game: ${r.score}/${r.max} · ${r.perfect} Perfect · ${r.good} Good · ${r.miss} Miss · ${r.pauses} pauses · ${r.calibrations} calibrations · ${r.seconds} s · budget ${r.budget} ms${r.standard ? ' · standard sizes' : ''} · late frames ${late}${late ? ` (by shape: ${r.late.join(' ')})` : ''}`;
 }
 
 export class GameLog {
@@ -29,6 +29,7 @@ export class GameLog {
   private calStart: number | null = null;
   private reasons = new Map<CalCheck, number>();
   private lastReason: CalCheck | undefined;
+  private lagOver = false;
 
   constructor(private readonly start: number) {}
 
@@ -42,13 +43,13 @@ export class GameLog {
     this.lastReason = why;
   }
 
-  phase(p: { st: GameState; pc?: PauseCause; why?: CalCheck }, now: number) {
+  phase(p: { st: GameState; pc?: PauseCause; why?: CalCheck; fail?: true }, now: number) {
     if (this.pausedAt && p.st !== 'paused') {
       this.lines.push(`${this.at(this.pausedAt.at)} paused (${CAUSE[this.pausedAt.cause]}) for ${((now - this.pausedAt.at) / 1000).toFixed(1)} s`);
       this.pausedAt = null;
     }
     if (p.st === 'calib') {
-      if (p.why) this.lines.push(`${this.at(now)} calibration didn't work after 60 s (mostly: ${p.why})`);
+      if (p.fail) this.lines.push(`${this.at(now)} calibration didn't work after 60 s (${p.why ? `mostly: ${p.why}` : 'no check failed: nobody was in view'})`);
       else this.calStart = now;
     } else if (p.st === 'count') this.clear();
     if (p.st === 'paused') {
@@ -73,6 +74,13 @@ export class GameLog {
       this.lines.push(`${this.at(from)} calibrated in ${((now - from) / 1000).toFixed(1)} s${why.length ? ` (failing on the way: ${why.join(', ')})` : ''}`);
     }
     this.clear();
+  }
+
+  /** The lag check (spec, "Pacing"): logged when p95 goes over the game's budget and when it comes back. */
+  lag(over: boolean, p95: number | null, budget: number, now: number) {
+    if (over === this.lagOver) return;
+    this.lagOver = over;
+    this.lines.push(`${this.at(now)} ${over ? `lag p95 ${p95} ms is over the budget of ${budget} ms` : `lag back within the budget of ${budget} ms`}`);
   }
 
   verdict(v: Verdict, now: number) {

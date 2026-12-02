@@ -29,6 +29,7 @@ const PAUSE_WORDS = {
   screen: 'Paused: the screen left.',
   desk: 'Paused: hold a T (or Resume) to go on.',
 } as const;
+const RECAL_WORDS = 'Recalibrating: hold a T to go on.';
 
 const fmt = (v: number | null | undefined) => (v === null || v === undefined ? '-' : `${Math.round(v)}`);
 const SUMMARY_EVERY_MS = 30_000;
@@ -49,7 +50,7 @@ export function boxSays(g: GameView, mode: BodyOpts['mode'], faded: string | nul
     if (g.cal?.why && g.cal.why !== 'nobody') return calSays(g.cal.why, mode, g.cal.j);
     return `${FRAMING[mode]}, then hold a T (arms straight out) for a second.`;
   }
-  if (g.st === 'paused') return PAUSE_WORDS[g.pc ?? 'desk'];
+  if (g.st === 'paused') return g.rc && (g.pc ?? 'desk') === 'desk' ? RECAL_WORDS : PAUSE_WORDS[g.pc ?? 'desk'];
   if (g.st === 'over') return 'Hold a T for another game.';
   if (faded === 'lost' && (g.st === 'play' || g.st === 'count')) return `Can't see you. ${FRAMING[mode]}.`;
   return null;
@@ -89,11 +90,15 @@ export function Screen({ roomId, mode: askMode }: { roomId: string; mode?: BodyO
       const sc = s as ScreenSnapshot;
       snap.current = { s: sc, at: now() };
       if (sc.g.st === 'calib' || sc.g.st === 'paused') game.current?.reason(sc.g.cal?.why);
+      if (sc.g.st === 'play') {
+        const p95 = log.current?.latencyNow(now())?.p95 ?? null;
+        game.current?.lag(p95 !== null && p95 > sc.g.b, p95, sc.g.b, now());
+      }
       // The budget picker follows the room's between games (after a reload too).
       if (sc.g.st !== 'count' && sc.g.st !== 'play' && sc.g.st !== 'paused') setBudget((b) => (b === sc.g.b ? b : sc.g.b));
       // Re-render on anything the panel shows, not on every moving silhouette.
       setView((v) =>
-        v && v.ph === sc.ph && v.msg === sc.msg && v.opts.mode === sc.opts.mode && v.opts.outline === sc.opts.outline && v.g.st === sc.g.st && v.g.sc === sc.g.sc && v.g.i === sc.g.i && v.g.pc === sc.g.pc && v.g.b === sc.g.b
+        v && v.ph === sc.ph && v.msg === sc.msg && v.opts.mode === sc.opts.mode && v.opts.outline === sc.opts.outline && v.g.st === sc.g.st && v.g.sc === sc.g.sc && v.g.i === sc.g.i && v.g.pc === sc.g.pc && v.g.b === sc.g.b && v.g.rc === sc.g.rc
           ? v
           : { ph: sc.ph, msg: sc.msg, opts: sc.opts, g: sc.g },
       );
@@ -116,10 +121,14 @@ export function Screen({ roomId, mode: askMode }: { roomId: string; mode?: BodyO
         game.current?.verdict(ev.verdict, t);
       } else if ('cal' in ev) {
         prop.current = ev.cal.prop;
-        game.current?.calibrated(!!ev.cal.standard, t);
+        if (!ev.cal.again) game.current?.calibrated(!!ev.cal.standard, t);
       } else if ('phase' in ev) {
-        if (ev.phase.st === 'calib' && !ev.phase.why) setResult(null);
-        if (ev.phase.st === 'count') setResult(null);
+        if (ev.phase.st === 'calib' && !ev.phase.fail) setResult(null);
+        if (ev.phase.st === 'count') {
+          setResult(null);
+          // A new game starts its list afresh, even if it ends before its first verdict.
+          if (ev.phase.fresh) setVerdicts([]);
+        }
         game.current?.phase(ev.phase, t);
       } else if ('over' in ev) {
         setResult(ev.over);
@@ -380,7 +389,7 @@ export function Screen({ roomId, mode: askMode }: { roomId: string; mode?: BodyO
             </button>
           )}
           {st === 'paused' && (
-            <button type="button" className="primary" onClick={() => command('resume')}>
+            <button type="button" className="primary" disabled={!!g?.rc} title={g?.rc ? 'Hold a T to recalibrate and go on' : undefined} onClick={() => command('resume')}>
               Resume
             </button>
           )}

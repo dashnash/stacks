@@ -241,4 +241,26 @@ describe('Shape Shift: pieces', () => {
       '0:20 paused (the desktop) for 1.0 s',
     ]);
   });
+
+  it('the run log’s review additions: the give-up, the lag check, late frames by shape; the box on Recalibrate', () => {
+    const log = new GameLog(0);
+    log.phase({ st: 'calib' }, 0);
+    log.phase({ st: 'calib', fail: true }, 60_000);
+    log.phase({ st: 'calib', fail: true, why: 'feet' }, 120_000);
+    log.lag(true, 320, 250, 130_000);
+    log.lag(true, 330, 250, 130_500);
+    log.lag(false, 200, 250, 140_000);
+    expect(log.text(250)).toEqual([
+      'Budget: 250 ms',
+      "1:00 calibration didn't work after 60 s (no check failed: nobody was in view)",
+      "2:00 calibration didn't work after 60 s (mostly: feet)",
+      '2:10 lag p95 320 ms is over the budget of 250 ms',
+      '2:20 lag back within the budget of 250 ms',
+    ]);
+    expect(resultLine({ mode: 'full', seconds: 70, score: 840, max: 1650, perfect: 6, good: 3, miss: 3, pauses: 1, calibrations: 2, budget: 250, standard: false, late: [0, 2, 1] })).toMatch(/late frames 3 \(by shape: 0 2 1\)$/);
+    const g = (v: Partial<GameView>): GameView => ({ st: 'lobby', i: 0, n: 12, sc: 0, sk: 0, b: 250, ...v });
+    expect(boxSays(g({ st: 'paused', pc: 'desk', rc: true }), 'full', null)).toBe('Recalibrating: hold a T to go on.');
+    // Paused for another reason too: that reason comes first.
+    expect(boxSays(g({ st: 'paused', pc: 'lost', rc: true }), 'full', null)).toBe(boxSays(g({ st: 'paused', pc: 'lost' }), 'full', null));
+  });
 });

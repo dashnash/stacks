@@ -50,6 +50,8 @@ export interface GameView {
   std?: true;
   /** Frames this game that arrived after their silhouette was decided. */
   lt?: number;
+  /** Paused for Recalibrate: only a T (or standard sizes) goes on. */
+  rc?: true;
 }
 
 /** The screen's snapshot. */
@@ -136,7 +138,9 @@ export type ServerEvent =
   | LinkEvent
   | { verdict: Verdict }
   /** To the owner's screen: the calibration (never logged or stored). */
-  | { cal: { prop: Proportions; tilt: number; standard?: boolean } }
+  /** `again`: re-sent to a desktop that joined after it (not a new calibration). */
+  | { cal: { prop: Proportions; tilt: number; standard?: boolean; again?: true } }
   /** A state change, for the run log. */
-  | { phase: { st: GameState; pc?: PauseCause; why?: CalCheck } }
+  /** `fail`: calibration gave up after 60 s (`why`: its most frequent failing check, if any). `fresh`: a new game's countdown. */
+  | { phase: { st: GameState; pc?: PauseCause; why?: CalCheck; fail?: true; fresh?: true } }
   | { over: GameResult };

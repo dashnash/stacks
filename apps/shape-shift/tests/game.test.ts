@@ -316,6 +316,91 @@ describe('the desktop’s controls', () => {
   });
 });
 
+describe('from the review of #193', () => {
+  it('Resume while the player is still out of view doesn’t restart the countdown or count more pauses', () => {
+    const h = playing();
+    h.run(LOST_PAUSE_MS + 100, () => ({}));
+    expect(h.screen.state!.g).toMatchObject({ st: 'paused', pc: 'lost' });
+    for (let k = 0; k < 5; k++) {
+      h.screen.event({ game: 'resume' });
+      h.run(200, () => ({}));
+      expect(h.st()).toBe('paused');
+    }
+    h.screen.event({ game: 'end' });
+    h.run(100, () => ({}));
+    expect(events<GameResult>(h.screen, 'over')[0]).toMatchObject({ pauses: 1 });
+  });
+
+  it('Recalibrate while paused waits for a T: the desktop’s Resume can’t skip it', () => {
+    const h = playing();
+    h.screen.event({ game: 'pause' });
+    h.run(100, h.T);
+    expect(h.st()).toBe('paused');
+    h.screen.event({ game: 'recalibrate' });
+    h.run(100, () => null);
+    expect(h.screen.state!.g.rc).toBe(true);
+    h.screen.event({ game: 'resume' });
+    h.run(100, () => null);
+    expect(h.st()).toBe('paused');
+    h.run(1300, h.T);
+    expect(h.st()).toBe('count');
+    expect(h.screen.state!.g.rc).toBeUndefined();
+    h.screen.event({ game: 'end' });
+    h.run(100, () => null);
+    expect(events<GameResult>(h.screen, 'over')[0]).toMatchObject({ calibrations: 2 });
+  });
+
+  it('Recalibrate mid-game pauses and needs a T too', () => {
+    const h = playing();
+    h.screen.event({ game: 'recalibrate' });
+    h.run(100, h.T);
+    expect(h.screen.state!.g).toMatchObject({ st: 'paused', rc: true });
+    h.screen.event({ game: 'resume' });
+    h.run(100, () => null);
+    expect(h.st()).toBe('paused');
+  });
+
+  it('a desktop that rejoins gets the calibration again, marked as not new', () => {
+    const h = playing();
+    h.screen.leave();
+    h.run(500, h.T);
+    const screen2 = h.g.join(ANN, { device: 'screen' }) as TestPlayer<ScreenSnapshot>;
+    h.run(100, h.T);
+    const cal = events<{ prop: unknown; again?: true }>(screen2, 'cal');
+    expect(cal).toHaveLength(1);
+    expect(cal[0]).toMatchObject({ again: true });
+    expect(cal[0]!.prop).toEqual(events<{ prop: unknown }>(h.screen, 'cal')[0]!.prop);
+  });
+
+  it('a game on standard sizes resumed with a T is no longer marked standard', () => {
+    const h = setup('full');
+    h.run(100, () => ({}));
+    h.screen.event({ game: 'standard' });
+    h.run(100, () => ({}));
+    h.screen.event({ game: 'pause' });
+    h.run(100, () => ({}));
+    h.run(1300, h.T);
+    expect(h.st()).toBe('count');
+    expect(h.screen.state!.g.std).toBeUndefined();
+    h.screen.event({ game: 'end' });
+    h.run(100, () => ({}));
+    expect(events<GameResult>(h.screen, 'over')[0]).toMatchObject({ standard: false, calibrations: 1 });
+  });
+
+  it('marks a give-up explicitly, and a new game’s countdown as fresh (a resume’s isn’t)', () => {
+    const h = setup('full');
+    h.run(CAL_GIVE_UP_MS + 500, () => ({}));
+    expect(events<{ fail?: true }>(h.screen, 'phase').filter((p) => p.fail)).toHaveLength(1);
+    h.run(1300, h.T);
+    expect(events(h.screen, 'phase')).toContainEqual({ st: 'count', fresh: true });
+    h.screen.event({ game: 'pause' });
+    h.run(100, () => ({}));
+    h.run(1300, h.T);
+    const counts = events<{ st: string; fresh?: true }>(h.screen, 'phase').filter((p) => p.st === 'count');
+    expect(counts).toEqual([{ st: 'count', fresh: true }, { st: 'count' }]);
+  });
+});
+
 describe('calibration that doesn’t work', () => {
   it('names the check, gives up after 60 s, and plays with standard sizes', () => {
     const h = setup('full');
@@ -329,7 +414,7 @@ describe('calibration that doesn’t work', () => {
     expect(h.screen.state!.g.cal).toMatchObject({ p: 0, why: 'feet' });
     h.run(CAL_GIVE_UP_MS, noFeet);
     expect(h.screen.state!.g.cal).toMatchObject({ fail: true, why: 'feet' });
-    expect(events<{ why?: string }>(h.screen, 'phase')).toContainEqual({ st: 'calib', why: 'feet' });
+    expect(events<{ why?: string }>(h.screen, 'phase')).toContainEqual({ st: 'calib', fail: true, why: 'feet' });
     h.screen.event({ game: 'standard' });
     h.run(100, noFeet);
     expect(h.screen.state!.g).toMatchObject({ st: 'count', std: true });

@@ -71,6 +71,8 @@ export interface State {
   calibrator: TCalibrator;
   calStartedAt: number;
   calFailed: boolean;
+  /** Recalibrate was pressed mid-game: only a T (or standard sizes) goes on, not the desktop's Resume. */
+  needT: boolean;
   game: Game | null;
   seed: number;
   countUntil: number;
@@ -128,7 +130,7 @@ function toScreens(s: State, e: ServerEvent) {
 /** The results stay up this long before a T starts another game. */
 export const OVER_HOLD_MS = 3000;
 
-function setState(s: State, st: GameState, pc?: PauseCause) {
+function setState(s: State, st: GameState, pc?: PauseCause, fresh?: boolean) {
   s.st = st;
   s.pc = pc;
   s.since = s.room.elapsedMs;
@@ -138,11 +140,13 @@ function setState(s: State, st: GameState, pc?: PauseCause) {
     s.calStartedAt = s.room.elapsedMs;
     s.calFailed = false;
   }
-  toOwner(s, { phase: pc ? { st, pc } : { st } });
+  toOwner(s, { phase: pc ? { st, pc } : fresh ? { st, fresh: true } : { st } });
 }
 
 /** A paused game can go on only with the desktop there and the phone tracking. */
 const canResume = (s: State) => s.link.screenGoneMs() === null && s.link.status() === 'live';
+/** The desktop's Resume (or standard sizes) also needs the player in view: else the next tick pauses again. */
+const deskCanResume = (s: State) => canResume(s) && s.lostSince === null;
 
 /** `calibrated`: it follows a T calibration (not standard sizes, nor an earlier calibration). */
 function newGame(s: State, calibrated: boolean) {
@@ -154,6 +158,7 @@ function newGame(s: State, calibrated: boolean) {
     A += pace.gap;
     return { pose, targets: targetsFor(POSES[pose]!, mode)!, A, pace, samples: [], decided: false, late: 0 };
   });
+  s.needT = false;
   s.game = {
     mode,
     budget: s.budget,
@@ -168,13 +173,14 @@ function newGame(s: State, calibrated: boolean) {
     startedAt: s.room.elapsedMs,
     now: 0,
   };
-  countdown(s);
+  countdown(s, true);
 }
 
-function countdown(s: State) {
+/** `fresh`: a new game's first countdown (not a resume). */
+function countdown(s: State, fresh = false) {
   s.countUntil = s.room.elapsedMs + COUNTDOWN_MS;
   s.clock = null;
-  setState(s, 'count');
+  setState(s, 'count', undefined, fresh);
 }
 
 function pause(s: State, cause: PauseCause) {
@@ -265,8 +271,11 @@ function onFrame(s: State, f: { p: number; j: number[]; tc: number }) {
     if (cal) {
       s.cal = cal;
       toScreens(s, { cal: { prop: cal.prop, tilt: Math.round(cal.tilt * 10) / 10 } });
+      s.needT = false;
       if (s.st === 'paused' && s.game) {
         s.game.calibrations++;
+        // Measured sizes from here on, whatever the game started with.
+        s.game.standard = false;
         countdown(s);
       } else newGame(s, true);
     }
@@ -303,11 +312,13 @@ function command(s: State, c: Command) {
       pause(s, 'desk');
       return;
     case 'resume':
-      if (s.st === 'paused' && g && canResume(s)) countdown(s);
+      if (s.st === 'paused' && g && !s.needT && deskCanResume(s)) countdown(s);
       return;
     case 'recalibrate':
-      if (s.st === 'play' || s.st === 'count') pause(s, 'desk');
-      else if (s.st === 'lobby' || s.st === 'over' || s.st === 'calib') setState(s, 'calib');
+      if (s.st === 'play' || s.st === 'count' || s.st === 'paused') {
+        s.needT = true;
+        if (s.st !== 'paused') pause(s, 'desk');
+      } else if (s.st === 'lobby' || s.st === 'over' || s.st === 'calib') setState(s, 'calib');
       return;
     case 'end':
       endGame(s);
@@ -317,7 +328,11 @@ function command(s: State, c: Command) {
       toScreens(s, { cal: { prop: STANDARD_CAL.prop, tilt: 0, standard: true } });
       if (s.st === 'calib' || s.st === 'over') {
         if (s.link.status() === 'live') newGame(s, false);
-      } else if (s.st === 'paused' && g && canResume(s)) countdown(s);
+      } else if (s.st === 'paused' && g) {
+        g.standard = true;
+        s.needT = false;
+        if (deskCanResume(s)) countdown(s);
+      }
   }
 }
 
@@ -338,6 +353,7 @@ export default defineGame<State, ServerEvent, Snapshot>({
     calibrator: new TCalibrator(DEFAULT_OPTS.mode),
     calStartedAt: 0,
     calFailed: false,
+    needT: false,
     game: null,
     seed: 0,
     countUntil: 0,
@@ -355,6 +371,9 @@ export default defineGame<State, ServerEvent, Snapshot>({
     if (s.link.isPhone(p)) {
       s.lostSince = null;
       s.lastFrameAt = s.room.elapsedMs;
+    } else if (s.cal && s.link.isScreen(p)) {
+      // A desktop that reloads draws the silhouettes at the player's sizes again.
+      s.room.send(p.id, { cal: { prop: s.cal.prop, tilt: Math.round(s.cal.tilt * 10) / 10, ...(s.cal.standard ? { standard: true } : {}), again: true } });
     }
   },
   onLeave: (s, p) => s.link.leave(p),
@@ -409,7 +428,7 @@ export default defineGame<State, ServerEvent, Snapshot>({
         if (!s.calFailed && now - s.calStartedAt >= CAL_GIVE_UP_MS) {
           s.calFailed = true;
           const why = s.calibrator.mostFrequent;
-          toOwner(s, { phase: why ? { st: 'calib', why } : { st: 'calib' } });
+          toOwner(s, { phase: why ? { st: 'calib', fail: true, why } : { st: 'calib', fail: true } });
         }
         return;
       case 'count':
@@ -467,6 +486,7 @@ export default defineGame<State, ServerEvent, Snapshot>({
     if (s.cal?.standard) view.std = true;
     const late = g ? g.sils.reduce((n, x) => n + x.late, 0) : 0;
     if (late) view.lt = late;
+    if (s.needT && s.st === 'paused') view.rc = true;
     const snap: Snapshot = { t, ph, opts: s.opts, g: view };
     const f = s.link.liveFrame();
     if (f) snap.f = f;

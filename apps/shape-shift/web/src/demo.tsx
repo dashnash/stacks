@@ -135,9 +135,15 @@ function Autoplay({ end }: { end: boolean }) {
   useEffect(() => {
     if (status !== 'signedIn') return;
     let cancelled = false;
-    void api.post<{ room: { id: string } }>('/rooms', { name: 'Demo' }).then(({ room }) => {
-      if (!cancelled) window.location.hash = `#/room/${room.id}/standing${end ? '/end' : ''}`;
-    });
+    api
+      .post<{ room: { id: string } }>('/rooms', { name: 'Demo' })
+      .then(({ room }) => {
+        if (!cancelled) window.location.hash = `#/room/${room.id}/standing${end ? '/end' : ''}`;
+      })
+      // No room (both demo rooms in use, say): back to the list, which shows the open rooms.
+      .catch(() => {
+        if (!cancelled) window.location.hash = '#/';
+      });
     return () => {
       cancelled = true;
     };

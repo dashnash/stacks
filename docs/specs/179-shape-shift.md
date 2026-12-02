@@ -140,7 +140,7 @@ After the first calibration the phone is never touched. Everything is either the
 | Start a game | Hold a T for 1 s (calibrates, then 3-2-1) | Start game |
 | Pause | **Step out of view** (seated: drop both hands out of view) | Pause (or Space) |
 | Resume | Come back and hold a T for 1 s (re-checks calibration), then 3-2-1 | Resume (or Space) |
-| Recalibrate | Every resume does | Recalibrate |
+| Recalibrate | Every resume does | Recalibrate (mid-game it pauses; then only a T goes on, not Resume) |
 | Quit | Stay out of view for 60 s while paused: the game ends with its results | End game |
 | Next game | Hold a T on the results screen | New game |
 | Mode, outline, preview, show | (none) | The switches, as in Mirror |
@@ -302,7 +302,8 @@ As in Whee and Mirror: live on the desktop, logged, and copied for the issue.
 - **Run log, Copy** (Mirror's run log from `RunLog`, plus the game's lines): the app version, mode,
   budget, and calibration attempts with their time and failing reasons; per silhouette: pose, grade,
   points, hold length, quality, the worst feature and its error in degrees, how long after `A` it was
-  decided, and late frames; pauses with their cause and length; the final score; and Mirror's
+  decided, and late frames (per silhouette on the result line: frames arrive late after the
+  verdict); the lag check going over the budget and back; pauses with their cause and length; the final score; and Mirror's
   telemetry over the game (latency p50/p95/max with its bound, frames per second to the desktop and
   to the phone's page, per-minute `tracked`, the thermal path, degrade levels). **No coordinates, no
   body measurements, no phone name, no picture.**
@@ -333,8 +334,10 @@ The phone's input, stats, statuses and ping are exactly Mirror's (from the packa
   the first visible silhouette as `[pose, ms to arrival, index]`, which the demo's autopilot reads):
   under 150 B. The last grade comes from the `{ verdict }` event, which goes to both seats.
 - **Events from the screen:** `{ game: 'start' | 'pause' | 'resume' | 'recalibrate' | 'end' | 'new' |
-  'standard' }` and `{ budget: ms }`. **From the room:** `{ verdict }` (above), `{ cal: { prop, tilt, standard? }
-  }` (to the owner's screen only), `{ over: results }`. All checked as Mirror checks its events; only
+  'standard' }` and `{ budget: ms }`. **From the room:** `{ verdict }` (above), `{ cal: { prop, tilt, standard?, again? }
+  }` (to the owner's screen only; `again` when re-sent to a desktop that rejoined), `{ phase: { st, pc?,
+  why?, fail?, fresh? } }` for the run log (`fail`: calibration gave up; `fresh`: a new game's
+  countdown), `{ over: results }`. All checked as Mirror checks its events; only
   the owner's seats are listened to.
 
 ### Errors, explained (desktop and phone)
