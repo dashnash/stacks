@@ -1,0 +1,20 @@
+{
+  "slug": "shape-shift",
+  "name": "Shape Shift",
+  "tagline": "Match the shape before it reaches you.",
+  "description": "Prop your iPhone up, pair it with a desktop screen by QR code, and play with your body: silhouettes drift toward you on the big screen, and you match each pose before it arrives, standing or seated, without touching the phone. Your live wireframe is on screen the whole time, with the frame rate, the phone's heat and the delay from camera to screen.",
+  "category": "Games",
+  "visibility": "private",
+  "roles": [
+    { "id": "OWNER", "label": "Owner", "canManageAccess": true, "canManageApprovers": true },
+    { "id": "MEMBER", "label": "Member" }
+  ],
+  "topRole": "OWNER",
+  "defaultRole": "MEMBER",
+  "publicRoutes": ["/"],
+  "modules": ["realtime", "gameServer"],
+  "native": ["body", "screen"],
+  "gameServer": { "maxRooms": 2, "maxPlayers": 3, "idleMinutes": 10, "maxHours": 1 },
+  "accountMenu": "standard",
+  "owners": ["dashiell.nash@gmail.com"]
+}
