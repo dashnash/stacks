@@ -4,7 +4,7 @@ import StacksShellCore
 import UIKit
 import WebKit
 
-/// The Game kit's hardware (native/protocol/v1.json: motion.*, camera.locate, haptics.*, screen.*). The router has
+/// The Game kit's hardware (native/protocol/v1.json: motion.*, camera.locate, body.*, haptics.*, screen.*). The router has
 /// already checked that the page's app declared the capability; arguments are checked by
 /// `GameKit` in Core. Everything here is undone by `reset()` when the page goes away.
 @MainActor
@@ -19,9 +19,14 @@ final class GameKitHardware {
     private var engine: CHHapticEngine?
     private var observers: [NSObjectProtocol] = []
     private var locator: CameraLocator?
+    /// `camera.locate` from its first wait until it answers (the locator exists only once shown).
+    private var locating = false
+    /// `body.*`: body tracking with the front camera (#179).
+    private let body: BodyTracker
 
     init(shell: Shell) {
         self.shell = shell
+        body = BodyTracker(shell: shell)
         let center = NotificationCenter.default
         // Motion pauses while the app is in the background and picks up again when it's back.
         observers.append(center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -94,12 +99,27 @@ final class GameKitHardware {
     func locate(_ locate: CameraKit.Locate) async throws -> JSONValue {
         guard channel != nil else { throw BridgeError(.failed, "Start motion before camera.locate") }
         guard locator == nil else { throw BridgeError(.failed, "The camera is already looking") }
+        guard !body.busy else { throw BridgeError(.failed, "The camera is in use (body tracking)") }
+        locating = true
+        defer { locating = false }
         guard let presenter = shell?.presenter else { throw BridgeError(.failed, "Nothing to show the camera on") }
         defer { locator = nil }
         return try await CameraLocator.run(locate, on: presenter, attitude: { [weak self] in
             guard let self, self.channel != nil, let a = self.motion.deviceMotion?.attitude else { return nil }
             return (roll: a.roll, pitch: a.pitch, yaw: a.yaw)
         }, started: { [weak self] l in self?.locator = l })
+    }
+
+    // MARK: Body
+
+    /// Starts body tracking (one stream per page); not while `camera.locate` is looking.
+    func startBody(_ start: BodyKit.Start) async throws -> JSONValue {
+        guard locator == nil, !locating else { throw BridgeError(.failed, "The camera is in use") }
+        return try await body.start(start)
+    }
+
+    func stopBody(channel: String) {
+        body.stop(channel: channel)
     }
 
     // MARK: Haptics
@@ -179,6 +199,7 @@ final class GameKitHardware {
     func reset() {
         locator?.cancel("The page went away")
         locator = nil
+        body.stop()
         if channel != nil { stopMotion() }
         if shell?.immersive == true { immersive(false) }
         if shell?.orientationMask != shell?.defaultOrientationMask { lockOrientation("any") }

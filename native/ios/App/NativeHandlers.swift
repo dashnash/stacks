@@ -81,7 +81,7 @@ enum NativeHandlers {
             return .object([:])
         }
 
-        // The Game kit (apps that declared "motion", "camera", "haptics" or "screen"; checked by the router).
+        // The Game kit (apps that declared "motion", "camera", "body", "haptics" or "screen"; checked by the router).
         router.register("motion.start") { @MainActor [weak shell] args in
             guard let shell else { throw BridgeError(.failed, "The app is closing") }
             return try shell.gameKit.startMotion(try GameKit.motionStart(args))
@@ -93,6 +93,18 @@ enum NativeHandlers {
         router.register("camera.locate") { @MainActor [weak shell] args in
             guard let shell else { throw BridgeError(.failed, "The app is closing") }
             return try await shell.gameKit.locate(try CameraKit.locate(args))
+        }
+        // Body tracking (#179): the page gets coordinates only (BodyTracker, BodyStream in Core).
+        router.register("body.requestPermission") { @MainActor _ in
+            .object(["permission": .string(await BodyTracker.requestPermission())])
+        }
+        router.register("body.start") { @MainActor [weak shell] args in
+            guard let shell else { throw BridgeError(.failed, "The app is closing") }
+            return try await shell.gameKit.startBody(try BodyKit.start(args))
+        }
+        router.register("body.stop") { @MainActor [weak shell] args in
+            shell?.gameKit.stopBody(channel: try GameKit.channel(args))
+            return .object([:])
         }
         router.register("haptics.impact") { @MainActor [weak shell] args in
             shell?.gameKit.impact(try GameKit.impactStyle(args))

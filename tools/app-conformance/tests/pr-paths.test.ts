@@ -45,6 +45,11 @@ describe('PR path guard', () => {
     expect(r.message).toMatch(/"motion" native capability/);
     expect(classifyPr('app/gyro-gym/x', files, m(null, { native: ['motion'] }))).toMatchObject({ ok: false });
     expect(classifyPr('claude/new', files, m(null, { native: ['motion', 'screen'] })).kind).toBe('platform');
+    // Body tracking (#179) is sensitive too.
+    const body = classifyPr('claude/body', files, m({ native: ['motion'] }, { native: ['motion', 'body'] }));
+    expect(body.kind).toBe('platform');
+    expect(body.message).toMatch(/"body" native capability/);
+    expect(classifyPr('app/gyro-gym/body', files, m({ native: ['motion'] }, { native: ['motion', 'body'] }))).toMatchObject({ ok: false });
     // Not sensitive, already there, or removed: an app change.
     expect(classifyPr('claude/buzz', files, m({}, { native: ['haptics', 'screen'] })).kind).toBe('app');
     expect(classifyPr('claude/edit', files, m({ native: ['motion'] }, { native: ['motion', 'haptics'] })).kind).toBe('app');

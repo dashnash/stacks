@@ -362,7 +362,7 @@ await native.gameCenter.submitScore('flips', 4200);
 | Kit | Bridge calls (native only) | Web standard used directly | Sensitive | v1 pilot |
 | --- | --- | --- | --- | --- |
 | Game kit | Core Haptics (`impact`, `notification`, `pattern`), CoreMotion at up to 100 Hz batched per frame, orientation lock, immersive mode, keep awake | `DeviceMotionEvent` (lower rate), Wake Lock, WebGPU/WebGL | motion | `gyro-gym`: a sensor lab, a Kit panel and a tilt maze (built); later `flippy-work-table`'s flick-to-flip |
-| Camera kit | `camera.locate` (built, #167), `camera.capture` (photo/video via the system camera), `scan.code` (VisionKit `DataScannerViewController`), `scan.document` (VisionKit document camera → images/PDF); `body.start` (planned, #179): Vision 2D body pose and a person outline from the front camera, streamed as coordinates only (`docs/specs/179-body-tracking.md`) | `getUserMedia` for a live camera in the page | camera; body | A QR check-in or a photo upload once `uploads` lands; Gyro Gym's Body panel (#179) |
+| Camera kit | `camera.locate` (built, #167), `camera.capture` (photo/video via the system camera), `scan.code` (VisionKit `DataScannerViewController`), `scan.document` (VisionKit document camera → images/PDF); `body.start` (built, #179, shell 1.2.0): Vision 2D body pose and a person outline from the front camera, streamed as coordinates only (`docs/specs/179-body-tracking.md`) | `getUserMedia` for a live camera in the page | camera; body | A QR check-in or a photo upload once `uploads` lands; Gyro Gym's Body panel (#179) |
 | Microphone / audio | `audio.session('ambient' \| 'playback')` so game sound respects the silent switch and doesn't stop other audio | `getUserMedia({audio})`, Web Audio; the shell turns off autoplay-on-gesture for game audio | microphone | — |
 | Location | Foreground only in v1 | Geolocation API | location | — |
 | AR | Step 1: `ar.quickLook(usdzUrl)` (AR Quick Look). Step 2: `ar.session({ mode: 'world' \| 'face' })`, a native ARKit view under a transparent web view, anchors and face blend shapes streamed to the page | — | camera | A "place it in your room" demo |
@@ -373,14 +373,14 @@ await native.gameCenter.submitScore('flips', 4200);
 **Declaring and gating**
 
 - The manifest gains `"native": ["haptics", "motion", "screen", ...]` (`NATIVE_CAPABILITIES` in
-  `@stacks/manifest`; today `camera`, `haptics`, `motion`, `screen`; later kits add theirs).
+  `@stacks/manifest`; today `body`, `camera`, `haptics`, `motion`, `screen`; later kits add theirs).
   `camera` so far means `camera.locate` only (#167): the shell's own camera view finds QR codes
   and answers with their directions from the phone; the page never gets a frame.
   For Game Center it also gains `"gameCenter": { "leaderboards": [...], "achievements": [...] }`;
   IDs are namespaced `<slug>.<id>`, and CI creates them in App Store Connect through its API.
-- **Sensitive** = `camera`, `microphone`, `location`, `motion`, plus `needsEmail`; `body` joins them with #179
-  (planned, `docs/specs/179-body-tracking.md`): the shell's own camera view tracks the person and the page
-  gets joint and outline coordinates, never a frame.
+- **Sensitive** = `body`, `camera`, `microphone`, `location`, `motion`, plus `needsEmail`. `body` (#179,
+  `docs/specs/179-body-tracking.md`): the shell's own camera view tracks the person and the page gets joint
+  and outline coordinates, never a frame.
   `scripts/pr-paths.mjs` treats an app PR that *adds* a sensitive entry as platform work
   (`CODEOWNERS` review), even though only `apps/<slug>/` changed.
 - The Platform API serves `/native/config`: per app host, the declared capabilities (`native`), plus
@@ -529,7 +529,8 @@ Gate: a new person with a hidden email signs in with Apple on iPhone and on a la
 - [x] `gyro-gym` Game kit pilot (an app task): sensor lab, Kit panel, tilt maze
 - [x] **#61** Page sharing: the Share button (shell 1.1.0), `share.page`, `useShare`/`useShareTarget`, `stacksLinkPreview`; Book Club shares book comments (`docs/specs/61-sharing-flows.md`)
 - [ ] Camera kit, audio, location; a camera/scan demo once `uploads` lands; `flippy-work-table` flick-to-flip (an app task)
-- [ ] **#179 Body tracking** (`docs/specs/179-body-tracking.md`): the sensitive `body` capability (`native.body`: Vision 2D pose and outline, front camera, 30/s, degrading when hot, `fakeBody`), shell 1.2.0; then Gyro Gym's Body panel
+- [x] **#179 Body tracking** (`docs/specs/179-body-tracking.md`): the sensitive `body` capability (`native.body`: Vision 2D pose and outline, front camera, 30/s, degrading when hot, `fakeBody`), shell 1.2.0
+- [ ] #179: Gyro Gym's Body panel, then the device gate on a real iPhone
 
 Gate (Game kit): Gyro Gym's lab at ~100 Hz from CoreMotion on a real iPhone, every Kit call felt or seen, keyboard/drag emulation in demo mode, and an undeclared call refused (passed 2026-11-15 on a real iPhone, DashyHQ Test).
 

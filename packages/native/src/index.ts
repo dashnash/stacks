@@ -14,9 +14,11 @@ import {
   type MotionSensor,
 } from './motion';
 import type { CameraLocateArgs, CameraLocateResult } from './camera';
+import { bodyArgs, type BodyBatch, type BodyFrame, type BodyStartArgs, type BodyStartResult, type BodyStats } from './body';
 
 export * from './motion';
 export * from './camera';
+export * from './body';
 
 /** The protocol this package speaks (native/protocol/v1.json). */
 export const PROTOCOL = 1;
@@ -75,6 +77,11 @@ export interface Calls {
   'motion.stop': { args: { channel: string }; result: Record<string, never> };
   /** Apps that declare `camera` (sensitive): find codes with the back camera (use `native.camera.locate`). */
   'camera.locate': { args: CameraLocateArgs; result: CameraLocateResult };
+  /** Apps that declare `body` (sensitive): camera access for tracking (use `native.body`). */
+  'body.requestPermission': { args: Record<string, never>; result: { permission: 'granted' | 'denied' } };
+  /** Apps that declare `body`: joints (and an outline) on `channel`, never a picture (use `native.body.start`). */
+  'body.start': { args: BodyStartArgs; result: BodyStartResult };
+  'body.stop': { args: { channel: string }; result: Record<string, never> };
   /** Apps that declare `haptics`. */
   'haptics.impact': { args: { style: ImpactStyle }; result: Record<string, never> };
   'haptics.notification': { args: { type: NotificationType }; result: Record<string, never> };
@@ -116,6 +123,22 @@ export interface MotionStop {
   readonly source: MotionSource;
   /** Resolves with the rate the source runs at; rejects (and calls `onError`) when it can't start. */
   readonly ready: Promise<{ hz: number }>;
+}
+
+export interface BodyOptions extends BodyStartArgs {
+  /** About once a second: rates, drops, latency, thermal state and the degrade level. */
+  onStats?: (stats: BodyStats) => void;
+  /** It couldn't start, or it stopped: `cancelled` (the person pressed Stop) or `failed`. */
+  onError?: (err: NativeError) => void;
+}
+
+/** Stops body tracking; also says where it comes from and, once started, what it runs at. */
+export interface BodyStop {
+  (): void;
+  /** `native` in an app with body tracking; `none` elsewhere (there is no web fallback). */
+  readonly source: 'native' | 'none';
+  /** Resolves once the camera runs; rejects (and calls `onError`) when it can't start. */
+  readonly ready: Promise<Omit<BodyStartResult, 'channel'>>;
 }
 
 export type PushPermission = 'granted' | 'denied' | 'notDetermined';
@@ -197,6 +220,17 @@ export interface Native {
      * (not declared, or camera access off), `cancelled` (Cancel) or `failed` (timed out).
      */
     locate(args: CameraLocateArgs): Promise<CameraLocateResult>;
+  };
+  body: {
+    /** Can this app version track a body? (False in a browser and in apps before 1.2.0.) */
+    readonly available: boolean;
+    /** Camera access for tracking: iOS asks the first time. `unsupported` where there is no tracking. */
+    requestPermission(): Promise<'granted' | 'denied' | 'unsupported'>;
+    /**
+     * Track the person in front of the front camera: `onFrame` gets each frame's joints (and
+     * outline). The app shows its own camera view; the page never sees a picture. One stream per page.
+     */
+    start(opts: BodyOptions, onFrame: (frame: BodyFrame) => void): BodyStop;
   };
   /** Felt in the app; `navigator.vibrate` where the browser has it; otherwise nothing (never throws for lack of support). */
   haptics: {
@@ -339,6 +373,63 @@ export function getNative(g: Global = globalThis as Global): Native {
       async locate(args) {
         if (!native.has('camera.locate')) throw new NativeError('unsupported', 'Finding codes with the camera needs a newer Stacks app');
         return native.call('camera.locate', args);
+      },
+    },
+    body: {
+      get available() {
+        const b = h();
+        return !!b && b.calls.includes('body.start') && typeof b.listen === 'function';
+      },
+      async requestPermission() {
+        if (!native.body.available) return 'unsupported';
+        return (await native.call('body.requestPermission', {})).permission;
+      },
+      start(opts, onFrame) {
+        const { onStats, onError, ...rest } = opts;
+        const args = bodyArgs(rest);
+        const source = native.body.available ? 'native' : 'none';
+        let stopped = false;
+        let undo = () => {};
+        let ready: Promise<Omit<BodyStartResult, 'channel'>>;
+        if (source === 'native') {
+          ready = (async () => {
+            const { channel, ...started } = await native.call('body.start', args);
+            if (stopped) {
+              void native.call('body.stop', { channel }).catch(() => {});
+              return started;
+            }
+            const unlisten = h()!.listen!(channel, (p) => {
+              if (stopped) return;
+              const batch = p as BodyBatch;
+              for (const f of batch.frames ?? []) onFrame(f);
+              if (batch.stats) onStats?.(batch.stats);
+              if (batch.end) {
+                stopped = true;
+                unlisten();
+                onError?.(new NativeError(batch.end.code, batch.end.message));
+              }
+            });
+            undo = () => {
+              unlisten();
+              void native.call('body.stop', { channel }).catch(() => {});
+            };
+            return started;
+          })();
+        } else {
+          ready = Promise.reject(new NativeError('unsupported', 'Body tracking needs the DashyHQ app (1.2.0 or newer)'));
+        }
+        ready = ready.catch((err) => {
+          const e = asNativeError(err);
+          onError?.(e);
+          throw e;
+        });
+        ready.catch(() => {}); // the caller may never look
+        const stop = () => {
+          if (stopped) return;
+          stopped = true;
+          undo();
+        };
+        return Object.assign(stop, { source, ready }) as BodyStop;
       },
     },
     haptics: {
