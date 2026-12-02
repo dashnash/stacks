@@ -96,6 +96,13 @@ The owner hit "Too many games running" (`maxRooms: 2`). Two changes:
   page shows how many seats are taken. Pre-warmed rooms aren't listed: `POST /rooms` retires the
   oldest one itself when the limit is reached.
 
+### Full-screen preview switch: hidden (#189)
+
+On the device, switching the phone to the full-screen preview froze DashyHQ: a black screen, and the
+desktop stuck on "starting the camera" (#189, in Phase 1's native code). The desktop's "Phone
+preview" switch is gone until that is fixed; the phone always uses `inset`. `opts.preview` stays
+on the wire, so bringing the switch back is a one-line change.
+
 ### Preview
 
 **Default `preview: 'inset'`** until the Phase 1 gate shows whether WebKit slows the page under the

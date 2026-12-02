@@ -118,8 +118,9 @@ describe('Mirror: pairing and drawing', () => {
     expect(within(draw).getByRole('button', { name: 'Outline' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Full body' }));
     await waitFor(() => expect(body.args?.mode).toBe('full'), T);
-    await userEvent.click(screen.getByRole('button', { name: 'Phone preview: inset' }));
-    await waitFor(() => expect(body.args?.preview).toBe('full'), T);
+    // The phone keeps the inset preview: no switch to full screen until stacks#189 is fixed.
+    expect(body.args?.preview).toBe('inset');
+    expect(screen.queryByRole('button', { name: /Phone preview/ })).toBeNull();
   });
 
   it('shows the phone getting hot and the degrade level', async () => {
