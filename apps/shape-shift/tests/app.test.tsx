@@ -101,17 +101,17 @@ describe('Shape Shift: landing', () => {
 describe('Shape Shift: hands off', () => {
   it('pairs, asks for a T, calibrates on a held T, counts down and plays', async () => {
     const phone = await startPaired();
-    expect(within(phone).getByRole('heading', { name: 'Hold a T' })).toBeInTheDocument();
+    expect(await within(phone).findByRole('heading', { name: 'Hold a T' }, T)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('Hold a T'), T);
     expect(screen.getByText(/Sit back until both hands show, then hold a T/)).toBeInTheDocument();
     act(() => body.set(tPose()));
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('Get ready'), T);
-    expect(phone.querySelector('[data-game="count"]')).not.toBeNull();
+    await waitFor(() => expect(phone.querySelector('[data-game="count"]')).not.toBeNull(), T);
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('Playing'), T);
     // Stepping out of view pauses (after 1.5 s), and the desktop says how to come back.
     act(() => body.set({}));
     expect(await screen.findByText('Paused: come back and hold a T.', {}, T)).toBeInTheDocument();
-    expect(within(phone).getByRole('heading', { name: 'Paused' })).toBeInTheDocument();
+    expect(await within(phone).findByRole('heading', { name: 'Paused' }, T)).toBeInTheDocument();
     act(() => body.set(tPose()));
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent(/Get ready|Playing/), T);
   }, 30_000);
@@ -135,7 +135,8 @@ describe('Shape Shift: hands off', () => {
     await userEvent.click(screen.getByRole('button', { name: 'End game' }));
     const results = await screen.findByLabelText('Results', {}, T);
     expect(results).toHaveTextContent(/0\s*of 1650/);
-    expect(screen.getByRole('button', { name: 'New game' })).toBeInTheDocument();
+    // The results come with the `over` event; the button with the next snapshot, which can come later.
+    expect(await screen.findByRole('button', { name: 'New game' }, T)).toBeInTheDocument();
   });
 
   it('switches what is drawn live and the body mode between games', async () => {
