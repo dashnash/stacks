@@ -1,5 +1,5 @@
 /** Native capabilities whose addition is a platform decision (`SENSITIVE_NATIVE_CAPABILITIES` in @stacks/manifest). */
-export const SENSITIVE_NATIVE = ['motion', 'camera', 'microphone', 'location'];
+export const SENSITIVE_NATIVE = ['motion', 'camera', 'body', 'microphone', 'location'];
 
 /**
  * Manifest changes that are platform decisions even inside an app folder (spec: Identity v2 and
@@ -12,7 +12,7 @@ export function sensitiveManifestChanges(manifests = {}) {
     if (after?.needsEmail === true && before?.needsEmail !== true) found.push(`apps/${slug}: turns on "needsEmail" (the app would get people's email addresses)`);
     const had = new Set(Array.isArray(before?.native) ? before.native : []);
     const added = (Array.isArray(after?.native) ? after.native : []).filter((c) => SENSITIVE_NATIVE.includes(c) && !had.has(c));
-    for (const c of added) found.push(`apps/${slug}: adds the "${c}" native capability (the iOS app's ${c} sensors)`);
+    for (const c of added) found.push(`apps/${slug}: adds the "${c}" native capability (the iOS app's ${c === 'body' ? 'camera, to track the person' : `${c} sensors`})`);
   }
   return found;
 }

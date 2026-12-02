@@ -26,7 +26,7 @@ const info = await native.call('app.info'); // { version, build, platform, proto
   on the page (`remove()` takes it away); `getNative(globalLike)` builds a client for a given global.
 - `versionAtLeast(native.version, '1.2.0')` when a feature needs a newer app.
 
-## Game kit (manifest `"native": ["motion", "camera", "haptics", "screen"]`)
+## Game kit (manifest `"native": ["motion", "camera", "body", "haptics", "screen"]`)
 
 The app answers these only for apps that declare the capability (else `forbidden`); `motion` is a
 sensitive capability (code-owner review). Each has a web fallback, so the same code runs in Safari.
@@ -82,6 +82,45 @@ if (native.camera.available) {
   Rz(yaw)·Rx(pitch)·Ry(roll)); `screenPoint(screen, x, y)` and `screenRays(screen, codes, attitude)`
   build what the camera would see of a pretend screen. `fakeCamera({ locate })` answers `camera.locate`
   in demos and tests (default: a 30° wide screen straight ahead, the phone facing it).
+
+**Body** (`body`, sensitive; app 1.2.0+, #179, `docs/specs/179-body-tracking.md`): track the person in
+front of the front camera. The app shows its own mirrored camera view (with the framing line and
+Stop) and streams **coordinates only**: no picture ever reaches the page. No web fallback.
+
+```ts
+if (native.body.available) {
+  if ((await native.body.requestPermission()) !== 'granted') { /* "Turn on Camera for DashyHQ in Settings" */ }
+  const stop = native.body.start(
+    { mode: 'upper', outline: true, preview: 'inset', onStats: (s) => show(s), onError: (e) => explain(e.code) },
+    (frame) => draw(mirrored(frame)), // { t, ms, size, people, joints: { leftWrist: { x, y, c } }, outline? }
+  );
+  stop.source;      // 'native' | 'none'
+  await stop.ready; // { hz, size: { w: 720, h: 1280 }, camera: 'front' }
+  stop();
+}
+```
+
+- Options: `mode` `full` (standing, default) or `upper` (seated: no waist); `outline` (default off) with
+  `outlinePoints` 16-128 (64); `hz` 10-30 (30, a ceiling); `minConfidence` 0.1-0.9 (0.3); `preview`
+  `full` (default: the camera view covers the phone, the page keeps running under it) or `inset` (a
+  small view at the bottom left: keep clear with `var(--stacks-native-body-inset)`); `prompt`.
+- Coordinates: 0-1 in the upright portrait picture as the camera sees it (**unmirrored**: the person's
+  left hand is `leftWrist`), origin top left, y down. Use `size` for angles (x and y are fractions of
+  different lengths). `mirrored(frame)` is for drawing a mirror: x flips and left/right names swap (the player's left
+  hand, drawn on the left, becomes `rightWrist`); measure on the frame as sent.
+- Joints are Vision's 19 (`BODY_JOINTS`); a missing joint is absent, never guessed. `people` counts
+  bodies (the joints are the biggest one's; 0: nobody). `BODY_BONES` to draw, `requiredJoints(mode)`
+  and `isTracked(frame, mode)` (three quarters of them: 9 of 12 standing, 5 of 6 seated).
+- `onStats` about once a second: `state` (`running`, `paused`, `interrupted`), `captured`/`processed`/
+  `tracked` per second, `drops`, `latency` and `vision` p50/p95 ms, `thermal`, `level`, `hz`, `outline`.
+  It degrades on purpose as the phone heats (`DEGRADE`: fair = outline every other frame, serious =
+  no outline, critical = 15/s); it recovers one level per 30 s cooler.
+- Errors: `unsupported` (a browser, an older app), `forbidden` (`body` not declared, camera access
+  off), `cancelled` (the person pressed Stop, via `onError`), `failed` (camera in use, e.g.
+  `camera.locate`). One stream per page; it stops when the page goes away, pauses in the background.
+- `fakeBody({ wobble: true })` for demos and tests: synthetic poses only (`FAKE_POSES`: `tPose`,
+  `armsUp`, `wave`, `seated`, `seatedWristDrop`, `nobody`). `pose(name)`, `move(dx, dy)`,
+  `thermal(state)`, `deny()`, `stopByUser()`; `installFakeNative({ ...body.handlers })`.
 
 **Demos and tests**: `fakeMotion({ wobble: true })` is a pretend CoreMotion: `installFakeNative({
 ...motion.handlers, ...fakeGameKit() })`, then `motion.set({ roll, pitch })` tilts it (arrow keys,

@@ -19,6 +19,9 @@ public enum BridgeProtocol {
         "auth.google": .auth,
         "auth.signedOut": .auth,
         "badge.set": .auth,
+        "body.requestPermission": .app,
+        "body.start": .app,
+        "body.stop": .app,
         "camera.locate": .app,
         "push.register": .auth,
         "push.saveDevice": .auth,
@@ -37,6 +40,9 @@ public enum BridgeProtocol {
 
     /// The manifest capability each `.app` call needs.
     public static let capabilities: [String: String] = [
+        "body.requestPermission": "body",
+        "body.start": "body",
+        "body.stop": "body",
         "camera.locate": "camera",
         "haptics.impact": "haptics",
         "haptics.notification": "haptics",

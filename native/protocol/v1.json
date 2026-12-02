@@ -13,6 +13,9 @@
         "auth.google",
         "auth.signedOut",
         "badge.set",
+        "body.requestPermission",
+        "body.start",
+        "body.stop",
         "camera.locate",
         "haptics.impact",
         "haptics.notification",
@@ -64,7 +67,212 @@
     "app": "Only an app's page whose GET /native/config entry lists the call's `capability` (its manifest's `native`). The portal may not."
   },
   "events": {
-    "doc": "Streams (motion) arrive as window.stacksNative._emit(channel, payload); pages subscribe with window.stacksNative.listen(channel, fn), which returns a function that unsubscribes. A batch holds every sample since the last frame. Units: g (acceleration, gravity), rad/s (rotationRate), rad (attitude); `t` is seconds since the stream started.",
+    "body": {
+      "doc": "body.start's stream: once per display frame, `frames` holds every frame since the last one (at most 4, oldest dropped first), and `stats` comes about once a second. Coordinates are 0-1 in the upright portrait picture as the camera sees it (unmirrored: the person's left hand is `leftWrist`, on the right of the picture for the front camera), origin top left, x to the right, y down; `size` is the picture in pixels (x and y are fractions of different lengths). `t`: seconds from the start to the capture; `ms`: capture to the moment the app hands the frame to the page. `joints`: the biggest person's, by Vision's names, only those at `minConfidence` or more (`c`, 0-1); a missing joint is absent, never guessed. `people`: bodies seen (0: `joints` is {} and no `outline`). `outline`: [x, y] points, clockwise on screen, around the biggest person blob (the mask covers everyone in frame). `stats`: the last second (`captured`, `processed`, `tracked` per second; tracked = three quarters of the mode's required joints), `drops` since the start, `latency` and `vision` p50/p95 ms over the last 5 s, `state` (`running`, `paused` in the background, `interrupted` when iOS takes the camera), `thermal`, the degrade `level`, the current `hz` and whether the `outline` is on. A last batch with `end` ({ code, message }: `cancelled` when the person pressed Stop, `failed`) means the stream stopped. No picture, mask or image data ever crosses the bridge: a frame has only `frameKeys`, stats only `statsKeys`, and a frame is at most `maxFrameBytes` of JSON.",
+      "joints": [
+        "nose",
+        "leftEye",
+        "rightEye",
+        "leftEar",
+        "rightEar",
+        "neck",
+        "leftShoulder",
+        "rightShoulder",
+        "leftElbow",
+        "rightElbow",
+        "leftWrist",
+        "rightWrist",
+        "root",
+        "leftHip",
+        "rightHip",
+        "leftKnee",
+        "rightKnee",
+        "leftAnkle",
+        "rightAnkle"
+      ],
+      "required": {
+        "full": [
+          "leftShoulder",
+          "rightShoulder",
+          "leftElbow",
+          "rightElbow",
+          "leftWrist",
+          "rightWrist",
+          "leftHip",
+          "rightHip",
+          "leftKnee",
+          "rightKnee",
+          "leftAnkle",
+          "rightAnkle"
+        ],
+        "upper": [
+          "leftShoulder",
+          "rightShoulder",
+          "leftElbow",
+          "rightElbow",
+          "leftWrist",
+          "rightWrist"
+        ]
+      },
+      "batchKeys": [
+        "end",
+        "frames",
+        "stats"
+      ],
+      "frameKeys": [
+        "joints",
+        "ms",
+        "outline",
+        "people",
+        "size",
+        "t"
+      ],
+      "statsKeys": [
+        "captured",
+        "drops",
+        "hz",
+        "latency",
+        "level",
+        "outline",
+        "processed",
+        "state",
+        "thermal",
+        "tracked",
+        "vision"
+      ],
+      "maxFrameBytes": 4096,
+      "maxFramesPerBatch": 4,
+      "recoverSeconds": 30,
+      "degrade": [
+        {
+          "thermal": "nominal",
+          "level": 0,
+          "maxHz": 30,
+          "outlineEvery": 1
+        },
+        {
+          "thermal": "fair",
+          "level": 1,
+          "maxHz": 30,
+          "outlineEvery": 2
+        },
+        {
+          "thermal": "serious",
+          "level": 2,
+          "maxHz": 30,
+          "outlineEvery": 0
+        },
+        {
+          "thermal": "critical",
+          "level": 3,
+          "maxHz": 15,
+          "outlineEvery": 0
+        }
+      ],
+      "example": {
+        "frames": [
+          {
+            "t": 12.345,
+            "ms": 58.1,
+            "size": {
+              "w": 720,
+              "h": 1280
+            },
+            "people": 1,
+            "joints": {
+              "nose": {
+                "x": 0.512,
+                "y": 0.201,
+                "c": 0.93
+              },
+              "neck": {
+                "x": 0.507,
+                "y": 0.302,
+                "c": 0.9
+              },
+              "leftShoulder": {
+                "x": 0.641,
+                "y": 0.311,
+                "c": 0.88
+              },
+              "rightShoulder": {
+                "x": 0.372,
+                "y": 0.318,
+                "c": 0.86
+              },
+              "leftElbow": {
+                "x": 0.738,
+                "y": 0.455,
+                "c": 0.74
+              },
+              "leftWrist": {
+                "x": 0.811,
+                "y": 0.402,
+                "c": 0.41
+              }
+            },
+            "outline": [
+              [
+                0.41,
+                0.18
+              ],
+              [
+                0.6,
+                0.18
+              ],
+              [
+                0.83,
+                0.39
+              ],
+              [
+                0.78,
+                0.9
+              ],
+              [
+                0.23,
+                0.9
+              ],
+              [
+                0.3,
+                0.35
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "state": "running",
+          "hz": 30,
+          "level": 0,
+          "thermal": "nominal",
+          "outline": true,
+          "captured": 30,
+          "processed": 30,
+          "tracked": 20.4,
+          "drops": {
+            "late": 0,
+            "outOfBuffers": 0,
+            "discontinuity": 0,
+            "other": 0,
+            "failed": 0
+          },
+          "latency": {
+            "p50": 55.8,
+            "p95": 59.2
+          },
+          "vision": {
+            "p50": 16.4,
+            "p95": 18.2
+          }
+        }
+      },
+      "end": {
+        "end": {
+          "code": "cancelled",
+          "message": "Stopped"
+        }
+      }
+    },
+    "doc": "Streams (motion, body) arrive as window.stacksNative._emit(channel, payload); pages subscribe with window.stacksNative.listen(channel, fn), which returns a function that unsubscribes. A batch holds every sample since the last frame. Units: g (acceleration, gravity), rad/s (rotationRate), rad (attitude); `t` is seconds since the stream started.",
     "motion": {
       "samples": [
         {
@@ -134,6 +342,48 @@
       "origins": "auth",
       "args": {
         "count": 3
+      },
+      "result": {}
+    },
+    "body.requestPermission": {
+      "doc": "Camera access for body tracking: `granted` or `denied`. Shows iOS's prompt the first time. Apps that declare \"body\" (sensitive).",
+      "origins": "app",
+      "capability": "body",
+      "args": {},
+      "result": {
+        "permission": "granted"
+      }
+    },
+    "body.start": {
+      "doc": "Tracks the person in front of the front camera (Vision 2D body pose, and with `outline` the person mask traced into `outlinePoints` points, 16-128, default 64) and streams the coordinates to `channel` (see events.body); the page never gets a picture. `mode`: `full` (standing, default) or `upper` (seated; decides the framing line and what counts as tracked). `hz` 10-30 (default 30) is a ceiling; the app degrades on purpose when the phone gets hot (events.body.degrade). `minConfidence` 0.1-0.9 (default 0.3): joints below it are left out. `camera`: only `front` (`back` is `unsupported`). `preview`: `full` (default; the app's mirrored camera view covers the screen, the page keeps running underneath) or `inset` (a small view at the bottom left; the page gets `--stacks-native-body-inset`). `prompt` (at most 120 characters) replaces the framing line. One stream per page: starting again stops the previous one. Stops when the page goes away; pauses while the app is in the background. `forbidden`: not declared, or camera access off; `failed`: the camera is in use (e.g. camera.locate). Apps that declare \"body\" (sensitive).",
+      "origins": "app",
+      "capability": "body",
+      "args": {
+        "mode": "upper",
+        "outline": true,
+        "outlinePoints": 64,
+        "hz": 30,
+        "minConfidence": 0.3,
+        "camera": "front",
+        "preview": "inset",
+        "prompt": "Sit back until both hands show"
+      },
+      "result": {
+        "channel": "body-1",
+        "hz": 30,
+        "size": {
+          "w": 720,
+          "h": 1280
+        },
+        "camera": "front"
+      }
+    },
+    "body.stop": {
+      "doc": "Stops the stream on `channel` and takes the camera view away (no error if it already stopped).",
+      "origins": "app",
+      "capability": "body",
+      "args": {
+        "channel": "body-1"
       },
       "result": {}
     },

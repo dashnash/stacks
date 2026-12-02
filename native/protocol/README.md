@@ -12,7 +12,7 @@ call with an example of its arguments and result. `packages/native` (TypeScript)
   `auth.<domain>`) or `app` (only an app whose `/native/config` entry lists the call's
   `capability`, i.e. its manifest's `native`). The app answers `forbidden` to anything else, and to
   iframes.
-- `events`: streams (motion) arrive as `stacksNative._emit(channel, payload)` on the channel a call
+- `events`: streams (motion, body) arrive as `stacksNative._emit(channel, payload)` on the channel a call
   returned, once per display frame; `listen` subscribes.
 - New calls are additions to protocol 1. Changing a call's meaning needs protocol 2, and the app's
   `minShellVersion` in `stacks.config.json` bumped when the web starts depending on it.

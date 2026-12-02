@@ -8,13 +8,14 @@ export const MODULES = ['comments', 'votes', 'contentPacks', 'uploads', 'notific
 export type ModuleName = (typeof MODULES)[number];
 
 /**
- * What an app may ask of the Stacks iOS app (`@stacks/native`). `motion` and `camera` are sensitive: adding one is
- * a platform decision (CI marks the PR for code-owner review, like `needsEmail`).
+ * What an app may ask of the Stacks iOS app (`@stacks/native`). `motion`, `camera` and `body` (body tracking with
+ * the front camera, #179) are sensitive: adding one is a platform decision (CI marks the PR for code-owner review,
+ * like `needsEmail`).
  */
-export const NATIVE_CAPABILITIES = ['camera', 'haptics', 'motion', 'screen'] as const;
+export const NATIVE_CAPABILITIES = ['body', 'camera', 'haptics', 'motion', 'screen'] as const;
 export type NativeCapability = (typeof NATIVE_CAPABILITIES)[number];
 /** Capabilities whose addition needs code-owner review (later kits: microphone, location). */
-export const SENSITIVE_NATIVE_CAPABILITIES: readonly string[] = ['motion', 'camera', 'microphone', 'location'];
+export const SENSITIVE_NATIVE_CAPABILITIES: readonly string[] = ['motion', 'camera', 'body', 'microphone', 'location'];
 
 export const CSP_DIRECTIVES = ['imgSrc', 'connectSrc', 'scriptSrc', 'styleSrc', 'fontSrc', 'frameSrc', 'mediaSrc'] as const;
 export type CspDirective = (typeof CSP_DIRECTIVES)[number];
