@@ -1,0 +1,20 @@
+{
+  "slug": "mirror",
+  "name": "Mirror",
+  "tagline": "Your phone watches, your screen draws you.",
+  "description": "Prop your iPhone up, pair it with a desktop screen by QR code, and see your live skeleton and outline drawn on the big screen as you move, seated or standing. A test bench for body tracking: it shows the frame rate, the phone's heat and how long a movement takes from the phone's camera to the screen.",
+  "category": "Games",
+  "visibility": "private",
+  "roles": [
+    { "id": "OWNER", "label": "Owner", "canManageAccess": true, "canManageApprovers": true },
+    { "id": "MEMBER", "label": "Member" }
+  ],
+  "topRole": "OWNER",
+  "defaultRole": "MEMBER",
+  "publicRoutes": ["/"],
+  "modules": ["realtime", "gameServer"],
+  "native": ["body", "screen"],
+  "gameServer": { "maxRooms": 2, "maxPlayers": 3, "idleMinutes": 10, "maxHours": 1 },
+  "accountMenu": "standard",
+  "owners": ["dashiell.nash@gmail.com"]
+}
