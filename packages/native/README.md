@@ -120,7 +120,9 @@ if (native.body.available) {
   `camera.locate`). One stream per page; it stops when the page goes away, pauses in the background.
 - `fakeBody({ wobble: true })` for demos and tests: synthetic poses only (`FAKE_POSES`: `tPose`,
   `armsUp`, `wave`, `seated`, `seatedWristDrop`, `nobody`). `pose(name)`, `move(dx, dy)`,
-  `thermal(state)`, `deny()`, `stopByUser()`; `installFakeNative({ ...body.handlers })`.
+  `thermal(state)`, `deny()`, `stopByUser()`; `installFakeNative({ ...body.handlers })`. `set(points)`
+  strikes any synthetic pose (`FakePoints`: `{ leftWrist: [x, y], … }`, 0-1 unmirrored, a joint left
+  out is absent) until `pose(name)`; a game's demo uses it to strike its own poses.
 
 **Demos and tests**: `fakeMotion({ wobble: true })` is a pretend CoreMotion: `installFakeNative({
 ...motion.handlers, ...fakeGameKit() })`, then `motion.set({ roll, pitch })` tilts it (arrow keys,

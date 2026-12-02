@@ -22,3 +22,5 @@ export { createStateBuffer, GAME_DEVICE_LABEL, GameRoomClient, hubSignaling, int
 export type { ChannelLike, GamePlayerInfo, GameRoomClientOptions, GameRoomSnapshot, GameRoomStatus, GameSignaling, PeerLike, StateMeta } from './gameRoom';
 export { absoluteUrl, useShare, useShareTarget } from './share';
 export type { ShareHandle, ShareTarget } from './share';
+export { encodeQr, MAX_VERSION as QR_MAX_VERSION, qrPath } from './qr';
+export { QrCode } from './QrCode';

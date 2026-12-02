@@ -47,14 +47,14 @@ into a package both apps use:
     `game/protocol.ts`); `ClockSync`, `percentile`, `latencyParts` (`game/clock.ts`); the phone
     statuses, `validStats` and `statusOf`; `drawFigure`, `fadeStep` and `Stage` (`web/src/draw.ts`,
     `stage.ts`); `RunLog` (`web/src/log.ts`), with a hook for an app's own lines.
-  - A **room helper**, `phoneLink()`, for an app's `defineGame`: the room owner (the first to join),
+  - A **room helper**, the `PhoneLink` class, for an app's `defineGame`: the room owner (the first to join),
     the owner's `phone` seat, accepting and keeping the newest valid frame, ping and pong, the phone's
     status and `away`, relaying stats to the owner's `screen` seats, and refusing anyone else's seat
     (`notYours`). Mirror's `game/server.ts` does all of this inline today; the helper is that code
     with Mirror's server tests.
-  - `@stacks/body-room/react`: `useRoomClock`, and `useBodyPhone(room, { app, opts, run, prompt })`,
-    which is the logic of Mirror's `Phone.tsx` without its markup (it returns the status and message,
-    `stop()` and `startAgain()`). The words for each status take the app's name: "This is someone
+  - `@stacks/body-room/react`: `useRoomClock`, and `useBodyPhone({ app, live, sendEvent, sendInput,
+    settings, prompt })`, which is the logic of Mirror's `Phone.tsx` without its markup (it returns
+    the status and message, `stop()` and `startAgain()`). The words for each status take the app's name: "This is someone
     else's Shape Shift", "Open this link in DashyHQ".
 - **`QrCode` in `@stacks/web`**: the QR encoder that Sky Shot and Mirror each copied (`web/src/qr.ts`),
   as a component with its tests. Their copies stay until their own follow-ups.
@@ -378,7 +378,7 @@ app's name. Each of them **pauses** a running game. New:
   - **The demo** plays a whole game to results with the fake (hits, misses, the pause and resume).
   - `npm run verify-app -- shape-shift` passes with no phone.
 - **The platform PR's tests:** Mirror's wire, clock, stage, log and server tests, moved to the package
-  and run against `phoneLink`; `useBodyPhone` with the fake (every status); `QrCode` (Mirror's QR
+  and run against `PhoneLink`; `useBodyPhone` with the fake (every status); `QrCode` (Mirror's QR
   tests); `fakeBody.set` (custom joints, absent ones left out, back to `pose()`).
 
 ## What changes
@@ -389,7 +389,7 @@ app's name. Each of them **pauses** a running game. New:
 
 **App PR (step 3), `apps/shape-shift/` only:** `app.manifest.json`, `BRIEF.md`, the template's `api/`;
 `game/protocol.ts` (the game's types), `game/angles.ts`, `game/poses.ts`, `game/score.ts`,
-`game/calibrate.ts`, `game/pacing.ts`, `game/server.ts` (`defineGame` with `phoneLink`); `web/src/`:
+`game/calibrate.ts`, `game/pacing.ts`, `game/server.ts` (`defineGame` with `PhoneLink`); `web/src/`:
 `App.tsx`, `Screen.tsx`, `Phone.tsx`, `silhouette.ts`, the run log's game lines, the demo and its
 autopilot, `demo/setup.ts`; tests as above. If an SDK gap turns up, the work stops for a separate
 platform PR.

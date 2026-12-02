@@ -400,6 +400,35 @@ describe('fakeBody', () => {
     expect(r.frames.at(-1)!.outline).toBeUndefined();
   });
 
+  it('strikes any synthetic pose with set(), absent joints left out, until pose() again', async () => {
+    const c = clock();
+    const fb = fakeBody({ wobble: true, now: c.now, setInterval: c.setInterval, clearInterval: c.clearInterval });
+    const { n } = page({ ...fb.handlers });
+    const frames: BodyFrame[] = [];
+    await n.body.start({ mode: 'upper' }, (f) => frames.push(f)).ready;
+    fb.set({ neck: [0.5, 0.3], leftShoulder: [0.6, 0.32], rightShoulder: [0.4, 0.32], leftWrist: [0.7, 0.1], rightWrist: [1.2, 0.5] });
+    c.advance(5000); // past wobble's 3 s: a set pose still holds, unswayed
+    const f = frames.at(-1)!;
+    expect(Object.keys(f.joints).sort()).toEqual(['leftShoulder', 'leftWrist', 'neck', 'rightShoulder', 'rightWrist']);
+    expect(f.joints.leftWrist).toMatchObject({ x: 0.7, y: 0.1 });
+    expect(f.joints.rightWrist!.x).toBe(1); // clamped into the picture
+    expect(f.people).toBe(1);
+    expect(fb.currentPose).toBe('custom');
+    fb.set({});
+    c.advance(100);
+    expect(frames.at(-1)).toMatchObject({ people: 0, joints: {} });
+    fb.pose('armsUp');
+    c.advance(100);
+    expect(Object.keys(frames.at(-1)!.joints)).toHaveLength(BODY_JOINTS.length);
+    expect(fb.currentPose).toBe('armsUp');
+    // set() copies the points: changing the caller's arrays later changes nothing.
+    const mine: [number, number] = [0.5, 0.5];
+    fb.set({ neck: mine });
+    mine[0] = 0.9;
+    c.advance(100);
+    expect(frames.at(-1)!.joints.neck!.x).toBe(0.5);
+  });
+
   it('draws an outline of the asked points around the joints, clockwise and inside the picture', async () => {
     const r = run({ outline: true, outlinePoints: 48 });
     await r.stop.ready;

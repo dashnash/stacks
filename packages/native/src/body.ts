@@ -271,6 +271,8 @@ export const FAKE_POSES = ['tPose', 'armsUp', 'wave', 'seated', 'seatedWristDrop
 export type FakePose = (typeof FAKE_POSES)[number];
 
 type Pts = Partial<Record<BodyJoint, [number, number]>>;
+/** A synthetic pose for `fakeBody().set`: x, y per joint (0-1, unmirrored, y down); a joint left out is absent. */
+export type FakePoints = Pts;
 
 // Standing, as the front camera sees a player about 2 m away (unmirrored: their left is on the right).
 const HEAD: Pts = {
@@ -412,6 +414,7 @@ export function fakeBody(opts: FakeBodyOptions = {}) {
   const every = opts.setInterval ?? ((fn: () => void, ms: number) => setInterval(fn, ms));
   const clear = opts.clearInterval ?? ((id: unknown) => clearInterval(id as ReturnType<typeof setInterval>));
   let pose: FakePose = 'tPose';
+  let custom: Pts | null = null;
   let offset: [number, number] = [0, 0];
   let touchedAt = -Infinity;
   let thermal: ThermalState = 'nominal';
@@ -425,7 +428,7 @@ export function fakeBody(opts: FakeBodyOptions = {}) {
   const AUTO: FakePose[] = ['tPose', 'armsUp', 'wave', 'tPose'];
 
   const current = (tMs: number): { pose: FakePose; sway: [number, number] } => {
-    if (!opts.wobble || tMs - touchedAt < 3000) return { pose, sway: [0, 0] };
+    if (custom || !opts.wobble || tMs - touchedAt < 3000) return { pose, sway: [0, 0] };
     const s = tMs / 1000;
     return {
       pose: AUTO[Math.floor(s / 3) % AUTO.length]!,
@@ -436,7 +439,7 @@ export function fakeBody(opts: FakeBodyOptions = {}) {
   const frameAt = (tMs: number, t0: number, n: number): BodyFrame => {
     const a = args!;
     const { pose: p, sway } = current(tMs);
-    const pts = fakePosePoints(p, tMs / 1000, n);
+    const pts = custom ?? fakePosePoints(p, tMs / 1000, n);
     const joints: BodyFrame['joints'] = {};
     const xy: [number, number][] = [];
     for (const name of BODY_JOINTS) {
@@ -552,6 +555,16 @@ export function fakeBody(opts: FakeBodyOptions = {}) {
     /** Pick a pose (it holds; with `wobble`, for 3 s before cycling again). */
     pose(name: FakePose) {
       pose = name;
+      custom = null;
+      touch();
+    },
+    /**
+     * Strike any synthetic pose: `points` gives x, y per joint (0-1, unmirrored, y down); a joint left
+     * out is absent. It holds (no wobble) until `pose(name)` or `set(null)`. Never a recording of a
+     * real person.
+     */
+    set(points: FakePoints | null) {
+      custom = points ? (Object.fromEntries(Object.entries(points).map(([k, p]) => [k, [p[0], p[1]]])) as Pts) : null;
       touch();
     },
     /** Shift the body, in picture fractions (a drag). */
@@ -582,8 +595,9 @@ export function fakeBody(opts: FakeBodyOptions = {}) {
     get args() {
       return args;
     },
-    get currentPose() {
-      return current(now()).pose;
+    /** The pose being shown: `custom` while `set` holds one. */
+    get currentPose(): FakePose | 'custom' {
+      return custom ? 'custom' : current(now()).pose;
     },
     get level() {
       return degrade.level;
