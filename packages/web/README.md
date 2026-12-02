@@ -92,6 +92,10 @@ function App() {
   `ready` (open: the next `POST /rooms` takes it), `busy` (refused or failed, `warm.error`; retrying). A title can
   show progress and enable Play on `ready` (with a fallback, e.g. "Play anyway" after a while `busy`).
 - Remount views that load per-user data when the user changes: `<Board key={session.user.id + session.role} />`.
+- **QR codes**: `<QrCode text={link} label="QR code to open it on your phone" />` is an SVG (black on a
+  white quiet zone; style it with `className`, default `qr`), e.g. the link a phone scans to join a
+  room. `encodeQr(text)` gives the modules (`{ size, version, modules }`; up to 213 bytes, else it
+  throws) and `qrPath(modules)` an SVG path, for drawing one yourself.
 - **Sharing** (#61). In the iOS app every page has a Share button that shares its URL and title;
   nothing to do for that. To change it, or to share your own things:
   ```tsx
