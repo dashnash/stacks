@@ -14,4 +14,5 @@ export interface ScreenshotPage {
 export const screenshotPages: ScreenshotPage[] = [
   { name: 'kit', hash: '#/kit' },
   { name: 'maze', hash: '#/maze' },
+  { name: 'body', hash: '#/body' },
 ];

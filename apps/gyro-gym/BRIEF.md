@@ -34,6 +34,12 @@ A gym scoreboard: dark, high-contrast, chunky numbers, one bright accent (lime) 
 - **Maze**: one fixed maze. Tilt to roll the marble to the goal; a timer starts on the first move,
   a heavy buzz on wall hits (at most 10 a second), a success buzz at the goal, best time kept.
   Immersive and portrait lock while playing.
+- **Body** (#179, DashyHQ 1.2.0+): body tracking from the front camera. Start / Stop; upper body
+  (seated) or full body (standing); outline on or off; the phone's preview full screen or inset;
+  draw skeleton, outline or both. A mirrored canvas that fades with "Can't see you" when tracking is
+  lost; the app's stats and the page's own frame rate; a run log (thermal path, degrade level,
+  per-minute rates, latency) to Copy for the issue. The device gate's bench. In the demo, synthetic
+  poses (keys 1-6, drag, H to heat).
 
 ## User stories
 - As a tester in DashyHQ, I open the Lab, allow motion and see "Native" at about 100 Hz.

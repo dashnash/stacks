@@ -8,7 +8,7 @@ describe('app.manifest.json', () => {
   });
 
   it('declares the Game kit it uses, and works signed out', () => {
-    expect(raw.native).toEqual(['motion', 'haptics', 'screen']);
+    expect(raw.native).toEqual(['motion', 'haptics', 'screen', 'body']);
     expect(raw.visibility).toBe('public');
     expect(raw.publicRoutes).toEqual(['/']);
   });
