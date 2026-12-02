@@ -97,8 +97,9 @@ into a package both apps use:
    shows the framing line and, through `prompt`, "Hold a T to start. Step out of view to pause."
 3. **Framing:** the desktop shows the live wireframe and the mode's guide: **"Step back until your
    feet show"** (full body) or **"Sit back until both hands show"** (upper body). Prop the phone
-   upright in portrait, about chest high: about 2 m away standing, about 1 m seated (computed from the
-   front camera's field of view, not measured).
+   upright in portrait, about chest high. The T's arm span sets the distance in both modes: about
+   2-2.5 m away, seated too (an estimate from the front camera's field of view, not measured; the gate
+   measures it). Earlier drafts said 1 m seated, which is too close for a T to fit.
 4. **Calibration: hold a T** (arms straight out to the sides) for **1 s**. The room checks every frame
    (by capture time) and the hold passes when, for 1 s with gaps of at most 120 ms:
    - all of the mode's **scoring joints** are present (below);
@@ -108,8 +109,9 @@ into a package both apps use:
    - the player fits with room to move: every scoring joint at least 3% inside the picture, and room
      above the head for raised arms (shoulder height minus the measured arm length is still 3% inside
      the top);
-   - the distance is sensible: standing, nose to ankles spans 45-92% of the picture's height; seated,
-     shoulder to shoulder spans 18-45% of its width.
+   - the distance is sensible: standing, nose to ankles spans 30-92% of the picture's height; seated,
+     shoulder to shoulder spans 12-45% of its width (widened from 45% and 18% in the PR: at the
+     distance a T needs, the body is smaller than first computed).
 
    It measures each bone's length (in pixels), the tilt and the arm span. These are used to **draw
    the silhouettes at the player's own proportions** (angles are what is scored, so scoring doesn't
@@ -138,7 +140,7 @@ After the first calibration the phone is never touched. Everything is either the
 | Start a game | Hold a T for 1 s (calibrates, then 3-2-1) | Start game |
 | Pause | **Step out of view** (seated: drop both hands out of view) | Pause (or Space) |
 | Resume | Come back and hold a T for 1 s (re-checks calibration), then 3-2-1 | Resume (or Space) |
-| Recalibrate | Every resume does | Recalibrate |
+| Recalibrate | Every resume does | Recalibrate (mid-game it pauses; then only a T goes on, not Resume) |
 | Quit | Stay out of view for 60 s while paused: the game ends with its results | End game |
 | Next game | Hold a T on the results screen | New game |
 | Mode, outline, preview, show | (none) | The switches, as in Mirror |
@@ -190,14 +192,16 @@ calibration.
 - **An absent joint scores 0** for every feature that uses it, and is shown as absent. It is never
   guessed, and it is never skipped either (skipping would reward hiding a limb).
 - The frame's score is the mean over the pose's features for the mode (equal weights). The frame
-  **matches** when it is 0.75 or more.
+  **matches** when it is 0.75 or more **and** every feature is present and under 40° (so in full
+  body, where the legs and torso agree in most poses, a limb far off still fails the frame). A pose
+  and the arms hanging at rest (0-20° out) never match each other; a test holds both.
 
 **Hold time.** A pose counts when matching frames, by capture time, span **400 ms** with no gap over
 **120 ms** (about three frames at 30/s, so a dropped wrist one frame in three doesn't break it). The
 hold's quality is the mean score of its frames.
 
 **The window and the grade.** Each silhouette arrives at a time `A` on the room's clock. The best hold
-**ending between `A − window` and `A + 150 ms`** counts: **Perfect** (quality 0.9 or more), **Good**
+**lying inside `A − window` to `A + 150 ms`** (every frame of it captured in that window) counts: **Perfect** (quality 0.9 or more), **Good**
 (0.75 or more) or **Miss** (no hold). Points: Perfect 100, Good 60, Miss 0, plus 10 per silhouette of
 the current streak of hits (up to +50).
 
@@ -222,13 +226,13 @@ straight down, 0°, and the torso upright, 180°, unless given):
 | T | 90 / −90 | 90 / −90 | 0 | | both |
 | Reach (a Y) | 150 / −150 | 160 / −160 | 0 | | both |
 | Goalpost | 90 / −90 | 180 / 180 | 0 | | both |
-| Wings down | 45 / −45 | 45 / −45 | 0 | | both |
+| Wings down | 55 / −55 | 55 / −55 | 0 | | both |
 | Left up | 170 / −90 | 175 / −90 | 0 | | both |
 | Right up | 90 / −170 | 90 / −175 | 0 | | both |
 | Lean left | 40 / −170 | 30 / 140 | 10 | torso 165 | both |
 | Lean right | 170 / −40 | −140 / −30 | −10 | torso −165 | both |
-| Crown (hands on head) | 120 / −120 | −150 / 150 | 0 | | both |
-| Star | 135 / −135 | 135 / −135 | 0 | thighs 20 / −20, shins 20 / −20 | full |
+| Crown (hands on head) | 135 / −135 | −120 / 120 | 0 | | both |
+| Star | 120 / −120 | 120 / −120 | 0 | thighs 30 / −30, shins 30 / −30 | full |
 | Hands on hips | 30 / −30 | −40 / 40 | 0 | | full |
 
 The exact numbers are the PR's to tune against the fake's drawings and then the gate; the shapes and
@@ -298,7 +302,8 @@ As in Whee and Mirror: live on the desktop, logged, and copied for the issue.
 - **Run log, Copy** (Mirror's run log from `RunLog`, plus the game's lines): the app version, mode,
   budget, and calibration attempts with their time and failing reasons; per silhouette: pose, grade,
   points, hold length, quality, the worst feature and its error in degrees, how long after `A` it was
-  decided, and late frames; pauses with their cause and length; the final score; and Mirror's
+  decided, and late frames (per silhouette on the result line: frames arrive late after the
+  verdict); the lag check going over the budget and back; pauses with their cause and length; the final score; and Mirror's
   telemetry over the game (latency p50/p95/max with its bound, frames per second to the desktop and
   to the phone's page, per-minute `tracked`, the thermal path, degrade levels). **No coordinates, no
   body measurements, no phone name, no picture.**
@@ -308,8 +313,8 @@ As in Whee and Mirror: live on the desktop, logged, and copied for the issue.
 
 ### Safety
 
-- **On the desktop before the QR code** (and on the landing page): "Clear about 2 m around you (1 m
-  seated). Shape Shift never needs a jump, a squat or a step toward the screen; if a pose doesn't feel
+- **On the desktop before the QR code** (and on the landing page): "Clear about 2 m around you. Shape
+  Shift never needs a jump, a squat or a step toward the screen; if a pose doesn't feel
   right, skip it. Put the phone on something steady where it can't fall." Pressing **Start** goes past it.
 - The library avoids jumping, lunging, squatting and balancing (above). The framing check in
   calibration keeps the raised arms inside the picture, so the player doesn't drift toward the
@@ -325,10 +330,14 @@ The phone's input, stats, statuses and ping are exactly Mirror's (from the packa
   A, visibleMs]` (at most 2), score, streak, budget, and during calibration the hold's progress and the
   failing check's code. **Computed:** about 120 B, so the largest screen snapshot is about 860 B
   (Mirror's 740 B plus this), under the runtime's ~1 KB guidance; a test holds it there.
-- **Phone snapshot** gets `g: { st, sc, cd?, last? }` (state, score, countdown, last grade): under 150 B.
+- **Phone snapshot** gets `g: { st, sc, cd?, pc?, next? }` (state, score, countdown, pause cause, and
+  the first visible silhouette as `[pose, ms to arrival, index]`, which the demo's autopilot reads):
+  under 150 B. The last grade comes from the `{ verdict }` event, which goes to both seats.
 - **Events from the screen:** `{ game: 'start' | 'pause' | 'resume' | 'recalibrate' | 'end' | 'new' |
-  'standard' }` and `{ budget: ms }`. **From the room:** `{ verdict }` (above), `{ cal: { bones, tilt }
-  }` (to the owner's screen only), `{ over: results }`. All checked as Mirror checks its events; only
+  'standard' }` and `{ budget: ms }`. **From the room:** `{ verdict }` (above), `{ cal: { prop, tilt, standard?, again? }
+  }` (to the owner's screen only; `again` when re-sent to a desktop that rejoined), `{ phase: { st, pc?,
+  why?, fail?, fresh? } }` for the run log (`fail`: calibration gave up; `fresh`: a new game's
+  countdown), `{ over: results }`. All checked as Mirror checks its events; only
   the owner's seats are listened to.
 
 ### Errors, explained (desktop and phone)
@@ -427,12 +436,12 @@ the full-screen preview slows the page, the inset stays the default; if not, a o
 - After step 3, the gate (about 25 minutes; the exact numbered steps are posted on the issue then):
   1. On the desktop, open Shape Shift (staging), sign in, read the safety note, Start. Scan the QR with
      the iPhone and open it in **DashyHQ Test** (1.2.0 or newer). Allow the camera.
-  2. **Standing, full body:** prop the phone upright in portrait about 2 m away, off charge. **From
+  2. **Standing, full body:** prop the phone upright in portrait about 2-2.5 m away, off charge. **From
      here, don't touch the phone.** Step back until your feet show and hold a T: it calibrates and
      counts down. Play a whole game. Partway through, step out of view (it pauses), then come back and
      hold a T (it resumes). On the results screen, Copy the run log.
-  3. **Seated, upper body:** on the desktop, switch to Upper body. Re-prop the phone for sitting, about
-     1 m away (setting it up again is allowed between games), then don't touch it. Hold a T and play a
+  3. **Seated, upper body:** on the desktop, switch to Seated (upper body). Re-prop the phone for
+     sitting, far enough for a T to fit (the calibration says "Come closer" or "Sit back") (setting it up again is allowed between games), then don't touch it. Hold a T and play a
      whole game. Copy the run log.
   4. The explained cases, after the two games: stand too close and hold a T (calibration says why);
      press Stop in the app; switch DashyHQ to the background and back; turn Camera off for DashyHQ
