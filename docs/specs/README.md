@@ -44,6 +44,7 @@ A body-motion game: a propped-up iPhone tracks the player, the desktop draws the
 | --- | --- | --- | --- |
 | 1 | [#179 Body tracking, Phase 1](179-body-tracking.md) | `native/ios`, `native/protocol`, `packages/native`, `packages/manifest`, `scripts/pr-paths.mjs`, then `apps/gyro-gym/` (`body` needs code-owner review) | yes: the device gate with DashyHQ Test 1.2.0 |
 | 2 | [#179 Mirror, Phase 2](179-mirror.md) | `apps/mirror/` (new app; `body` needs code-owner review) | yes: the Mirror device gate (iPhone + desktop) |
+| 3 | [#179 Shape Shift, Phase 3](179-shape-shift.md) | `packages/body-room` (new), `packages/web`, `packages/native`, then `apps/shape-shift/` (new app; `body` needs code-owner review), then `apps/mirror/` | yes: the Shape Shift device gate (a game standing, a game seated) |
 
 ## Sharing (November 2026)
 
