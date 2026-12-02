@@ -13,6 +13,11 @@ export const TICK_HZ = 60;
 export const OUTLINE_POINTS = 64;
 /** Coordinates go as integers 0..QUANT (the protocol's 3 decimals, nothing lost). */
 export const QUANT = 999;
+/**
+ * The room ends this long after its screen seat is gone (the runtime lets a seat go 20 s after it
+ * drops): a phone left tracking would otherwise hold the room open until `maxHours`.
+ */
+export const SCREEN_GONE_END_MS = 60_000;
 /** The phone is `away` after this long with nothing from it (it pings every second). */
 export const AWAY_MS = 3000;
 

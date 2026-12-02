@@ -271,9 +271,7 @@ export function Screen({ roomId }: { roomId: string }) {
           <button type="button" aria-pressed={!!opts?.outline} disabled={!opts} onClick={() => setOpts({ outline: !opts?.outline })}>
             Outline {opts?.outline ? 'on' : 'off'}
           </button>
-          <button type="button" aria-pressed={opts?.preview === 'full'} disabled={!opts} onClick={() => setOpts({ preview: opts?.preview === 'full' ? 'inset' : 'full' })}>
-            Phone preview: {opts?.preview === 'full' ? 'full screen' : 'inset'}
-          </button>
+          {/* No "Phone preview: full screen" switch: switching to it froze DashyHQ on the device (stacks#189). */}
         </div>
         <p className="muted small">Keys: S skeleton · O outline · B both. The phone restarts tracking when you change its settings.</p>
 

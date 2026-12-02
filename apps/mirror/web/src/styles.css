@@ -73,6 +73,14 @@ main { flex: 1; }
 .runlog { display: grid; gap: 6px; }
 .ended { margin-top: 24px; }
 
+/* Running rooms (owners) */
+.between { justify-content: space-between; }
+.rooms h2 { margin: 0; }
+.room-list { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 10px; }
+.room-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.room-title { margin: 0 0 4px; }
+.danger { background: #ff6b6b; color: #1a0505; border: 0; font-weight: 700; }
+
 /* The phone */
 .phone { margin-top: 16px; padding: 20px; padding-bottom: calc(20px + var(--stacks-native-body-inset, 0px)); border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: grid; gap: 10px; justify-items: start; }
 .phone h2 { margin: 0; }
