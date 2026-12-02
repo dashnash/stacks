@@ -169,7 +169,8 @@ module on, these member routes exist (you write none of them):
 | `POST /rooms/:id/end` | Ends it now (its creator, or an approver; others 403). |
 
 - A room: `{ id, code, name, status: 'starting'|'open'|'ended', createdBy: { id, name }, createdAt,
-  maxPlayers, players, endedAt?, endedReason?, results? }`. `code` is 4 characters from an alphabet
+  maxPlayers, players, seats, endedAt?, endedReason?, results? }`. `seats`: who holds them, `[{ id, userId, device, name, joinedAt? }]`
+  (names only; a seat goes 20 s after its device drops; empty once ended). `code` is 4 characters from an alphabet
   without look-alikes (`K7QX`); share it or a link with the id.
 - **Seats are per (user, device)**, so one person can be the desktop screen and the phone controller.
   `device` is the app's label (`/^[a-z0-9-]{1,16}$/`: `screen`, `gun`, `gun-2`), `default` when absent.

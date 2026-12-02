@@ -444,6 +444,34 @@ describe('seats per device', () => {
     expect((await t.call('GET', `/rooms/${room.id}`, { as: ann })).body.room.players).toBe(2);
   });
 
+  it('lists who holds the seats (names, devices, when), in the list and in one room', async () => {
+    const t = harness();
+    const room = await openRoom(t);
+    expect((await t.call('GET', '/rooms', { as: ann })).body.rooms[0].seats).toEqual([]);
+    await join(t, room.id, bob, 'screen');
+    const phone = await join(t, room.id, bob, 'phone');
+    // The join's own answer already counts the new seat.
+    expect(phone.body.room.seats.map((s: { device: string }) => s.device)).toEqual(['screen', 'phone']);
+    const listed = (await t.call('GET', '/rooms', { as: ann })).body.rooms[0];
+    expect(listed.players).toBe(2);
+    expect(listed.seats).toEqual([
+      { id: 'u_bob_test_dev~phone', userId: 'u_bob_test_dev', device: 'phone', name: 'bob', joinedAt: expect.any(String) },
+      { id: 'u_bob_test_dev~screen', userId: 'u_bob_test_dev', device: 'screen', name: 'bob', joinedAt: expect.any(String) },
+    ]);
+    expect(JSON.stringify(listed.seats)).not.toMatch(/@/); // names only, never emails
+    await t.call('POST', `/rooms/${room.id}/leave`, { as: bob, body: { device: 'phone' } });
+    expect((await t.call('GET', `/rooms/${room.id}`, { as: ann })).body.room.seats.map((s: { device: string }) => s.device)).toEqual(['screen']);
+    await t.call('POST', `/rooms/${room.id}/end`, { as: ann });
+    expect((await t.call('GET', `/rooms/${room.id}`, { as: ann })).body.room).toMatchObject({ status: 'ended', players: 0, seats: [] });
+  });
+
+  it('lists a seat recorded before devices and join times', async () => {
+    const t = harness();
+    const room = await openRoom(t);
+    await t.deps.store.put({ PK: `ROOM#${room.id}`, SK: 'PLAYER#u_old', id: 'u_old', name: 'Old' });
+    expect((await t.call('GET', `/rooms/${room.id}`, { as: ann })).body.room.seats).toEqual([{ id: 'u_old', userId: 'u_old', device: 'default', name: 'Old' }]);
+  });
+
   it('keeps the seat for a second join from the same device (a reconnect, or a takeover)', async () => {
     const t = harness();
     const room = await openRoom(t);
