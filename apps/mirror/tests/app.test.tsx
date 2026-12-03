@@ -3,13 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDemo, DemoApp, type Demo } from '@stacks/demo';
 import { fakeBody, fakeGameKit, installFakeNative } from '@stacks/native';
-import { useHashRoute } from '@stacks/web';
+import { encodeQr, useHashRoute } from '@stacks/web';
 import { personas } from '../api/demo-data';
 import { manifest } from '../api/manifest';
 import { App, demoOptions } from '../web/src/demo/setup';
 import { Phone } from '../web/src/Phone';
 import { phoneLink } from '../web/src/Screen';
-import { encodeQr } from '../web/src/qr';
 
 const MAX = 'max@demo.stacks';
 const T = { timeout: 8000 };

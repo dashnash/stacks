@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { playGame, type TestPlayer } from '@stacks/testing';
 import { BODY_JOINTS, fakeBody, type BodyBatch, type BodyFrame } from '@stacks/native';
 import game from '../game/server';
-import { AWAY_MS, SCREEN_GONE_END_MS, type PhoneSnapshot, type PhoneStats, type Results, type RunSummary, type ScreenSnapshot, type ServerEvent } from '../game/protocol';
-import { pack } from '../game/wire';
+import type { PhoneSnapshot, Results, ScreenSnapshot, ServerEvent } from '../game/protocol';
+import { AWAY_MS, pack, SCREEN_GONE_END_MS, type PhoneStats, type RunSummary } from '@stacks/body-room';
 
 const ANN = 'ann@test.dev';
 const BOB = 'bob@test.dev';

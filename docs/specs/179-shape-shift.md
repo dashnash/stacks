@@ -63,8 +63,10 @@ into a package both apps use:
   it to strike each silhouette, and its six fixed poses can't. Synthetic only, as before.
 - **Mirror is not touched in that PR.** #187 and #188 (the Phase 2 session's) are open and change
   Mirror's `game/server.ts`, `protocol.ts` and `App.tsx`. Once they merge, a second platform PR moves
-  Mirror onto the package and deletes its copies, with Mirror's tests unchanged and green (Merge plan
-  step 5). The package is ported from `main` as it is when the platform PR opens; if #187 has merged
+  Mirror onto the package and deletes its copies, with Mirror's tests green (Merge plan step 5). Its
+  `wire` and `draw` tests went to the package in the first PR (each of them is in
+  `packages/body-room/tests/`), so step 5 deletes Mirror's copies of them; the rest change only their
+  imports. The package is ported from `main` as it is when the platform PR opens; if #187 has merged
   by then, from that.
 - What stays in Shape Shift: angles, poses, scoring, calibration, pacing, the game's state machine,
   the silhouettes and the screens.
@@ -404,7 +406,8 @@ autopilot, `demo/setup.ts`; tests as above. If an SDK gap turns up, the work sto
 platform PR.
 
 **Mirror PR (step 5):** `apps/mirror/` imports `@stacks/body-room` and `QrCode` and deletes its own
-copies; its behaviour and tests don't change.
+copies; its behaviour doesn't change. Its tests change only their imports, apart from the `wire` and
+`draw` tests, which the package already carries (deleted from Mirror).
 
 ## Merge plan
 

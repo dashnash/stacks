@@ -1,8 +1,8 @@
 # @stacks/body-room
 
 A propped-up iPhone tracks the player (`native.body`) and a desktop draws them, through a game room
-(`gameServer`). This is the shared plumbing for apps built that way. Mirror (#179 Phase 2) is where it
-came from, and Shape Shift (Phase 3) builds on it. Specs: `docs/specs/179-mirror.md` (the wire, the
+(`gameServer`). This is the shared plumbing for apps built that way. It came from Mirror (#179 Phase
+2), and Mirror and Shape Shift (Phase 3) both build on it. Specs: `docs/specs/179-mirror.md` (the wire, the
 latency, the errors) and `docs/specs/179-shape-shift.md` ("Reuse, not copy").
 
 Two seats of one person: the desktop (`DEVICE.screen`) creates the room and shows a QR code

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@stacks/api": "*",
+    "@stacks/body-room": "*",
     "@stacks/demo": "*",
     "@stacks/game-server": "*",
     "@stacks/manifest": "*",
