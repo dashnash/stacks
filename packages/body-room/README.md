@@ -1,8 +1,8 @@
 # @stacks/body-room
 
 A propped-up iPhone tracks the player (`native.body`) and a desktop draws them, through a game room
-(`gameServer`). This is the shared plumbing for apps built that way. Mirror (#179 Phase 2) is where it
-came from, and Shape Shift (Phase 3) builds on it. Specs: `docs/specs/179-mirror.md` (the wire, the
+(`gameServer`). This is the shared plumbing for apps built that way. It came from Mirror (#179 Phase
+2), and Mirror and Shape Shift (Phase 3) both build on it. Specs: `docs/specs/179-mirror.md` (the wire, the
 latency, the errors) and `docs/specs/179-shape-shift.md` ("Reuse, not copy").
 
 Two seats of one person: the desktop (`DEVICE.screen`) creates the room and shows a QR code
@@ -72,7 +72,8 @@ const phone = useBodyPhone({ app: 'Shape Shift', live: room.status === 'live', s
   (`{ mode, outline, preview }`), 64 outline points and `prompt`, keeping the screen awake and in
   portrait. It restarts when the settings change or `run` goes up (the desktop's Start again);
   `prompt` is read at each (re)start. `stop()` holds until one of those, even before tracking began.
-- Frames are numbered from 0 when the page loads (`s`); the room takes 0 as a new stream.
+- Frames are numbered from 1 when the page loads (`s`), never 0: the room takes 0 as a new stream
+  (a rejoining phone's new seat starts over anyway).
 - It sends `{ status }` (`starting`, `live`, `paused`, `stopped`, `unsupported`, `old`, `denied`,
   `forbidden`, `failed`), `{ stats }` about once a second (`PhoneStats`: the app's `BodyStats` plus
   `page`, `bound`, `rtt`, `app`), and one packed frame per camera frame with its capture time on the

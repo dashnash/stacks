@@ -5,57 +5,17 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { native } from '@stacks/native';
-import { useApi, useAsync, useGameRoom } from '@stacks/web';
-import { DEVICE, type ClientEvent, type Opts, type PhoneStats, type PhoneStatus, type ScreenSnapshot, type ServerEvent, type Snapshot } from '../../game/protocol';
-import { drawFigure, type Show } from './draw';
-import { clock, RunLog } from './log';
-import { encodeQr, qrPath } from './qr';
-import { Stage } from './stage';
-import { now, useRoomClock } from './useRoomClock';
+import { clock, DEVICE, drawFigure, RunLog, screenSays, Stage, type BodyOpts, type PhoneStats, type PhoneStatus, type Show } from '@stacks/body-room';
+import { now, useRoomClock } from '@stacks/body-room/react';
+import { QrCode, useApi, useAsync, useGameRoom } from '@stacks/web';
+import { APP, type ClientEvent, type ScreenSnapshot, type ServerEvent, type Snapshot } from '../../game/protocol';
 
 /** The link the phone opens. */
 export const phoneLink = (roomId: string, base = `${window.location.origin}${window.location.pathname}`) => `${base}#/phone/${encodeURIComponent(roomId)}`;
 
-export function QrCode({ text, label, quiet = 4 }: { text: string; label: string; quiet?: number }) {
-  const qr = useMemo(() => encodeQr(text), [text]);
-  return (
-    <svg className="qr" viewBox={`${-quiet} ${-quiet} ${qr.size + quiet * 2} ${qr.size + quiet * 2}`} role="img" aria-label={label} shapeRendering="crispEdges">
-      <rect x={-quiet} y={-quiet} width={qr.size + quiet * 2} height={qr.size + quiet * 2} fill="#fff" />
-      <path d={qrPath(qr.modules)} fill="#000" />
-    </svg>
-  );
-}
-
-/** What the desktop says about the phone. */
-export function screenSays(ph: PhoneStatus, msg?: string): string | null {
-  switch (ph) {
-    case 'none':
-      return "Scan the code with your iPhone's camera and open it in DashyHQ.";
-    case 'starting':
-      return 'Your phone is starting the camera…';
-    case 'paused':
-      return 'The phone is paused (DashyHQ is in the background).';
-    case 'stopped':
-      return 'Stopped from the phone.';
-    case 'unsupported':
-      return 'Your phone opened Mirror in a browser. Open the link in the DashyHQ app instead.';
-    case 'old':
-      return "Your phone's DashyHQ is too old for body tracking. Update DashyHQ (1.2.0 or newer).";
-    case 'denied':
-      return 'Camera access is off on the phone. Turn on Camera for DashyHQ in Settings, then Start again.';
-    case 'forbidden':
-      return `DashyHQ didn't let Mirror track you${msg ? ` (“${msg}”)` : ''}.`;
-    case 'failed':
-      return `The phone's camera is in use or failed${msg ? `: ${msg}` : ''}.`;
-    case 'away':
-      return "Phone disconnected: reconnecting… If it doesn't come back, scan again.";
-    default:
-      return null;
-  }
-}
-
 const fmt = (v: number | null | undefined) => (v === null || v === undefined ? '-' : `${Math.round(v)}`);
 const SUMMARY_EVERY_MS = 30_000;
+const RUN_LOG_TITLE = `${APP} run log (#179 Phase 2)`;
 const FRAMING = { upper: 'Sit back until both hands show', full: 'Step back until your feet show' } as const;
 
 interface RoomInfo {
@@ -66,7 +26,7 @@ interface RoomInfo {
 export function Screen({ roomId }: { roomId: string }) {
   const api = useApi();
   const info = useAsync(() => api.get<{ room: RoomInfo }>(`/rooms/${encodeURIComponent(roomId)}`), [roomId]);
-  const [view, setView] = useState<{ ph: PhoneStatus; msg?: string; opts: Opts } | null>(null);
+  const [view, setView] = useState<{ ph: PhoneStatus; msg?: string; opts: BodyOpts } | null>(null);
   const [show, setShow] = useState<Show>('both');
   const [stats, setStats] = useState<PhoneStats | null>(null);
   const [notYours, setNotYours] = useState(false);
@@ -114,7 +74,7 @@ export function Screen({ roomId }: { roomId: string }) {
   const ph = view?.ph ?? 'none';
   const opts = view?.opts;
   // The run log starts when the phone first tracks.
-  if (ph === 'live' && !log.current && opts) log.current = new RunLog(opts.mode, now());
+  if (ph === 'live' && !log.current && opts) log.current = new RunLog(opts.mode, now(), RUN_LOG_TITLE);
 
   // Draw every animation frame; the ticker keeps the numbers fresh (and the stage moving without one).
   useEffect(() => {
@@ -149,7 +109,7 @@ export function Screen({ roomId }: { roomId: string }) {
     };
   }, [live]);
 
-  const setOpts = (next: Partial<Opts>) => {
+  const setOpts = (next: Partial<BodyOpts>) => {
     send.current({ opts: next });
     for (const [k, v] of Object.entries(next)) log.current?.change(`${k} ${String(v)}`, now());
     if (next.mode && log.current) log.current.mode = next.mode;
@@ -182,7 +142,7 @@ export function Screen({ roomId }: { roomId: string }) {
   };
   const newRun = () => {
     if (log.current) send.current({ summary: log.current.summary(now()) });
-    log.current = opts && ph === 'live' ? new RunLog(opts.mode, now()) : null;
+    log.current = opts && ph === 'live' ? new RunLog(opts.mode, now(), RUN_LOG_TITLE) : null;
     stage.reset();
     setCopied(false);
   };
@@ -196,7 +156,7 @@ export function Screen({ roomId }: { roomId: string }) {
     window.location.hash = '#/';
   };
 
-  if (notYours) return <p role="alert">This is someone else's Mirror. Start your own from the home page.</p>;
+  if (notYours) return <p role="alert">This is someone else's {APP}. Start your own from the home page.</p>;
   if (room.status === 'ended')
     return (
       <section className="ended">
@@ -211,7 +171,7 @@ export function Screen({ roomId }: { roomId: string }) {
   const all = run?.latencyAll();
   const bound = sync.bound !== null && stats?.bound !== null && stats?.bound !== undefined ? sync.bound + stats.bound : null;
   const parts = stage.parts;
-  const says = room.status === 'starting' ? 'Starting the room’s server (up to a minute)…' : !live ? 'Connecting…' : screenSays(ph, view?.msg);
+  const says = room.status === 'starting' ? 'Starting the room’s server (up to a minute)…' : !live ? 'Connecting…' : screenSays(APP, ph, view?.msg);
   const faded = stage.faded;
   const pairing = live && (ph === 'none' || ph === 'away' || ph === 'unsupported');
   const restartable = ph === 'stopped' || ph === 'failed' || ph === 'denied' || ph === 'forbidden';

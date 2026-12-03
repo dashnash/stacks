@@ -289,6 +289,11 @@ the work stops for a separate platform PR first):
   apps can't import each other), the demo page and `demo/setup.ts`
 - tests as above
 
+Since #179 Phase 3 (`docs/specs/179-shape-shift.md`, Merge plan step 5), the wire, the clock, the
+drawing, the stage, the run log, the room's pairing (`PhoneLink`) and the phone's tracking loop
+(`useBodyPhone`) live in `@stacks/body-room`, and the QR code is `QrCode` from `@stacks/web`. Mirror
+keeps its protocol (snapshots, the desktop's controls), its room's settings and results, and its pages.
+
 ## Merge plan
 
 1. **Spec PR** (this file and `docs/specs/README.md`'s Shape Shift table). **The owner reviews and

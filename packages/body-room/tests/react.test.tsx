@@ -67,11 +67,12 @@ describe('useBodyPhone', () => {
     expect(stats.stats.bound).not.toBeNull();
   });
 
-  it('numbers frames from 0, so the room takes the first as a new stream', async () => {
+  it('numbers frames from 1, never 0: a late frame 0 would count as a new stream and replace newer ones', async () => {
     render(<Harness />);
     await waitFor(() => expect(inputs.length).toBeGreaterThan(1));
-    expect(inputs[0]!.s).toBe(0);
-    expect(inputs[1]!.s).toBe(1);
+    expect(inputs[0]!.s).toBe(1);
+    expect(inputs[1]!.s).toBe(2);
+    expect(inputs.every((x) => x.s > 0)).toBe(true);
   });
 
   it('doesn’t restart the camera when only the prompt changes', async () => {
