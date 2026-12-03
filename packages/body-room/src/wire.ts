@@ -15,7 +15,7 @@ export const QUANT = 999;
  * `BODY_JOINTS` order (0-999; -1 for an absent joint); `o` the outline's x, y pairs.
  */
 export interface PhoneInput {
-  /** The phone page's frame sequence: from 0 when the page loads, then on across restarts (0 is a new stream to the room). */
+  /** The phone page's frame sequence: from 1 when the page loads, then on across restarts (the room takes 0 as a new stream). */
   s: number;
   /** Capture time, in server milliseconds. */
   tc: number;

@@ -174,7 +174,8 @@ export function useBodyPhone(o: BodyPhoneOptions): BodyPhone {
         recent.current.push(t);
         const tc = clock.toServer(t - frame.ms);
         if (tc === null) return; // no clock yet: the first pong comes within a round trip
-        input.current(pack(frame, seq.current++, tc));
+        // From 1, as Mirror did: a late frame 0 would count as a new stream and replace newer frames.
+        input.current(pack(frame, ++seq.current, tc));
       },
     );
     stop.ready.then(

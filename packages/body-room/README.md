@@ -72,7 +72,8 @@ const phone = useBodyPhone({ app: 'Shape Shift', live: room.status === 'live', s
   (`{ mode, outline, preview }`), 64 outline points and `prompt`, keeping the screen awake and in
   portrait. It restarts when the settings change or `run` goes up (the desktop's Start again);
   `prompt` is read at each (re)start. `stop()` holds until one of those, even before tracking began.
-- Frames are numbered from 0 when the page loads (`s`); the room takes 0 as a new stream.
+- Frames are numbered from 1 when the page loads (`s`), never 0: the room takes 0 as a new stream
+  (a rejoining phone's new seat starts over anyway).
 - It sends `{ status }` (`starting`, `live`, `paused`, `stopped`, `unsupported`, `old`, `denied`,
   `forbidden`, `failed`), `{ stats }` about once a second (`PhoneStats`: the app's `BodyStats` plus
   `page`, `bound`, `rtt`, `app`), and one packed frame per camera frame with its capture time on the
