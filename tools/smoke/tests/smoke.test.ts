@@ -159,14 +159,13 @@ describe('smoke check (#100)', () => {
       expect(result(results, 'hello headers and CSP').error).toMatch(/smoke\/deep-link: an element that can load something comes before the CSP <meta>/);
     });
 
-    it('without the outputs (older stacks), fails an app with no CspHeader, and still checks the portal', async () => {
+    it('fails an app with CspMeta but no CspHeader (older stacks), and still checks the portal', async () => {
       const bare = { 'stacks-test-platform': { PortalURL: portal }, 'stacks-test-app-hello': { SiteURL: 'https://hello.test.example', CspMeta: csp.meta } };
       const s = stub(green());
       const results = await runChecks(plan(targetsFromOutputs(bare)), { fetch: s.fetch, sleep: async () => {} });
       expect(result(results, 'hello headers and CSP').error).toMatch(/no CspHeader in the outputs/);
       expect(result(results, 'portal headers')).toMatchObject({ ok: true, warnings: [] });
     });
-
 
     it('reads a meta\'s content, escaped quotes and all', () => {
       expect(cspMetaOf(`<meta charset="x">${metaTag('a "b" & c')}<script>`)).toEqual({ content: 'a "b" & c', late: false });
