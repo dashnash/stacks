@@ -5,7 +5,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AppManifest } from '@stacks/manifest';
-import { API_BURST_LIMIT, API_RATE_LIMIT, AppStack, CiStack, BACKUP_PLAN_NAME, PLATFORM_ROUTE_THROTTLES, BACKUP_RETENTION_DAYS, BACKUP_VAULT_NAME, CONTENT_NONCURRENT_DAYS, PlatformStack, PORTAL_CSP, portalRouterCode, type EnvConfig } from '../src/index';
+import { API_BURST_LIMIT, API_RATE_LIMIT, APP_BASELINE_CSP, AppStack, CiStack, BACKUP_PLAN_NAME, PLATFORM_ROUTE_THROTTLES, BACKUP_RETENTION_DAYS, BACKUP_VAULT_NAME, CONTENT_NONCURRENT_DAYS, PlatformStack, PORTAL_CSP, portalRouterCode, type EnvConfig } from '../src/index';
 
 const env: EnvConfig = { rootDomain: 'test.example.com', hostedZoneId: 'Z123', hostedZoneName: 'example.com', googleClientId: 'gid', platformAdmins: ['root@x.dev', 'two@x.dev'] };
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -13,7 +13,7 @@ let webDist: string;
 
 beforeAll(() => {
   webDist = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-portal-'));
-  fs.writeFileSync(path.join(webDist, 'index.html'), '<!doctype html>');
+  fs.writeFileSync(path.join(webDist, 'index.html'), '<!doctype html><html><head><meta charset="UTF-8" /><title>t</title></head></html>');
   fs.mkdirSync(path.join(webDist, 'assets'));
   fs.writeFileSync(path.join(webDist, 'assets', 'a.js'), '1');
 });
@@ -25,6 +25,27 @@ function synth(e = env) {
 }
 
 describe('PlatformStack', () => {
+  it('has one shared security headers policy for every app, shared through SSM (#203)', () => {
+    const t = synth();
+    // The portal's own and the apps' shared one: two per environment, whatever the number of apps.
+    t.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 2);
+    const policies = t.findResources('AWS::CloudFront::ResponseHeadersPolicy');
+    const [id, shared] = Object.entries(policies).find(([, p]) => p.Properties.ResponseHeadersPolicyConfig.Comment.startsWith('Security headers for every Stacks app'))!;
+    expect(id).toMatch(/^AppHeaders/);
+    expect(shared.Properties.ResponseHeadersPolicyConfig.SecurityHeadersConfig).toEqual({
+      ContentSecurityPolicy: { ContentSecurityPolicy: APP_BASELINE_CSP, Override: true },
+      StrictTransportSecurity: { AccessControlMaxAgeSec: 31536000, IncludeSubdomains: false, Override: true },
+      ContentTypeOptions: { Override: true },
+      FrameOptions: { FrameOption: 'DENY', Override: true },
+      ReferrerPolicy: { ReferrerPolicy: 'strict-origin-when-cross-origin', Override: true },
+    });
+    // Same values as the portal's, apart from the CSP.
+    const portal = Object.values(policies).find((p) => p !== shared)!.Properties.ResponseHeadersPolicyConfig.SecurityHeadersConfig;
+    expect({ ...portal, ContentSecurityPolicy: undefined }).toEqual({ ...shared.Properties.ResponseHeadersPolicyConfig.SecurityHeadersConfig, ContentSecurityPolicy: undefined });
+    t.hasResourceProperties('AWS::SSM::Parameter', { Name: '/stacks/test/cloudfront/app-headers-policy-id', Value: { Ref: id } });
+    t.hasOutput('PortalCsp', { Value: PORTAL_CSP });
+  });
+
   it('creates the wildcard certificate and shares its ARN through SSM', () => {
     const t = synth();
     t.hasResourceProperties('AWS::CertificateManager::Certificate', { DomainName: '*.test.example.com', SubjectAlternativeNames: ['test.example.com'] });

@@ -31,7 +31,7 @@ let webDist: string;
 
 beforeAll(() => {
   webDist = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-monitoring-'));
-  fs.writeFileSync(path.join(webDist, 'index.html'), '<!doctype html>');
+  fs.writeFileSync(path.join(webDist, 'index.html'), '<!doctype html><html><head><meta charset="UTF-8" /><title>t</title></head></html>');
   fs.mkdirSync(path.join(webDist, 'assets'));
   fs.writeFileSync(path.join(webDist, 'assets', 'a.js'), '1');
 });

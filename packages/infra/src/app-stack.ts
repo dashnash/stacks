@@ -22,7 +22,7 @@ import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gameServerSettings, hasModule, secretParameterName, type AppManifest } from '@stacks/manifest';
 import {
   aasaRoute,
@@ -40,7 +40,7 @@ import {
   type EnvConfig,
   type EnvName,
 } from './config';
-import { buildCsp } from './csp';
+import { buildCsp, injectCspMeta, metaCsp } from './csp';
 import { bundleGameServer, gameBootstrapCommand, GAME_SERVER_IMAGE } from './game-bundle';
 import { apiLogRetentionDays } from '@stacks/manifest/monitoring';
 import { addApiMetricFilters, logGroupName } from './monitoring';
@@ -74,6 +74,17 @@ export const REALTIME_ON_PUBLISH_CODE = `export function onPublish(ctx) {
   return ctx.events.filter((e) => JSON.stringify(e.payload).length <= 4096);
 }
 `;
+
+/** Every HTML file of a built site outside `assets/`, as `/`-separated paths relative to it, sorted. */
+export function htmlPages(dir: string, prefix = ''): string[] {
+  return readdirSync(path.join(dir, prefix), { withFileTypes: true })
+    .flatMap((e) => {
+      const rel = prefix ? `${prefix}/${e.name}` : e.name;
+      if (e.isDirectory()) return rel === 'assets' ? [] : htmlPages(dir, rel);
+      return e.name.toLowerCase().endsWith('.html') ? [rel] : [];
+    })
+    .sort();
+}
 
 /** The app channel namespace (the SDK's REALTIME_NAMESPACE). */
 const REALTIME_NAMESPACE = 'app';
@@ -530,6 +541,9 @@ export class AppStack extends cdk.Stack {
       ? acm.Certificate.fromCertificateArn(this, 'Certificate', ssm.StringParameter.valueForStringParameter(this, ssmNames(envName).certificateArn))
       : undefined;
 
+    // The app's Content-Security-Policy: a header from SiteHeaders, and (#203) the same policy in a
+    // <meta> in every page (step 1 of moving it off the per-app policy; docs/specs/203-cloudfront-quotas.md).
+    const csp = buildCsp(manifest, { authOrigin: auth, ...(realtimeHost ? { connectSrc: [`wss://${realtimeHost}`] } : {}) });
     const spaRewrite = new cloudfront.Function(this, 'SpaRewrite', {
       runtime: cloudfront.FunctionRuntime.JS_2_0,
       code: cloudfront.FunctionCode.fromInline(siteRouterCode(props.env)),
@@ -542,7 +556,7 @@ export class AppStack extends cdk.Stack {
         responseHeadersPolicy: new cloudfront.ResponseHeadersPolicy(this, 'SiteHeaders', {
           comment: `Security headers for ${slug} (${envName})`,
           securityHeadersBehavior: {
-            contentSecurityPolicy: { contentSecurityPolicy: buildCsp(manifest, { authOrigin: auth, ...(realtimeHost ? { connectSrc: [`wss://${realtimeHost}`] } : {}) }), override: true },
+            contentSecurityPolicy: { contentSecurityPolicy: csp, override: true },
             strictTransportSecurity: { accessControlMaxAge: cdk.Duration.days(365), includeSubdomains: false, override: true },
             contentTypeOptions: { override: true },
             frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
@@ -576,9 +590,13 @@ export class AppStack extends cdk.Stack {
     }
 
     // 6. The SPA. Hashed assets/ are immutable and never pruned (open tabs keep working across
-    //    deploys); everything else is no-cache and goes up after them. config.json is written
-    //    here so one build serves every environment.
+    //    deploys); everything else is no-cache and goes up after them. config.json and each page's
+    //    CSP meta are written here so one build serves every environment (deploy-time values, such
+    //    as the realtime host, are filled in by the deployment).
     const webDist = props.webDistPath ?? path.join(props.appDir, 'web/dist');
+    const pageCsp = metaCsp(csp);
+    const pages = htmlPages(webDist);
+    if (!pages.includes('index.html')) throw new Error(`${slug}: no index.html in ${webDist} (build the web app first)`);
     const assets = new s3deploy.BucketDeployment(this, 'DeployWebAssets', {
       sources: [s3deploy.Source.asset(path.join(webDist, 'assets'))],
       destinationBucket: webBucket,
@@ -589,7 +607,8 @@ export class AppStack extends cdk.Stack {
     });
     const site = new s3deploy.BucketDeployment(this, 'DeployWeb', {
       sources: [
-        s3deploy.Source.asset(webDist, { exclude: ['assets', 'assets/**'] }),
+        s3deploy.Source.asset(webDist, { exclude: ['assets', 'assets/**', ...pages] }),
+        ...pages.map((page) => s3deploy.Source.data(page, injectCspMeta(readFileSync(path.join(webDist, page), 'utf8'), pageCsp, `${slug}/web/dist/${page}`))),
         s3deploy.Source.jsonData('config.json', {
           app: slug,
           name: manifest.name,
@@ -615,6 +634,9 @@ export class AppStack extends cdk.Stack {
 
     this.siteUrl = useDomain ? origin : `https://${this.distribution.distributionDomainName}`;
     new cdk.CfnOutput(this, 'SiteURL', { value: this.siteUrl });
+    // What the smoke check expects each page to send (#203): the policy in its <meta>, and the CSP header.
+    new cdk.CfnOutput(this, 'CspMeta', { value: pageCsp });
+    new cdk.CfnOutput(this, 'CspHeader', { value: csp });
     new cdk.CfnOutput(this, 'TableName', { value: this.table.tableName });
     new cdk.CfnOutput(this, 'CredentialSecretArn', { value: credential.secretArn });
   }

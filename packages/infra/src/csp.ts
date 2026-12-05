@@ -40,3 +40,41 @@ export function buildCsp(manifest: AppManifest, opts: { authOrigin: string; conn
     .map(([name, sources]) => `${name} ${sources.join(' ')}`)
     .join('; ');
 }
+
+/**
+ * The CSP header every app distribution gets from the shared `AppHeaders` policy (#203): what a
+ * `<meta>` policy can't carry (`frame-ancestors`) plus directives every app has the same. No fetch
+ * directive besides `object-src`: a document must pass both policies, so a `default-src` here
+ * would block each app's own sources from its meta policy.
+ */
+export const APP_BASELINE_CSP = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+
+/** Directives browsers ignore in a `<meta>` policy (CSP3 §3.3); dropped so they don't log a warning. */
+const NOT_IN_META = new Set(['frame-ancestors', 'report-uri', 'sandbox']);
+
+/** An app's policy (`buildCsp`) as written into its HTML: without the directives a meta can't carry. */
+export function metaCsp(csp: string): string {
+  return csp
+    .split(';')
+    .map((d) => d.trim())
+    .filter((d) => d && !NOT_IN_META.has(d.split(/\s+/)[0]!.toLowerCase()))
+    .join('; ');
+}
+
+const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/**
+ * Puts `<meta http-equiv="Content-Security-Policy">` right after the page's `<meta charset>`. A meta
+ * policy covers only what follows it, so this throws when the page has no `<meta charset>`, or has a
+ * script, stylesheet, style or base element before it, rather than ship a page it doesn't cover.
+ * `file` names the page in the error.
+ */
+export function injectCspMeta(html: string, csp: string, file = 'index.html'): string {
+  const charset = /<meta\s+charset\s*=\s*["']?[\w-]+["']?\s*\/?>/i.exec(html);
+  if (!charset) throw new Error(`${file}: no <meta charset> to put the Content-Security-Policy after (#203)`);
+  const before = html.slice(0, charset.index);
+  if (/<(script|link|style|base)\b/i.test(before)) throw new Error(`${file}: a <script>, <link>, <style> or <base> comes before <meta charset>; the CSP meta would not cover it (#203)`);
+  if (/http-equiv\s*=\s*["']?content-security-policy/i.test(html)) throw new Error(`${file}: already has a Content-Security-Policy meta; the platform writes it (#203)`);
+  const end = charset.index + charset[0].length;
+  return `${html.slice(0, end)}<meta http-equiv="Content-Security-Policy" content="${escapeAttr(csp)}">${html.slice(end)}`;
+}
