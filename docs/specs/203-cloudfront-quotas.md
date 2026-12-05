@@ -100,7 +100,7 @@ manifest sources; none uses `report-uri` or `sandbox`):
 | `base-uri`, `form-action` | in both meta and shared header, same values | same header | same |
 | `frame-ancestors 'none'` | moves to the shared header (same value); `X-Frame-Options: DENY` also stays | same header | same |
 | `report-uri` / `sandbox` | not used today; could only go in the shared header | possible per app | possible per app |
-| Non-HTML responses (JS, images, `config.json`) | carry only the baseline CSP header. No app uses workers (checked), whose script response's CSP would matter | same header | same |
+| Non-HTML responses (JS, images, `config.json`) | carry only the baseline CSP header. No app uses workers (checked), whose script response's CSP would matter. An SVG/XML file opened directly isn't covered by the meta, so synth refuses SVG/XML with a script, event handler or `javascript:` URL, and `.htm`/`.xhtml` pages (agent review of #206). Only the deploy writes the web bucket, so no other HTML can reach it | same header | same |
 | Applies from | the meta's position: it's put before every script, link and style (synth check) | the response | the response |
 | Other HTML files (Book Club `privacy.html`, `tos.html`) | get the meta too (every top-level `*.html`) | header | header |
 | Moving parts | an HTML rewrite at synth, tested | a function per app; runs on every response | owner AWS step per few apps |
