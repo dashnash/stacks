@@ -185,9 +185,9 @@ would have to write its key through a custom resource: rejected as too many movi
   needs no free slot and unblocks Conductor in production. Until PR 4, app sites send no HSTS, `nosniff`,
   `X-Frame-Options` or `frame-ancestors` (the CSP still applies through the meta; browsers that visited
   keep HSTS). The smoke check checks the meta and skips headers for an app that outputs no `CspHeader`.
-- **PR 4, the shared policy** (`packages/infra/`, `packages/manifest/`; gate): `AppHeaders` + SSM
-  parameter in `PlatformStack`, every app distribution uses it, `CspHeader` output; `csp.scriptSrc`
-  refused; pages must be `.html` outside `assets/`. Account: 4 policies. Smoke checks every header again.
+- **PR 4, the shared policy** (`packages/infra/`; gate): `AppHeaders` + SSM
+  parameter in `PlatformStack`, every app distribution uses it, `CspHeader` output; `AppStack` refuses
+  `csp.scriptSrc`; pages must be `.html` outside `assets/`. Account: 4 policies. Smoke checks every header again.
 
 Tests in PR 3: the meta insertion (after `<meta charset>`, escaped, every page, synth error without a
 charset or with an earlier element that loads something), no `ResponseHeadersPolicy` in an `AppStack`,

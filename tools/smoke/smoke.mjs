@@ -15,8 +15,8 @@
  *
  * Headers (#203): every app's and the portal's front page and a deep link must send the security
  * headers, the CSP header the stack outputs (`CspHeader`, `PortalCsp`), and (apps) the CSP `<meta>`
- * it outputs (`CspMeta`), ahead of every script and stylesheet. An app that outputs no `CspHeader` has
- * no headers policy (between the two steps of #203): only its meta is checked, with a warning.
+ * it outputs (`CspMeta`), ahead of every script and stylesheet. An app that outputs no
+ * `CspHeader` fails (every app stack outputs it since #203's second step).
  *
  * Every `/api/health` names the commit it runs (`build`, #105); the table shows it. With `--sha`
  * (the commit just deployed) a stack on another commit, or one that doesn't say, is a warning, never
@@ -107,20 +107,19 @@ export function cspMetaOf(page) {
 async function headers(f, site, { cspHeader, cspMeta, app = false }) {
   const warnings = [];
   if (app && !cspMeta) warnings.push('no CspMeta in the outputs: the page\'s CSP <meta> was not checked');
-  // An app stack that outputs no CspHeader has no headers policy yet (#203, between its two steps).
-  const checkHeaders = !app || !!cspHeader;
-  if (!checkHeaders) warnings.push('no CspHeader in the outputs: security headers not checked (no headers policy yet, #203)');
+  // Every app stack outputs CspHeader since #203's second step: one without it is on older code.
+  if (app && !cspHeader) throw new Error(`${site}: no CspHeader in the outputs (its stack should output the shared headers policy's CSP)`);
   for (const url of [`${site}/`, `${site}/smoke/deep-link`]) {
     const res = await f(url, { redirect: 'manual' });
     if (res.status !== 200) throw new Error(`${url}: ${res.status}, expected 200`);
     const type = res.headers.get('content-type') ?? '';
     if (!type.includes('text/html')) throw new Error(`${url}: content-type "${type}", expected text/html`);
-    for (const [name, value] of checkHeaders ? Object.entries(SECURITY_HEADERS) : []) {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
       const got = res.headers.get(name);
       if (typeof value === 'string' ? got !== value : !value.test(got ?? '')) throw new Error(`${url}: ${name} is "${got ?? ''}", expected ${typeof value === 'string' ? `"${value}"` : value}`);
     }
     const csp = res.headers.get('content-security-policy') ?? '';
-    if (checkHeaders && (cspHeader ? csp !== cspHeader : !csp.includes("frame-ancestors 'none'"))) {
+    if (cspHeader ? csp !== cspHeader : !csp.includes("frame-ancestors 'none'")) {
       throw new Error(`${url}: content-security-policy is "${csp}", expected ${cspHeader ? `"${cspHeader}"` : "one with frame-ancestors 'none'"}`);
     }
     if (app && cspMeta) {
