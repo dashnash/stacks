@@ -7,7 +7,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AppManifest } from '@stacks/manifest';
-import { API_BURST_LIMIT, API_RATE_LIMIT, APP_ROUTE_THROTTLES, AppStack, buildCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
+import { API_BURST_LIMIT, API_RATE_LIMIT, BEFORE_CSP_META, APP_ROUTE_THROTTLES, AppStack, buildCsp, htmlPages, injectCspMeta, metaCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
 
 const manifest: AppManifest = {
   slug: 'hello',
@@ -35,7 +35,7 @@ const repoRoot = path.resolve(__dirname, '../../..');
 
 beforeAll(() => {
   webDist = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-web-'));
-  fs.writeFileSync(path.join(webDist, 'index.html'), '<!doctype html>');
+  fs.writeFileSync(path.join(webDist, 'index.html'), '<!doctype html><html><head><meta charset="UTF-8" /><title>t</title></head></html>');
   fs.mkdirSync(path.join(webDist, 'assets'));
   fs.writeFileSync(path.join(webDist, 'assets', 'index-abc.js'), '1');
 });
@@ -107,7 +107,7 @@ describe('AppStack', () => {
     template.hasResourceProperties('AWS::SecretsManager::Secret', { Name: 'stacks-prod-app-hello-credential' });
   });
 
-  it('serves the site at <slug>.<rootDomain> with the manifest CSP and API on the same origin', () => {
+  it('serves the site at <slug>.<rootDomain> with the API on the same origin', () => {
     const { template } = synth('staging');
     template.hasResourceProperties('AWS::CloudFront::Distribution', {
       DistributionConfig: Match.objectLike({
@@ -116,13 +116,9 @@ describe('AppStack', () => {
       }),
     });
     template.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'hello.test.example.com.', Type: 'A' });
-    template.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
-      ResponseHeadersPolicyConfig: Match.objectLike({
-        SecurityHeadersConfig: Match.objectLike({
-          ContentSecurityPolicy: { ContentSecurityPolicy: buildCsp(manifest, { authOrigin: 'https://auth.test.example.com' }), Override: true },
-        }),
-      }),
-    });
+    // The CSP is a <meta> in the pages; no response headers policy of its own (#203).
+    template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 0);
+    expect(JSON.stringify(template.findResources('AWS::CloudFront::Distribution'))).not.toContain('ResponseHeadersPolicyId');
     template.hasResourceProperties('AWS::ApiGatewayV2::Stage', { DefaultRouteSettings: { ThrottlingRateLimit: 25, ThrottlingBurstLimit: 50 } });
   });
 
@@ -183,6 +179,115 @@ describe('buildCsp', () => {
   });
 });
 
+/** The pages a synthesized app uploads (`Source.data`), by file name, read from the staged assets. */
+function stagedPages(app: cdk.App): Record<string, string[]> {
+  const dir = app.synth().directory;
+  const pages: Record<string, string[]> = {};
+  for (const asset of fs.readdirSync(dir).filter((d) => d.startsWith('asset.') && fs.statSync(path.join(dir, d)).isDirectory())) {
+    for (const f of fs.readdirSync(path.join(dir, asset))) {
+      if (f.endsWith('.html')) (pages[f] ??= []).push(fs.readFileSync(path.join(dir, asset, f), 'utf8'));
+    }
+  }
+  return pages;
+}
+
+describe('CSP in a <meta> (#203)', () => {
+  const page = '<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>t</title><script type="module" src="/assets/a.js"></script></head></html>';
+
+  it('goes right after <meta charset>, before every script, attribute-escaped', () => {
+    const out = injectCspMeta(page, "default-src 'self'; img-src \"x\" <y> &z");
+    expect(out).toBe('<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; img-src &quot;x&quot; &lt;y&gt; &amp;z"><title>t</title><script type="module" src="/assets/a.js"></script></head></html>');
+    expect(injectCspMeta('<head><META CHARSET=utf-8><title>t</title>', 'a')).toContain('<META CHARSET=utf-8><meta http-equiv="Content-Security-Policy" content="a">');
+  });
+
+  it('refuses a page it would not cover, or one that already has a CSP meta', () => {
+    expect(() => injectCspMeta('<!doctype html><title>t</title>', 'a', 'x/index.html')).toThrow(/x\/index.html: no <meta charset>/);
+    for (const early of ['<script src="/a.js"></script>', '<link rel="stylesheet" href="/a.css">', '<style>p{}</style>', '<base href="/">', '<img src="x">', '<iframe src="x"></iframe>', '<object data="x"></object>', '<body>']) {
+      expect(() => injectCspMeta(`<head>${early}<meta charset="utf-8">`, 'a')).toThrow(/comes before <meta charset>/);
+    }
+    // Comments, the doctype, and meta/title elements load nothing.
+    expect(injectCspMeta('<!doctype html><!-- x --><html><head><title>t</title><meta name="a" content="b"><meta charset="utf-8">', 'a')).toContain('<meta charset="utf-8"><meta http-equiv');
+    // Commented-out tags count for nothing, and neither does the text of a CSP meta outside a <meta>.
+    expect(injectCspMeta('<head><!-- <link rel="stylesheet" href="/old.css"> --><meta charset="utf-8"><script>var s = "http-equiv=content-security-policy"</script>', 'a')).toContain('--><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="a">');
+    // A file with no tags isn't a document (a verification file): uploaded as it is.
+    expect(injectCspMeta('google-site-verification: google1234.html', 'a')).toBe('google-site-verification: google1234.html');
+    expect(() => injectCspMeta('<head><meta charset="utf-8"><meta http-equiv="content-security-policy" content="x">', 'a')).toThrow(/already has/);
+  });
+
+  it("drops what a meta can't carry, and keeps everything else in order", () => {
+    const csp = buildCsp(manifest, { authOrigin: 'https://auth.example.com' });
+    const meta = metaCsp(csp);
+    expect(meta).not.toContain('frame-ancestors');
+    expect(meta).toBe(csp.split('; ').filter((d) => !d.startsWith('frame-ancestors')).join('; '));
+    expect(metaCsp("default-src 'self'; report-uri /r; sandbox; frame-ancestors 'none'")).toBe("default-src 'self'");
+  });
+
+  it("the smoke check allows the same elements before the meta as synth does", async () => {
+    // @ts-expect-error: plain .mjs script, no types
+    const smoke = await import('../../../tools/smoke/smoke.mjs');
+    expect([...smoke.BEFORE_CSP_META].sort()).toEqual([...BEFORE_CSP_META].sort());
+  });
+
+  it('refuses page names the asset exclude would read as a glob', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-glob-'));
+    fs.cpSync(webDist, dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, '[id].html'), '<head><meta charset="utf-8">');
+    const app = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
+    expect(() => new AppStack(app, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: dir, apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/hello: rename \[id\]\.html/);
+    fs.rmSync(path.join(dir, '[id].html'));
+    fs.writeFileSync(path.join(dir, '+(promo).html'), '<head><meta charset="utf-8">');
+    const app2 = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
+    expect(() => new AppStack(app2, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: dir, apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/rename \+\(promo\)\.html/);
+  });
+
+  it('finds every page outside assets/, nested ones too', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-pages-'));
+    for (const f of ['index.html', 'tos.html', 'legal/privacy.html', 'assets/x.html', 'favicon.svg']) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), '');
+    }
+    expect(htmlPages(dir)).toEqual(['index.html', 'legal/privacy.html', 'tos.html']);
+  });
+
+  it('every page the app uploads has the policy, and the stack outputs what to expect', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-web-pages-'));
+    fs.cpSync(webDist, dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'tos.html'), '<!doctype html><head><meta charset="utf-8"><link rel="stylesheet" href="/legal.css"></head>');
+    const app = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
+    const stack = new AppStack(app, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: dir, apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') });
+    const template = Template.fromStack(stack);
+    const csp = buildCsp(manifest, { authOrigin: 'https://auth.test.example.com' });
+    const meta = `<meta http-equiv="Content-Security-Policy" content="${metaCsp(csp)}">`;
+    const pages = stagedPages(app);
+    expect(Object.keys(pages).sort()).toEqual(['index.html', 'tos.html']);
+    for (const [name, copies] of Object.entries(pages)) for (const html of copies) expect(html, name).toContain(`<meta charset`);
+    expect(pages['index.html']!.every((h) => h.includes(meta))).toBe(true);
+    expect(pages['tos.html']!.every((h) => h.indexOf(meta) < h.indexOf('<link'))).toBe(true);
+    template.hasOutput('CspMeta', { Value: metaCsp(csp) });
+    expect(template.findOutputs('CspHeader')).toEqual({});
+    // No response headers policy of its own (#203): CloudFront's per-account quota.
+    template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 0);
+  });
+
+  it('fills in the realtime host at deploy time', () => {
+    const { app, template } = synth('staging', envs.staging, { ...manifest, modules: ['realtime'] });
+    const [index] = stagedPages(app)['index.html']!.filter((h) => h.includes('http-equiv'));
+    expect(index).toMatch(/connect-src [^;"]*wss:\/\/<<marker:0xbaba:\d+>>/);
+    const deploy = JSON.stringify(template.findResources('Custom::CDKBucketDeployment'));
+    expect(deploy).toContain('SourceMarkers');
+    expect(deploy).toContain('Dns.Realtime');
+  });
+
+  it('refuses a build with no index.html, or no build at all, naming the app', () => {
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-empty-'));
+    fs.mkdirSync(path.join(empty, 'assets'));
+    const missing = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
+    expect(() => new AppStack(missing, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: path.join(empty, 'nope'), apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/hello: no index.html .*build the web app first/);
+    const app = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
+    expect(() => new AppStack(app, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: empty, apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/hello: no index.html/);
+  });
+});
+
 describe('AppStack realtime module', () => {
   const live = { ...manifest, modules: ['realtime' as const] };
 
@@ -220,8 +325,8 @@ describe('AppStack realtime module', () => {
     expect(policies).toContain('appsync:EventConnect');
     expect(policies).toContain('/channelNamespace/app');
     expect(policies).not.toMatch(/"Action":"appsync:\*"/);
-    // CSP: the app's own wss host, from the Event API.
-    const csp = JSON.stringify(template.findResources('AWS::CloudFront::ResponseHeadersPolicy'));
+    // CSP: the app's own wss host, from the Event API (in the pages' meta, and the output).
+    const csp = JSON.stringify(template.findOutputs('CspMeta'));
     expect(csp).toContain('wss://');
     expect(csp).toContain('Dns.Realtime');
     // config.json gets both endpoints.

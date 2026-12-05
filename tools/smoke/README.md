@@ -8,7 +8,13 @@ node tools/smoke/smoke.mjs <cdk outputs.json> --env staging|production [--sha <c
 
 Checks `/api/health` on the portal and every app in the outputs file, the public catalog, and that
 the first app's `/api/auth/login` redirects to the platform's `/authorize`, which (signed out)
-redirects to the portal's `/#/signin`. Each check is tried up to 4 times, 10 s apart. Missing
+redirects to the portal's `/#/signin`. Headers (#203): the front page and a deep link of the portal and
+every app must be HTML with the CSP `<meta>` the stack outputs (apps). Between the two steps of #203 apps
+have no headers policy and output no `CspHeader`: their security headers are skipped, with a warning.
+Otherwise every site must send HSTS, `nosniff`, `X-Frame-Options: DENY` and the strict referrer policy,
+the CSP header the stack outputs (`CspHeader`, `PortalCsp`)
+and, for apps, the CSP `<meta>` it outputs (`CspMeta`) ahead of every script and stylesheet (header checks retry for
+about two minutes: a policy change reaches CloudFront edges late). Each check is tried up to 4 times, 10 s apart. Missing
 secrets in a health body are warnings. In maintenance (`stacks.config.json`) only health runs.
 Each health answer names its commit (`build`), shown in the table; with `--sha` (Deploy passes the
 commit it deployed) a stack on another commit, or one that doesn't say, is a warning: that's how

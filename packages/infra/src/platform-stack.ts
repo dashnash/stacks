@@ -342,5 +342,7 @@ export class PlatformStack extends cdk.Stack {
 
     new cdk.CfnOutput(this, 'PortalURL', { value: useDomain ? authOrigin(env) : `https://${distribution.distributionDomainName}` });
     new cdk.CfnOutput(this, 'TableName', { value: this.table.tableName });
+    // What the smoke check expects the portal to send (#203).
+    new cdk.CfnOutput(this, 'PortalCsp', { value: PORTAL_CSP });
   }
 }

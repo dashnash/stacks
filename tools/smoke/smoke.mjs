@@ -13,6 +13,11 @@
  * `PortalURL`: check the portal at this URL instead (no mixed-versions warning for it: it wasn't
  * deployed), and that the catalog lists the one app.
  *
+ * Headers (#203): every app's and the portal's front page and a deep link must send the security
+ * headers, the CSP header the stack outputs (`CspHeader`, `PortalCsp`), and (apps) the CSP `<meta>`
+ * it outputs (`CspMeta`), ahead of every script and stylesheet. An app that outputs no `CspHeader` has
+ * no headers policy (between the two steps of #203): only its meta is checked, with a warning.
+ *
  * Every `/api/health` names the commit it runs (`build`, #105); the table shows it. With `--sha`
  * (the commit just deployed) a stack on another commit, or one that doesn't say, is a warning, never
  * a failure: after a partly failed `cdk deploy --all` that is how mixed versions show (docs/ROLLBACK.md).
@@ -20,18 +25,27 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/** `{ portal, apps: [{ slug, url }] }` from a CDK outputs file's parsed JSON (`portal`: the URL when the platform wasn't deployed). */
+/**
+ * `{ portal, portalCsp?, apps: [{ slug, url, cspMeta?, cspHeader? }] }` from a CDK outputs file's
+ * parsed JSON (`portal`: the URL when the platform wasn't deployed; then there's no `portalCsp`).
+ */
 export function targetsFromOutputs(outputs, { portal: given } = {}) {
   let portal = given ? trim(given) : undefined;
+  let portalCsp;
   const apps = [];
   for (const [stack, values] of Object.entries(outputs ?? {})) {
-    if (values?.PortalURL && !given) portal = trim(values.PortalURL);
+    if (values?.PortalURL && !given) {
+      portal = trim(values.PortalURL);
+      if (values.PortalCsp) portalCsp = values.PortalCsp;
+    }
     const app = /-app-(.+)$/.exec(stack)?.[1];
-    if (app && values?.SiteURL) apps.push({ slug: app, url: trim(values.SiteURL) });
+    if (app && values?.SiteURL) {
+      apps.push({ slug: app, url: trim(values.SiteURL), ...(values.CspMeta ? { cspMeta: values.CspMeta } : {}), ...(values.CspHeader ? { cspHeader: values.CspHeader } : {}) });
+    }
   }
   if (!portal) throw new Error('No PortalURL in the outputs file (did the platform stack deploy? For an app-only deploy pass --portal)');
   apps.sort((a, b) => a.slug.localeCompare(b.slug));
-  return { portal, apps };
+  return { portal, ...(portalCsp ? { portalCsp } : {}), apps };
 }
 const trim = (url) => String(url).replace(/\/+$/, '');
 
@@ -40,7 +54,7 @@ export const SIGN_IN_PROBE = 'hello';
 export const probeApp = (apps) => apps.find((a) => a.slug === SIGN_IN_PROBE) ?? apps[0];
 
 /** The checks to run, in order. Each `run(fetch)` resolves to `{ warnings? }` or throws with the reason. */
-export function plan({ portal, apps }, { maintenance = false, sha, appsOnly = false } = {}) {
+export function plan({ portal, portalCsp, apps }, { maintenance = false, sha, appsOnly = false } = {}) {
   // An app-only deploy deployed exactly one app: anything else means the outputs aren't what ran.
   if (appsOnly && apps.length !== 1) throw new Error(`An app-only deploy should have one app in its outputs, found ${apps.length}`);
   const checks = [
@@ -50,9 +64,76 @@ export function plan({ portal, apps }, { maintenance = false, sha, appsOnly = fa
   ];
   if (maintenance) return checks;
   checks.push({ name: 'portal /api/public/catalog', run: (f) => catalog(f, `${portal}/api/public/catalog`, apps.map((a) => a.slug), appsOnly) });
+  // A response headers policy change can take minutes to reach every CloudFront edge after
+  // CloudFormation is done, so header checks retry for about two minutes, not 30 seconds.
+  checks.push({ name: 'portal headers', attempts: HEADER_ATTEMPTS, run: (f) => headers(f, portal, { cspHeader: portalCsp }) });
+  for (const a of apps) checks.push({ name: `${a.slug} headers and CSP`, attempts: HEADER_ATTEMPTS, run: (f) => headers(f, a.url, { cspHeader: a.cspHeader, cspMeta: a.cspMeta, app: true }) });
   const probe = probeApp(apps);
   if (probe) checks.push({ name: `${probe.slug} sign-in redirects to the portal`, run: (f) => signIn(f, probe.url, portal) });
   return checks;
+}
+
+/** Tries for a header check (10 s apart). */
+export const HEADER_ATTEMPTS = 12;
+
+/** The security headers every site sends (CloudFront response headers policies, #203): exact values, or a pattern. */
+export const SECURITY_HEADERS = {
+  'strict-transport-security': /^max-age=31536000(;|$)/,
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+};
+
+const unescapeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/** Elements that may come before the CSP meta: they load nothing (as in @stacks/infra's injectCspMeta). */
+export const BEFORE_CSP_META = new Set(['html', 'head', 'title', 'meta']);
+
+/** The page's CSP `<meta>` content, and whether any element that can load something comes before it. */
+export function cspMetaOf(page) {
+  // Comments blanked out (same length), so a commented-out tag counts for nothing.
+  const html = page.replace(/<!--[\s\S]*?-->/g, (c) => ' '.repeat(c.length));
+  const m = /<meta\s+http-equiv=["']?content-security-policy["']?\s+content="([^"]*)"\s*\/?>/i.exec(html);
+  if (!m) return undefined;
+  const late = [...html.slice(0, m.index).matchAll(/<([a-z][\w-]*)/gi)].some((t) => !BEFORE_CSP_META.has(t[1].toLowerCase()));
+  return { content: unescapeAttr(m[1]), late };
+}
+
+/**
+ * The front page and a deep link (the SPA rewrite) are HTML with the security headers, the expected
+ * CSP header (when the outputs say; else at least `frame-ancestors 'none'`), and for an app the
+ * expected CSP `<meta>` ahead of every script and stylesheet (a missing `CspMeta` output is a warning).
+ */
+async function headers(f, site, { cspHeader, cspMeta, app = false }) {
+  const warnings = [];
+  if (app && !cspMeta) warnings.push('no CspMeta in the outputs: the page\'s CSP <meta> was not checked');
+  // An app stack that outputs no CspHeader has no headers policy yet (#203, between its two steps).
+  const checkHeaders = !app || !!cspHeader;
+  if (!checkHeaders) warnings.push('no CspHeader in the outputs: security headers not checked (no headers policy yet, #203)');
+  for (const url of [`${site}/`, `${site}/smoke/deep-link`]) {
+    const res = await f(url, { redirect: 'manual' });
+    if (res.status !== 200) throw new Error(`${url}: ${res.status}, expected 200`);
+    const type = res.headers.get('content-type') ?? '';
+    if (!type.includes('text/html')) throw new Error(`${url}: content-type "${type}", expected text/html`);
+    for (const [name, value] of checkHeaders ? Object.entries(SECURITY_HEADERS) : []) {
+      const got = res.headers.get(name);
+      if (typeof value === 'string' ? got !== value : !value.test(got ?? '')) throw new Error(`${url}: ${name} is "${got ?? ''}", expected ${typeof value === 'string' ? `"${value}"` : value}`);
+    }
+    const csp = res.headers.get('content-security-policy') ?? '';
+    if (checkHeaders && (cspHeader ? csp !== cspHeader : !csp.includes("frame-ancestors 'none'"))) {
+      throw new Error(`${url}: content-security-policy is "${csp}", expected ${cspHeader ? `"${cspHeader}"` : "one with frame-ancestors 'none'"}`);
+    }
+    if (app && cspMeta) {
+      const meta = cspMetaOf(await res.text());
+      if (!meta) throw new Error(`${url}: no Content-Security-Policy <meta>`);
+      if (meta.content !== cspMeta) throw new Error(`${url}: the CSP <meta> is "${meta.content}", expected "${cspMeta}"`);
+      if (meta.late) throw new Error(`${url}: an element that can load something comes before the CSP <meta>`);
+    } else {
+      // Not read: release the connection now rather than at garbage collection.
+      await res.body?.cancel?.();
+    }
+  }
+  return { warnings };
 }
 
 async function json(res, url) {
@@ -121,7 +202,8 @@ export async function runChecks(checks, { fetch: f = globalThis.fetch, attempts 
   const results = [];
   for (const check of checks) {
     let error;
-    for (let attempt = 1; attempt <= attempts; attempt++) {
+    const tries = check.attempts ?? attempts;
+    for (let attempt = 1; attempt <= tries; attempt++) {
       try {
         const { warnings = [], build } = (await check.run(timed)) ?? {};
         results.push({ name: check.name, ok: true, attempts: attempt, warnings, ...(build ? { build } : {}) });
@@ -129,10 +211,10 @@ export async function runChecks(checks, { fetch: f = globalThis.fetch, attempts 
         break;
       } catch (err) {
         error = err;
-        if (attempt < attempts) await sleep(delayMs);
+        if (attempt < tries) await sleep(delayMs);
       }
     }
-    if (error) results.push({ name: check.name, ok: false, attempts, warnings: [], error: error.message ?? String(error) });
+    if (error) results.push({ name: check.name, ok: false, attempts: tries, warnings: [], error: error.message ?? String(error) });
   }
   return results;
 }

@@ -75,6 +75,10 @@ deletes it on the revert's deploy unless it is retained. In production, tables a
 are retained (`RemovalPolicy.RETAIN`: they leave the stack but stay in AWS); on staging they are
 deleted. Check the change's diff before reverting one that added or renamed a table or bucket.
 
+Response headers policies (#203): reverting the change that dropped the per-app policies (#205)
+recreates one per app stack in both environments, about 2 × apps against CloudFront's per-account
+quota (20 by default). Don't, unless the quota has room; roll forward instead.
+
 ## 5. Data
 
 CloudFormation doesn't undo data. If the bad change wrote or deleted items, restore them from a

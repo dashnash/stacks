@@ -13,7 +13,7 @@ let webDist: string;
 
 beforeAll(() => {
   webDist = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-portal-'));
-  fs.writeFileSync(path.join(webDist, 'index.html'), '<!doctype html>');
+  fs.writeFileSync(path.join(webDist, 'index.html'), '<!doctype html><html><head><meta charset="UTF-8" /><title>t</title></head></html>');
   fs.mkdirSync(path.join(webDist, 'assets'));
   fs.writeFileSync(path.join(webDist, 'assets', 'a.js'), '1');
 });
@@ -25,6 +25,12 @@ function synth(e = env) {
 }
 
 describe('PlatformStack', () => {
+  it("has only the portal's response headers policy, and outputs the portal's CSP (#203)", () => {
+    const t = synth();
+    t.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 1);
+    t.hasOutput('PortalCsp', { Value: PORTAL_CSP });
+  });
+
   it('creates the wildcard certificate and shares its ARN through SSM', () => {
     const t = synth();
     t.hasResourceProperties('AWS::CertificateManager::Certificate', { DomainName: '*.test.example.com', SubjectAlternativeNames: ['test.example.com'] });

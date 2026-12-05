@@ -3,7 +3,7 @@
 CDK building blocks. App folders contain no infra code: `infra/bin/stacks.ts` creates one
 `AppStack` per `apps/*/app.manifest.json`.
 
-- `AppStack`: S3 + CloudFront at `<slug>.<rootDomain>` (CSP from the manifest), `/api/*` to an HTTP
+- `AppStack`: S3 + CloudFront at `<slug>.<rootDomain>` (CSP from the manifest as a `<meta>` in every page; no response headers policy of its own, #203), `/api/*` to an HTTP
   API and one arm64 Node 22 Lambda (`apps/<slug>/api/index.ts`), one DynamoDB single table
   (PK/SK, GSI1, TTL `expiresAt`), a Secrets Manager credential for the Platform API.
   Stack names: `stacks-<prod|test>-app-<slug>`. Staging stacks use bootstrap qualifier `stktest`
@@ -52,7 +52,7 @@ CDK building blocks. App folders contain no infra code: `infra/bin/stacks.ts` cr
   `main` only, for `scripts/check-ci-drift.mjs`.
 - `checkAssembly(dir, stack)`: the staging deploy gate (one stack, bounded roles, no asset that runs
   a command, and no container image at all: app stacks ship plain files only).
-- `buildCsp`, `loadStacksConfig` (validates zones and `legacyRedirects`), naming helpers.
+- `buildCsp`; `metaCsp`, `injectCspMeta` (the CSP `<meta>` every page gets at deploy, #203); `loadStacksConfig` (validates zones and `legacyRedirects`), naming helpers.
 - Zones: `hostedZoneId` is a Route 53 ID or `"lookup"` (needs `hostedZoneName`). `resolveZoneIds(env,
   parseZoneIds(ctx), strict)` swaps in the IDs CI passes as `-c hostedZoneIds=<name>=<id>,…`;
   without one it uses `ZONE_ID_PLACEHOLDER` (or throws when `strict`, i.e. `-c requireZones=true`).

@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: plain .mjs script, no types
-import { escapeCommand, plan, runChecks, summary, targetsFromOutputs } from '../smoke.mjs';
+import { cspMetaOf, escapeCommand, plan, runChecks, summary, targetsFromOutputs } from '../smoke.mjs';
 
 const portal = 'https://auth.test.example';
+/** What a deploy outputs (#203): each app's CSP meta and header, the portal's CSP. */
+const CSP = { meta: "default-src 'self'", header: "default-src 'self'; frame-ancestors 'none'", portal: "default-src 'self'; script-src 'self'; frame-ancestors 'none'" };
 const outputs = {
-  'stacks-test-platform': { PortalURL: `${portal}/` },
-  'stacks-test-app-pantry': { SiteURL: 'https://pantry.test.example', ContentBucketName: 'x' },
-  'stacks-test-app-hello': { SiteURL: 'https://hello.test.example' },
+  'stacks-test-platform': { PortalURL: `${portal}/`, PortalCsp: CSP.portal },
+  'stacks-test-app-pantry': { SiteURL: 'https://pantry.test.example', ContentBucketName: 'x', CspMeta: CSP.meta, CspHeader: CSP.header },
+  'stacks-test-app-hello': { SiteURL: 'https://hello.test.example', CspMeta: CSP.meta, CspHeader: CSP.header },
   'stacks-test-legacy-redirect': {},
 };
 
-type Reply = { status: number; body?: unknown; location?: string } | Error;
+type Reply = { status: number; body?: unknown; location?: string; headers?: Record<string, string>; html?: string } | Error;
 /** A fetch stub: `routes[url]` is one reply, or a list replayed in order (the last one repeats). */
 function stub(routes: Record<string, Reply | Reply[]>) {
   const calls: string[] = [];
@@ -24,14 +26,25 @@ function stub(routes: Record<string, Reply | Reply[]>) {
     if (r instanceof Error) throw r;
     return {
       status: r.status,
-      headers: { get: (h: string) => (h.toLowerCase() === 'location' ? (r.location ?? null) : null) },
+      headers: { get: (h: string) => (h.toLowerCase() === 'location' ? (r.location ?? null) : (r.headers?.[h.toLowerCase()] ?? null)) },
       json: async () => r.body,
+      text: async () => r.html ?? '',
     };
   };
   return { fetch, calls };
 }
 
 const healthy = (extra = {}) => ({ status: 200, body: { ok: true, ...extra } });
+const SECURITY = { 'strict-transport-security': 'max-age=31536000', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin' };
+const metaTag = (csp: string) => `<meta http-equiv="Content-Security-Policy" content="${csp.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`;
+/** An HTML page as CloudFront serves it: the security headers, a CSP header, and optionally a CSP meta. */
+const page = (csp = "frame-ancestors 'none'", meta?: string, extra: Record<string, string> = {}): Reply => ({
+  status: 200,
+  headers: { 'content-type': 'text/html', ...SECURITY, 'content-security-policy': csp, ...extra },
+  html: `<!doctype html><head><meta charset="UTF-8" />${meta ? metaTag(meta) : ''}<script src="/assets/a.js"></script></head>`,
+});
+/** Both pages the check reads (front page and a deep link) of a site, answering `reply`. */
+const pages = (site: string, reply: Reply) => ({ [`${site}/`]: reply, [`${site}/smoke/deep-link`]: reply });
 const green = (): Record<string, Reply | Reply[]> => ({
   [`${portal}/api/health`]: healthy({ platform: true }),
   'https://hello.test.example/api/health': healthy({ app: 'hello' }),
@@ -39,6 +52,9 @@ const green = (): Record<string, Reply | Reply[]> => ({
   [`${portal}/api/public/catalog`]: { status: 200, body: { apps: [{ slug: 'hello' }, { slug: 'pantry' }, { slug: 'old' }] } },
   'https://hello.test.example/api/auth/login': { status: 302, location: `${portal}/authorize?app=hello&state=s` },
   [`${portal}/authorize?*`]: { status: 302, location: `${portal}/#/signin?next=%2Fauthorize%3Fapp%3Dhello` },
+  ...pages(portal, page(CSP.portal)),
+  ...pages('https://hello.test.example', page(CSP.header, CSP.meta)),
+  ...pages('https://pantry.test.example', page(CSP.header, CSP.meta)),
 });
 const run = (routes: Record<string, Reply | Reply[]>, opts = {}) => {
   const s = stub(routes);
@@ -49,9 +65,10 @@ describe('smoke check (#100)', () => {
   it('reads the portal and every app from the CDK outputs', () => {
     expect(targetsFromOutputs(outputs)).toEqual({
       portal,
+      portalCsp: CSP.portal,
       apps: [
-        { slug: 'hello', url: 'https://hello.test.example' },
-        { slug: 'pantry', url: 'https://pantry.test.example' },
+        { slug: 'hello', url: 'https://hello.test.example', cspMeta: CSP.meta, cspHeader: CSP.header },
+        { slug: 'pantry', url: 'https://pantry.test.example', cspMeta: CSP.meta, cspHeader: CSP.header },
       ],
     });
     expect(() => targetsFromOutputs({ 'stacks-test-app-hello': { SiteURL: 'x' } })).toThrow(/PortalURL/);
@@ -64,15 +81,117 @@ describe('smoke check (#100)', () => {
       ['hello /api/health', true],
       ['pantry /api/health', true],
       ['portal /api/public/catalog', true],
+      ['portal headers', true],
+      ['hello headers and CSP', true],
+      ['pantry headers and CSP', true],
       ['hello sign-in redirects to the portal', true],
     ]);
+  });
+
+  describe('headers and CSP (#203)', () => {
+    const csp = { meta: "default-src 'self'; img-src 'self' \"q\"", header: "default-src 'self'; img-src 'self' \"q\"; frame-ancestors 'none'", portal: "default-src 'self'; frame-ancestors 'none'" };
+    const withCsp = {
+      'stacks-test-platform': { PortalURL: `${portal}/`, PortalCsp: csp.portal },
+      'stacks-test-app-hello': { SiteURL: 'https://hello.test.example', CspMeta: csp.meta, CspHeader: csp.header },
+    };
+    const runWith = (routes: Record<string, Reply | Reply[]>) => {
+      const s = stub(routes);
+      return runChecks(plan(targetsFromOutputs(withCsp)), { fetch: s.fetch, sleep: async () => {} }).then((results: any[]) => ({ results, calls: s.calls }));
+    };
+    const greenCsp = (): Record<string, Reply | Reply[]> => ({
+      ...green(),
+      ...pages(portal, page(csp.portal)),
+      ...pages('https://hello.test.example', page(csp.header, csp.meta)),
+    });
+    const result = (results: any[], name: string) => results.find((r) => r.name === name);
+
+    it('reads the expected CSPs from the outputs', () => {
+      expect(targetsFromOutputs(withCsp)).toEqual({ portal, portalCsp: csp.portal, apps: [{ slug: 'hello', url: 'https://hello.test.example', cspMeta: csp.meta, cspHeader: csp.header }] });
+      // An app-only deploy (--portal): the platform's outputs aren't there, so no portal CSP to expect.
+      expect(targetsFromOutputs({ 'stacks-test-app-hello': withCsp['stacks-test-app-hello'] }, { portal })).not.toHaveProperty('portalCsp');
+    });
+
+    it('passes pages with the expected headers and meta, front page and deep link', async () => {
+      const { results, calls } = await runWith(greenCsp());
+      expect(results.every((r: any) => r.ok)).toBe(true);
+      expect(result(results, 'hello headers and CSP').warnings).toEqual([]);
+      expect(calls).toEqual(expect.arrayContaining([`${portal}/`, `${portal}/smoke/deep-link`, 'https://hello.test.example/', 'https://hello.test.example/smoke/deep-link']));
+    });
+
+    it('accepts either CSP header the stack says: its own policy, or the shared baseline after the move', async () => {
+      const baseline = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+      const outputs = { ...withCsp, 'stacks-test-app-hello': { ...withCsp['stacks-test-app-hello'], CspHeader: baseline } };
+      const s = stub({ ...greenCsp(), ...pages('https://hello.test.example', page(baseline, csp.meta)) });
+      const results = await runChecks(plan(targetsFromOutputs(outputs)), { fetch: s.fetch, sleep: async () => {} });
+      expect(results.every((r: any) => r.ok)).toBe(true);
+    });
+
+    const failures: [string, string, Reply, RegExp][] = [
+      ['a missing security header', 'https://hello.test.example', page(csp.header, csp.meta, { 'x-frame-options': '' }), /x-frame-options is "", expected "DENY"/],
+      ['a short HSTS', 'https://hello.test.example', page(csp.header, csp.meta, { 'strict-transport-security': 'max-age=300' }), /strict-transport-security/],
+      ['another CSP header', 'https://hello.test.example', page("default-src *", csp.meta), /content-security-policy is "default-src \*"/],
+      ['no CSP meta', 'https://hello.test.example', page(csp.header), /no Content-Security-Policy <meta>/],
+      ['another CSP meta', 'https://hello.test.example', page(csp.header, "default-src *"), /the CSP <meta> is "default-src \*"/],
+      ['a page that isn\'t HTML', 'https://hello.test.example', page(csp.header, csp.meta, { 'content-type': 'application/xml' }), /expected text\/html/],
+      ['the portal\'s CSP', portal, page("default-src *"), /content-security-policy/],
+    ];
+    for (const [what, site, reply, error] of failures) {
+      it(`fails ${what}`, async () => {
+        const { results } = await runWith({ ...greenCsp(), ...pages(site, reply) });
+        const failed = results.filter((r: any) => !r.ok);
+        expect(failed).toHaveLength(1);
+        expect(failed[0].error).toMatch(error);
+      });
+    }
+
+    it('retries header checks for about two minutes (edges pick up a policy change late)', async () => {
+      const stale = page("default-src 'self'; frame-ancestors 'none'", csp.meta);
+      const fresh = page(csp.header, csp.meta);
+      const { results } = await runWith({ ...greenCsp(), 'https://hello.test.example/': [stale, stale, stale, stale, stale, fresh] });
+      expect(result(results, 'hello headers and CSP')).toMatchObject({ ok: true, attempts: 6 });
+      const { results: never } = await runWith({ ...greenCsp(), 'https://hello.test.example/': stale });
+      expect(result(never, 'hello headers and CSP')).toMatchObject({ ok: false, attempts: 12 });
+    });
+
+    it('fails a deep link that differs from the front page, and a meta after a script', async () => {
+      const late = { ...(page(csp.header) as object), html: `<head><meta charset="UTF-8" /><script src="/a.js"></script>${metaTag(csp.meta)}</head>` } as Reply;
+      const { results } = await runWith({ ...greenCsp(), 'https://hello.test.example/smoke/deep-link': late });
+      expect(result(results, 'hello headers and CSP').error).toMatch(/smoke\/deep-link: an element that can load something comes before the CSP <meta>/);
+    });
+
+    it('without the outputs (older stacks), warns that neither the meta nor the headers were checked', async () => {
+      const bare = { 'stacks-test-platform': { PortalURL: portal }, 'stacks-test-app-hello': { SiteURL: 'https://hello.test.example' } };
+      const s = stub(green());
+      const results = await runChecks(plan(targetsFromOutputs(bare)), { fetch: s.fetch, sleep: async () => {} });
+      expect(result(results, 'hello headers and CSP')).toMatchObject({ ok: true, warnings: [expect.stringMatching(/no CspMeta/), expect.stringMatching(/no CspHeader/)] });
+      expect(result(results, 'portal headers')).toMatchObject({ ok: true, warnings: [] });
+    });
+
+    it('an app with no headers policy yet (CspMeta, no CspHeader): checks the meta only, and warns', async () => {
+      const step1 = { ...withCsp, 'stacks-test-app-hello': { SiteURL: 'https://hello.test.example', CspMeta: csp.meta } };
+      const bareHeaders: Reply = { status: 200, headers: { 'content-type': 'text/html' }, html: `<head><meta charset="UTF-8" />${metaTag(csp.meta)}<script src="/a.js"></script></head>` };
+      const ok = stub({ ...greenCsp(), ...pages('https://hello.test.example', bareHeaders) });
+      const results = await runChecks(plan(targetsFromOutputs(step1)), { fetch: ok.fetch, sleep: async () => {} });
+      expect(result(results, 'hello headers and CSP')).toMatchObject({ ok: true, warnings: [expect.stringMatching(/no CspHeader/)] });
+      const wrong = stub({ ...greenCsp(), ...pages('https://hello.test.example', { ...(bareHeaders as object), html: '<head><meta charset="UTF-8" /></head>' } as Reply) });
+      const failed = await runChecks(plan(targetsFromOutputs(step1)), { fetch: wrong.fetch, sleep: async () => {} });
+      expect(result(failed, 'hello headers and CSP').error).toMatch(/no Content-Security-Policy <meta>/);
+    });
+
+    it('reads a meta\'s content, escaped quotes and all', () => {
+      expect(cspMetaOf(`<meta charset="x">${metaTag('a "b" & c')}<script>`)).toEqual({ content: 'a "b" & c', late: false });
+      expect(cspMetaOf('<meta charset="x">')).toBeUndefined();
+      expect(cspMetaOf(`<html><head><title>t</title><meta charset="x">${metaTag('a')}`)!.late).toBe(false);
+      expect(cspMetaOf(`<meta charset="x"><!-- <script src="/old.js"></script> -->${metaTag('a')}`)!.late).toBe(false);
+      for (const early of ['<base href="/">', '<img src="x">', '<iframe src="x">']) expect(cspMetaOf(`<meta charset="x">${early}${metaTag('a')}`)!.late, early).toBe(true);
+    });
   });
 
   it('fails an app answering 500, after retrying', async () => {
     const { results, calls } = await run({ ...green(), 'https://pantry.test.example/api/health': { status: 500, body: {} } });
     const pantry = results.find((r: any) => r.name === 'pantry /api/health');
     expect(pantry).toMatchObject({ ok: false, attempts: 4, error: expect.stringContaining('500, expected 200') });
-    expect(calls.filter((c) => c.startsWith('https://pantry')).length).toBe(4);
+    expect(calls.filter((c) => c === 'https://pantry.test.example/api/health').length).toBe(4);
   });
 
   it('recovers when a check fails once (warm-up)', async () => {
@@ -103,14 +222,14 @@ describe('smoke check (#100)', () => {
   });
 
   describe('after an app-only deploy (--portal)', () => {
-    const appOnly = { 'stacks-test-app-pantry': { SiteURL: 'https://pantry.test.example' } };
+    const appOnly = { 'stacks-test-app-pantry': { SiteURL: 'https://pantry.test.example', CspMeta: CSP.meta, CspHeader: CSP.header } };
     const runAppOnly = (routes: Record<string, Reply | Reply[]>) => {
       const s = stub(routes);
       return runChecks(plan(targetsFromOutputs(appOnly, { portal: `${portal}/` }), { appsOnly: true }), { fetch: s.fetch, sleep: async () => {}, delayMs: 0 });
     };
 
     it('checks the given portal, the one app and its sign-in', async () => {
-      expect(targetsFromOutputs(appOnly, { portal: `${portal}/` })).toEqual({ portal, apps: [{ slug: 'pantry', url: 'https://pantry.test.example' }] });
+      expect(targetsFromOutputs(appOnly, { portal: `${portal}/` })).toEqual({ portal, apps: [{ slug: 'pantry', url: 'https://pantry.test.example', cspMeta: CSP.meta, cspHeader: CSP.header }] });
       const results = await runAppOnly({
         ...green(),
         'https://pantry.test.example/api/auth/login': { status: 302, location: `${portal}/authorize?app=pantry&state=s` },
@@ -119,6 +238,8 @@ describe('smoke check (#100)', () => {
         ['portal /api/health', true],
         ['pantry /api/health', true],
         ['portal /api/public/catalog', true],
+        ['portal headers', true],
+        ['pantry headers and CSP', true],
         ['pantry sign-in redirects to the portal', true],
       ]);
     });
@@ -147,7 +268,7 @@ describe('smoke check (#100)', () => {
     it('fails the one app\'s refused sign-in', async () => {
       const refused = { 'https://pantry.test.example/api/auth/login': { status: 302, location: `${portal}/authorize?app=pantry&state=s` }, [`${portal}/authorize?*`]: { status: 404 } };
       const r = await runAppOnly({ ...green(), ...refused });
-      expect(r[3]).toMatchObject({ ok: false });
+      expect(r.at(-1)).toMatchObject({ name: 'pantry sign-in redirects to the portal', ok: false });
     });
 
     it('needs exactly one app in the outputs', () => {

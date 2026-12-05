@@ -99,8 +99,8 @@ Specs: `docs/specs/` (order in `docs/specs/README.md`). Only three of the seven 
 ## #203 CloudFront quotas ([spec](specs/203-cloudfront-quotas.md))
 
 - [x] Confirmed (2026-12-05): Stacks is the only creator of CloudFront resources in the account.
-- [ ] Service Quotas → CloudFront → "Response headers policies per AWS account": request 50 (at least 23; needed even with the fix, for the migration's overlap).
-- [ ] Optional: delete any `stacks-*-app-<slug>` stack in CloudFormation whose app is no longer in `apps/` (e.g. `book-club`).
-- [ ] Once granted: re-run the failed jobs of the latest Deploy run, so `stacks-prod-app-conductor` deploys. Post the run on #203.
-- [ ] After PR 3's production deploy: open hello and Book Club on production and in the iOS app (staging build): pages load, no CSP errors in the console.
+- [x] Requested "Response headers policies per AWS account" → 50 (2026-12-05). No longer needed for the fix: keep it as headroom.
+- [x] Chose (2026-12-05): a brief gap in app security headers instead of waiting for the increase (the spec's Merge plan).
+- [ ] After PR 4's production deploy: open hello and Book Club on production and in the iOS app (staging build): pages load, no CSP errors in the console.
 - [ ] After PR 4's production deploy: CloudFront → Policies → Response headers shows 4 of ours (2 per environment).
+- [ ] Optional: delete any `stacks-*-app-<slug>` stack in CloudFormation whose app is no longer in `apps/` (e.g. `book-club`).
