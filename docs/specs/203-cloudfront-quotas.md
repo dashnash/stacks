@@ -203,7 +203,8 @@ gap in the security headers instead: PR 3 deletes the per-app policies first, PR
 2. PR 3 (drop the per-app policies): wait for the Deploy run. It also deploys `stacks-prod-app-conductor`.
    The staging smoke check must find every app's meta before production deploys.
 3. PR 4 (the shared policy): right after PR 3's production deploy is green (the header gap lasts until
-   this deploys). Wait for the Deploy run; smoke must pass every header check on staging and production.
+   this deploys). Don't `deploy-test.yml` its branch before it merges: app stacks need the platform's SSM
+   parameter, which only a full deploy creates. Wait for the Deploy run; smoke must pass every header check on staging and production.
 4. Owner: open hello and Book Club on production and in the iOS app (staging build): pages load, no CSP
    errors in the console.
 5. Owner: CloudFront → Policies → Response headers shows 4 policies of ours (2 per environment).

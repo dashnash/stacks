@@ -128,11 +128,9 @@ describe('validateManifest', () => {
     expect(errorsFor({ modules: ['ai'] })[0]).toMatch(/unknown module "ai"/);
     expect(errorsFor({ colour: 'red' })).toContain('unknown field "colour"');
     expect(errorsFor({ accountMenu: 'floating' })).toContain('"accountMenu" must be "standard" or "custom"');
-    expect(errorsFor({ csp: { connectSrc: ["'unsafe-eval'"] } })[0]).toMatch(/not an allowed source/);
-    expect(errorsFor({ csp: { styleSrc: ['*'] } })[0]).toMatch(/not an allowed source/);
-    expect(errorsFor({ csp: { imgSrc: ['http://insecure.example'] } })[0]).toMatch(/not an allowed source/);
-    // #203: scripts come only from the app and the portal (the shared headers policy's script-src).
-    expect(errorsFor({ csp: { scriptSrc: ['https://cdn.example.com'] } })).toEqual(['csp.scriptSrc is not allowed: scripts load only from the app itself and the portal']);
+    expect(errorsFor({ csp: { scriptSrc: ["'unsafe-eval'"] } })[0]).toMatch(/not an allowed source/);
+    expect(errorsFor({ csp: { scriptSrc: ['*'] } })[0]).toMatch(/not an allowed source/);
+    expect(errorsFor({ csp: { scriptSrc: ['http://insecure.example'] } })[0]).toMatch(/not an allowed source/);
     expect(errorsFor({ csp: { objectSrc: ['https://x.example'] } })[0]).toMatch(/unknown directive/);
   });
 

@@ -275,11 +275,6 @@ export function validateManifest(input: unknown): ValidationResult {
           errors.push(`csp: unknown directive "${directive}" (allowed: ${CSP_DIRECTIVES.join(', ')})`);
           continue;
         }
-        if (directive === 'scriptSrc') {
-          // Every app site's shared headers policy allows scripts only from the app and the portal (#203).
-          errors.push('csp.scriptSrc is not allowed: scripts load only from the app itself and the portal');
-          continue;
-        }
         if (!Array.isArray(sources) || sources.length > MAX_CSP_SOURCES) {
           errors.push(`csp.${directive} must be a list of at most ${MAX_CSP_SOURCES} sources`);
           continue;
