@@ -46,6 +46,14 @@ A body-motion game: a propped-up iPhone tracks the player, the desktop draws the
 | 2 | [#179 Mirror, Phase 2](179-mirror.md) | `apps/mirror/` (new app; `body` needs code-owner review) | yes: the Mirror device gate (iPhone + desktop) |
 | 3 | [#179 Shape Shift, Phase 3](179-shape-shift.md) | `packages/body-room` (new), `packages/web`, `packages/native`, then `apps/shape-shift/` (new app; `body` needs code-owner review), then `apps/mirror/` | yes: the Shape Shift device gate (a game standing, a game seated) |
 
+## Conductor (December 2026)
+
+A body-tracking experience: arms steer particles and synthesised music on the desktop, a propped-up iPhone tracks the player (#198).
+
+| Order | Spec | Touches | Needs the owner after merge |
+| --- | --- | --- | --- |
+| 1 | [#198 Conductor](198-conductor.md) | `packages/body-room` (#196's run-log copy), then `apps/conductor/` (new app; `body` needs code-owner review) | yes: the Conductor device gate (standing and seated, latency posted) |
+
 ## Sharing (November 2026)
 
 | Order | Spec | Touches | Needs the owner after merge |
