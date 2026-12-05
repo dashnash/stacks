@@ -223,7 +223,7 @@ a `deploy-test.yml` run of `hello` with the smoke check green.
 
 ## Acceptance (issue)
 
-- Adding an app adds no `ResponseHeadersPolicy` (PR 4's test), and the guard covers what an app does add
+- Adding an app adds no `ResponseHeadersPolicy` (PR 3's test, kept in PR 4), and the guard covers what an app does add
   (a function, an OAC, a distribution).
 - Every app and the portal send the same effective CSP and security headers after PR 4, checked on
   staging by the smoke check (PR 3 checks the meta, PR 4 the headers too).
