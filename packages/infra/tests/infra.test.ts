@@ -206,9 +206,13 @@ describe('CSP in a <meta> (#203)', () => {
 
   it('refuses a page it would not cover, or one that already has a CSP meta', () => {
     expect(() => injectCspMeta('<!doctype html><title>t</title>', 'a', 'x/index.html')).toThrow(/x\/index.html: no <meta charset>/);
-    for (const early of ['<script src="/a.js"></script>', '<link rel="stylesheet" href="/a.css">', '<style>p{}</style>', '<base href="/">']) {
+    for (const early of ['<script src="/a.js"></script>', '<link rel="stylesheet" href="/a.css">', '<style>p{}</style>', '<base href="/">', '<img src="x">', '<iframe src="x"></iframe>', '<object data="x"></object>', '<body>']) {
       expect(() => injectCspMeta(`<head>${early}<meta charset="utf-8">`, 'a')).toThrow(/comes before <meta charset>/);
     }
+    // Comments, the doctype, and meta/title elements load nothing.
+    expect(injectCspMeta('<!doctype html><!-- x --><html><head><title>t</title><meta name="a" content="b"><meta charset="utf-8">', 'a')).toContain('<meta charset="utf-8"><meta http-equiv');
+    // A file with no tags isn't a document (a verification file): uploaded as it is.
+    expect(injectCspMeta('google-site-verification: google1234.html', 'a')).toBe('google-site-verification: google1234.html');
     expect(() => injectCspMeta('<head><meta charset="utf-8"><meta http-equiv="content-security-policy" content="x">', 'a')).toThrow(/already has/);
   });
 

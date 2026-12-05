@@ -80,11 +80,15 @@ export const SECURITY_HEADERS = {
 
 const unescapeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
-/** The page's CSP `<meta>` content, and whether a script, stylesheet or style comes before it. */
+/** Elements that may come before the CSP meta: they load nothing (as in @stacks/infra's injectCspMeta). */
+const BEFORE_CSP_META = new Set(['html', 'head', 'title', 'meta']);
+
+/** The page's CSP `<meta>` content, and whether any element that can load something comes before it. */
 export function cspMetaOf(html) {
   const m = /<meta\s+http-equiv=["']?content-security-policy["']?\s+content="([^"]*)"\s*\/?>/i.exec(html);
   if (!m) return undefined;
-  return { content: unescapeAttr(m[1]), late: /<(script|link|style)\b/i.test(html.slice(0, m.index)) };
+  const late = [...html.slice(0, m.index).matchAll(/<([a-z][\w-]*)/gi)].some((t) => !BEFORE_CSP_META.has(t[1].toLowerCase()));
+  return { content: unescapeAttr(m[1]), late };
 }
 
 /**
@@ -112,7 +116,10 @@ async function headers(f, site, { cspHeader, cspMeta, app = false }) {
       const meta = cspMetaOf(await res.text());
       if (!meta) throw new Error(`${url}: no Content-Security-Policy <meta>`);
       if (meta.content !== cspMeta) throw new Error(`${url}: the CSP <meta> is "${meta.content}", expected "${cspMeta}"`);
-      if (meta.late) throw new Error(`${url}: a script, stylesheet or style comes before the CSP <meta>`);
+      if (meta.late) throw new Error(`${url}: an element that can load something comes before the CSP <meta>`);
+    } else {
+      // Not read: release the connection now rather than at garbage collection.
+      await res.body?.cancel?.();
     }
   }
   return { warnings };

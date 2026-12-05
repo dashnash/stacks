@@ -63,17 +63,28 @@ export function metaCsp(csp: string): string {
 
 const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/** Elements that may come before a page's CSP meta: they load nothing. */
+export const BEFORE_CSP_META = new Set(['html', 'head', 'title', 'meta']);
+
+/** The first element in `html` (a page's start) that isn't in `BEFORE_CSP_META`, if any. */
+export function firstLoadingElement(html: string): string | undefined {
+  for (const m of html.matchAll(/<([a-z][\w-]*)/gi)) if (!BEFORE_CSP_META.has(m[1]!.toLowerCase())) return m[1]!.toLowerCase();
+  return undefined;
+}
+
 /**
  * Puts `<meta http-equiv="Content-Security-Policy">` right after the page's `<meta charset>`. A meta
- * policy covers only what follows it, so this throws when the page has no `<meta charset>`, or has a
- * script, stylesheet, style or base element before it, rather than ship a page it doesn't cover.
- * `file` names the page in the error.
+ * policy covers only what follows it, so this throws when the page has no `<meta charset>`, or has
+ * any element before it other than `<html>`, `<head>`, `<title>` and `<meta>`, rather than ship a
+ * page it doesn't cover. A file with no tags at all (e.g. a search-console verification file) is
+ * not a document and is returned unchanged. `file` names the page in the error.
  */
 export function injectCspMeta(html: string, csp: string, file = 'index.html'): string {
+  if (!/<[a-z!]/i.test(html)) return html;
   const charset = /<meta\s+charset\s*=\s*["']?[\w-]+["']?\s*\/?>/i.exec(html);
   if (!charset) throw new Error(`${file}: no <meta charset> to put the Content-Security-Policy after (#203)`);
-  const before = html.slice(0, charset.index);
-  if (/<(script|link|style|base)\b/i.test(before)) throw new Error(`${file}: a <script>, <link>, <style> or <base> comes before <meta charset>; the CSP meta would not cover it (#203)`);
+  const early = firstLoadingElement(html.slice(0, charset.index));
+  if (early) throw new Error(`${file}: <${early}> comes before <meta charset>; the CSP meta would not cover it (#203)`);
   if (/http-equiv\s*=\s*["']?content-security-policy/i.test(html)) throw new Error(`${file}: already has a Content-Security-Policy meta; the platform writes it (#203)`);
   const end = charset.index + charset[0].length;
   return `${html.slice(0, end)}<meta http-equiv="Content-Security-Policy" content="${escapeAttr(csp)}">${html.slice(end)}`;

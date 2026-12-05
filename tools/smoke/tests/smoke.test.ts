@@ -147,7 +147,7 @@ describe('smoke check (#100)', () => {
     it('fails a deep link that differs from the front page, and a meta after a script', async () => {
       const late = { ...(page(csp.header) as object), html: `<head><meta charset="UTF-8" /><script src="/a.js"></script>${metaTag(csp.meta)}</head>` } as Reply;
       const { results } = await runWith({ ...greenCsp(), 'https://hello.test.example/smoke/deep-link': late });
-      expect(result(results, 'hello headers and CSP').error).toMatch(/smoke\/deep-link: a script, stylesheet or style comes before the CSP <meta>/);
+      expect(result(results, 'hello headers and CSP').error).toMatch(/smoke\/deep-link: an element that can load something comes before the CSP <meta>/);
     });
 
     it('without the outputs (older stacks), checks the headers and warns that the meta was not checked', async () => {
@@ -161,6 +161,8 @@ describe('smoke check (#100)', () => {
     it('reads a meta\'s content, escaped quotes and all', () => {
       expect(cspMetaOf(`<meta charset="x">${metaTag('a "b" & c')}<script>`)).toEqual({ content: 'a "b" & c', late: false });
       expect(cspMetaOf('<meta charset="x">')).toBeUndefined();
+      expect(cspMetaOf(`<html><head><title>t</title><meta charset="x">${metaTag('a')}`)!.late).toBe(false);
+      for (const early of ['<base href="/">', '<img src="x">', '<iframe src="x">']) expect(cspMetaOf(`<meta charset="x">${early}${metaTag('a')}`)!.late, early).toBe(true);
     });
   });
 
