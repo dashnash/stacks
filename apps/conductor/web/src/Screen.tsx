@@ -37,6 +37,9 @@ export function pinnedCount(search = typeof window !== 'undefined' ? window.loca
   return Number.isFinite(n) && n >= MIN_COUNT && n <= MAX_COUNT ? Math.round(n) : null;
 }
 
+/** How long End waits for the room to end itself before asking the API to. */
+export const END_GRACE_MS = 1000;
+
 const fmt = (v: number | null | undefined) => (v === null || v === undefined ? '-' : `${Math.round(v)}`);
 
 export interface SaysInput {
@@ -163,8 +166,10 @@ export function Screen({ roomId, mode: askMode }: { roomId: string; mode?: BodyO
 
   /** The synth for the clicked context (made once there is one). */
   const ensureSynth = () => {
-    if (synth.current) return synth.current;
     const ctx = soundContext();
+    if (synth.current && synth.current.ctx === ctx) return synth.current;
+    synth.current?.close();
+    synth.current = null;
     if (!ctx) return null;
     const s = new Synth(ctx);
     s.setVolume(volume);
@@ -334,7 +339,7 @@ export function Screen({ roomId, mode: askMode }: { roomId: string; mode?: BodyO
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.metaKey || e.ctrlKey) return;
+    if (e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.metaKey || e.ctrlKey) return;
     const k = e.key.toLowerCase();
     if (k === ' ') {
       e.preventDefault();
@@ -359,6 +364,9 @@ export function Screen({ roomId, mode: askMode }: { roomId: string; mode?: BodyO
     if (clog.current) send.current({ results: clog.current.results(t, log.current) });
     log.current = opts && ph === 'live' ? new RunLog(opts.mode, t, RUN_LOG_TITLE) : null;
     clog.current = new ConductLog(t, mode);
+    clog.current.piece = conductor.piece;
+    // The music goes on: a session under way carries into the new run's log.
+    if (conductor.st !== 'ready') clog.current.carryOn(t);
     if (synth.current) clog.current.audioFacts(synth.current.facts(), t);
     clog.current.particles(field.current.count, t, 'new run');
     stage.reset();
@@ -366,7 +374,10 @@ export function Screen({ roomId, mode: askMode }: { roomId: string; mode?: BodyO
   };
   const end = async () => {
     handle(conductor.command('end', now()), now());
-    if (clog.current) send.current({ results: clog.current.results(now(), log.current) });
+    // The room keeps these results and ends itself on the same message, so they can't come too late.
+    if (clog.current) send.current({ results: clog.current.results(now(), log.current), end: true });
+    // The POST is the fallback (no socket): give the message a moment to get there first.
+    await new Promise((r) => setTimeout(r, END_GRACE_MS));
     try {
       await api.post(`/rooms/${encodeURIComponent(roomId)}/end`, {});
     } catch {

@@ -45,6 +45,9 @@ export class FakeNode {
   stop(t = 0) {
     this.stopped = t;
   }
+  disconnect() {
+    this.out = [];
+  }
   gain = new FakeParam(1);
   frequency = new FakeParam(440);
   detune = new FakeParam(0);

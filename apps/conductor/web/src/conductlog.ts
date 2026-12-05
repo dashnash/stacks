@@ -135,6 +135,11 @@ export class ConductLog {
   /** The piece being played when a session opens. */
   piece = 0;
 
+  /** A new run while the music is under way: open a session for it (no gesture started it). */
+  carryOn(now: number) {
+    if (!this.cur) this.open(now, null);
+  }
+
   private open(now: number, first: GestureKind | null) {
     const gestures = zero();
     if (first) gestures[first]++;

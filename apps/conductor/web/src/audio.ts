@@ -366,7 +366,14 @@ export class Synth {
     this.plucks++;
   }
 
+  /**
+   * Stop this synth: its oscillators stop and its output is unplugged. The context is the page's
+   * (`sound.ts`) and stays open, so a remount (StrictMode, coming back to the room) can build a
+   * new synth on it without another click.
+   */
   close() {
-    void this.ctx.close().catch(() => {});
+    for (const v of [this.voices.L, this.voices.R]) for (const o of [...v.oscs, ...v.harm.map((h) => h.osc)]) o.stop();
+    for (const b of this.bed) for (const o of [b.a, b.b]) o.stop();
+    this.limiter.disconnect();
   }
 }

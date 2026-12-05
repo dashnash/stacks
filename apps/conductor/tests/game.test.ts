@@ -96,6 +96,14 @@ describe('results', () => {
     expect(JSON.stringify(r)).not.toMatch(/"j"|"o"|joints|outline|"x"|"h"/);
   });
 
+  it('End: the last results and the ending in one message', () => {
+    const { g, screen } = setup();
+    screen.event({ results: { ...RESULTS, particles: { min: 1, max: 1 } } });
+    screen.event({ results: RESULTS, end: true });
+    g.advance(20);
+    expect(g.ended?.results).toMatchObject({ v: 1, ...RESULTS });
+  });
+
   it('checks every field, and drops anything extra', () => {
     expect(validResults({ ...RESULTS, extra: 1, sessions: [{ ...RESULTS.sessions[0]!, wrist: [1, 2] }] })).toEqual(RESULTS);
     expect(validResults({ ...RESULTS, telemetry: null })).toMatchObject({ telemetry: null });

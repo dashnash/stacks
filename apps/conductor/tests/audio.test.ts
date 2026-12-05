@@ -26,6 +26,14 @@ describe('the graph', () => {
     expect(ctx.of('convolver')).toHaveLength(1);
   });
 
+  it('closing stops its oscillators and unplugs it, but leaves the page’s context open for the next synth', () => {
+    const { ctx, s } = synth();
+    s.close();
+    expect(ctx.of('osc').filter((o) => o.stopped === null)).toEqual([]);
+    expect(ctx.of('compressor')[0]!.out).toEqual([]);
+    expect(ctx.state).not.toBe('closed');
+  });
+
   it('is silent until a piece begins', () => {
     const { ctx, s } = synth();
     s.apply(frame());

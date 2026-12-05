@@ -68,7 +68,7 @@ export type ClientEvent =
   /** Screen: the music's state changed. */
   | { conduct: Conduct }
   /** Screen: the run so far. */
-  | { results: ConductResults };
+  | { results: ConductResults; end?: true };
 
 export type ServerEvent = LinkEvent;
 

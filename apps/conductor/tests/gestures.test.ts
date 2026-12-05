@@ -69,6 +69,16 @@ describe('begin, rest and the next piece', () => {
     expect([c.piece, c.sec, c.st]).toEqual([1, 0, 'rest']);
   });
 
+  it('keeping the right hand up moves on one piece only; down and up again moves on another', () => {
+    const c = playing();
+    hold(c, sig(DOWN, DOWN), 2000, 3100);
+    expect(gestures(hold(c, sig(DOWN, UP), 3200, 3200 + 3 * NEXT_MS + 100))).toEqual(['next']);
+    expect(c.piece).toBe(1);
+    hold(c, sig(DOWN, DOWN), 8000, 8200);
+    expect(gestures(hold(c, sig(DOWN, UP), 8300, 8300 + NEXT_MS + 50))).toEqual(['next']);
+    expect(c.piece).toBe(2);
+  });
+
   it('the right hand up while playing is just music, not the next piece', () => {
     const c = playing();
     hold(c, sig({ h: -1 }, UP), 2000, 5000);

@@ -48,6 +48,8 @@ export default defineGame<State, ServerEvent, Snapshot>({
     } else if ('results' in e) {
       const r = validResults(e.results);
       if (r) s.results = r;
+      // End: the results and the ending in one message, so they can't arrive out of order.
+      if (e.end === true) s.room.end(results(s));
     }
   },
   // Nobody is watching: end the room (its results are kept) rather than let the phone hold it open.

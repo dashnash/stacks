@@ -37,6 +37,17 @@ describe('the run log’s Conductor lines', () => {
     expect(text).not.toMatch(/"x"|joints|leftWrist|\d\.\d{3,}/);
   });
 
+  it('a new run while the music plays carries the session on', () => {
+    const { log, c } = session();
+    log.close(4000);
+    const next = new ConductLog(4000, 'full');
+    next.carryOn(4000);
+    next.events(c.command('section', 5000), 5000);
+    const r = next.results(6000, null);
+    expect(r.sessions).toHaveLength(1);
+    expect(r.sessions[0]).toMatchObject({ sections: 2 });
+  });
+
   it('notes the lag going over 250 ms and back, once each', () => {
     const log = new ConductLog(0, 'upper');
     expect(log.checkLag('sound', LAG_WARN_MS + 1, 1000)).toBe(true);

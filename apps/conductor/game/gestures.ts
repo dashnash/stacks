@@ -63,6 +63,8 @@ export class Conductor {
   private lastFrameAt: number | null = null;
   private hold: { kind: 'begin' | 'next' | 'rest' | 'still'; since: number } | null = null;
   private upLatch = false;
+  /** The right hand still up after a next piece: no other until it comes down. */
+  private nextLatch = false;
   private trails: { L: Sample[]; R: Sample[] } = { L: [], R: [] };
   private sweepAt = -Infinity;
   private events: ConductEvent[] = [];
@@ -168,13 +170,15 @@ export class Conductor {
     const rightAlone = s.R.present && s.R.h > UP_H && (!s.L.present || s.L.h < 0);
     const down = (h: Signals['L']) => !h.present || h.h < DOWN_H;
 
+    if (!rightAlone) this.nextLatch = false;
     if (this.st === 'ready' || this.st === 'rest') {
       if (this.held('begin', up, now, BEGIN_MS)) {
         this.emit({ kind: 'gesture', g: 'begin', at: now });
         this.upLatch = true;
         this.go('playing', 'gesture', now);
-      } else if (!up && this.held('next', rightAlone, now, NEXT_MS)) {
+      } else if (!up && this.held('next', rightAlone && !this.nextLatch, now, NEXT_MS)) {
         this.emit({ kind: 'gesture', g: 'next', at: now });
+        this.nextLatch = true;
         this.nextPiece(now);
         this.hold = null;
         this.go('rest', 'gesture', now);
