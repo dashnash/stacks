@@ -106,17 +106,20 @@ export function cspMetaOf(page) {
 async function headers(f, site, { cspHeader, cspMeta, app = false }) {
   const warnings = [];
   if (app && !cspMeta) warnings.push('no CspMeta in the outputs: the page\'s CSP <meta> was not checked');
+  // An app stack that outputs no CspHeader has no headers policy yet (#203, between its two steps).
+  const checkHeaders = !app || !!cspHeader;
+  if (!checkHeaders) warnings.push('no CspHeader in the outputs: security headers not checked (no headers policy yet, #203)');
   for (const url of [`${site}/`, `${site}/smoke/deep-link`]) {
     const res = await f(url, { redirect: 'manual' });
     if (res.status !== 200) throw new Error(`${url}: ${res.status}, expected 200`);
     const type = res.headers.get('content-type') ?? '';
     if (!type.includes('text/html')) throw new Error(`${url}: content-type "${type}", expected text/html`);
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    for (const [name, value] of checkHeaders ? Object.entries(SECURITY_HEADERS) : []) {
       const got = res.headers.get(name);
       if (typeof value === 'string' ? got !== value : !value.test(got ?? '')) throw new Error(`${url}: ${name} is "${got ?? ''}", expected ${typeof value === 'string' ? `"${value}"` : value}`);
     }
     const csp = res.headers.get('content-security-policy') ?? '';
-    if (cspHeader ? csp !== cspHeader : !csp.includes("frame-ancestors 'none'")) {
+    if (checkHeaders && (cspHeader ? csp !== cspHeader : !csp.includes("frame-ancestors 'none'"))) {
       throw new Error(`${url}: content-security-policy is "${csp}", expected ${cspHeader ? `"${cspHeader}"` : "one with frame-ancestors 'none'"}`);
     }
     if (app && cspMeta) {

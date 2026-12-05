@@ -241,8 +241,6 @@ export const appOrigin = (env: EnvConfig, slug: string) => `https://${slug}.${en
 /** SSM parameter names the platform stack writes and app stacks read at deploy time. */
 export const ssmNames = (env: EnvName) => ({
   certificateArn: `/stacks/${envTag(env)}/certificate-arn`,
-  /** The shared response headers policy every app distribution uses (#203). */
-  appHeadersPolicyId: `/stacks/${envTag(env)}/cloudfront/app-headers-policy-id`,
   /** The shared game network (the `gameServer` module): app stacks read these at deploy time. */
   game: {
     vpcId: `/stacks/${envTag(env)}/game/vpc-id`,

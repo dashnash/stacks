@@ -541,8 +541,10 @@ export class AppStack extends cdk.Stack {
       ? acm.Certificate.fromCertificateArn(this, 'Certificate', ssm.StringParameter.valueForStringParameter(this, ssmNames(envName).certificateArn))
       : undefined;
 
-    // The app's Content-Security-Policy: a header from SiteHeaders, and (#203) the same policy in a
-    // <meta> in every page (step 1 of moving it off the per-app policy; docs/specs/203-cloudfront-quotas.md).
+    // The app's Content-Security-Policy, as a <meta> in every page (#203). No response headers policy
+    // of its own: CloudFront allows 20 per account by default and both environments share it. For now
+    // the site sends no security headers; the next step attaches the platform's shared policy
+    // (docs/specs/203-cloudfront-quotas.md).
     const csp = buildCsp(manifest, { authOrigin: auth, ...(realtimeHost ? { connectSrc: [`wss://${realtimeHost}`] } : {}) });
     const spaRewrite = new cloudfront.Function(this, 'SpaRewrite', {
       runtime: cloudfront.FunctionRuntime.JS_2_0,
@@ -553,16 +555,6 @@ export class AppStack extends cdk.Stack {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(webBucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        responseHeadersPolicy: new cloudfront.ResponseHeadersPolicy(this, 'SiteHeaders', {
-          comment: `Security headers for ${slug} (${envName})`,
-          securityHeadersBehavior: {
-            contentSecurityPolicy: { contentSecurityPolicy: csp, override: true },
-            strictTransportSecurity: { accessControlMaxAge: cdk.Duration.days(365), includeSubdomains: false, override: true },
-            contentTypeOptions: { override: true },
-            frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
-            referrerPolicy: { referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN, override: true },
-          },
-        }),
         functionAssociations: [{ function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
       },
       additionalBehaviors: {
@@ -638,9 +630,8 @@ export class AppStack extends cdk.Stack {
 
     this.siteUrl = useDomain ? origin : `https://${this.distribution.distributionDomainName}`;
     new cdk.CfnOutput(this, 'SiteURL', { value: this.siteUrl });
-    // What the smoke check expects each page to send (#203): the policy in its <meta>, and the CSP header.
+    // What the smoke check expects each page to send (#203): the policy in its <meta>.
     new cdk.CfnOutput(this, 'CspMeta', { value: pageCsp });
-    new cdk.CfnOutput(this, 'CspHeader', { value: csp });
     new cdk.CfnOutput(this, 'TableName', { value: this.table.tableName });
     new cdk.CfnOutput(this, 'CredentialSecretArn', { value: credential.secretArn });
   }

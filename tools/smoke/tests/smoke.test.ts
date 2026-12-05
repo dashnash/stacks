@@ -159,12 +159,23 @@ describe('smoke check (#100)', () => {
       expect(result(results, 'hello headers and CSP').error).toMatch(/smoke\/deep-link: an element that can load something comes before the CSP <meta>/);
     });
 
-    it('without the outputs (older stacks), checks the headers and warns that the meta was not checked', async () => {
+    it('without the outputs (older stacks), warns that neither the meta nor the headers were checked', async () => {
       const bare = { 'stacks-test-platform': { PortalURL: portal }, 'stacks-test-app-hello': { SiteURL: 'https://hello.test.example' } };
       const s = stub(green());
       const results = await runChecks(plan(targetsFromOutputs(bare)), { fetch: s.fetch, sleep: async () => {} });
-      expect(result(results, 'hello headers and CSP')).toMatchObject({ ok: true, warnings: [expect.stringMatching(/no CspMeta/)] });
+      expect(result(results, 'hello headers and CSP')).toMatchObject({ ok: true, warnings: [expect.stringMatching(/no CspMeta/), expect.stringMatching(/no CspHeader/)] });
       expect(result(results, 'portal headers')).toMatchObject({ ok: true, warnings: [] });
+    });
+
+    it('an app with no headers policy yet (CspMeta, no CspHeader): checks the meta only, and warns', async () => {
+      const step1 = { ...withCsp, 'stacks-test-app-hello': { SiteURL: 'https://hello.test.example', CspMeta: csp.meta } };
+      const bareHeaders: Reply = { status: 200, headers: { 'content-type': 'text/html' }, html: `<head><meta charset="UTF-8" />${metaTag(csp.meta)}<script src="/a.js"></script></head>` };
+      const ok = stub({ ...greenCsp(), ...pages('https://hello.test.example', bareHeaders) });
+      const results = await runChecks(plan(targetsFromOutputs(step1)), { fetch: ok.fetch, sleep: async () => {} });
+      expect(result(results, 'hello headers and CSP')).toMatchObject({ ok: true, warnings: [expect.stringMatching(/no CspHeader/)] });
+      const wrong = stub({ ...greenCsp(), ...pages('https://hello.test.example', { ...(bareHeaders as object), html: '<head><meta charset="UTF-8" /></head>' } as Reply) });
+      const failed = await runChecks(plan(targetsFromOutputs(step1)), { fetch: wrong.fetch, sleep: async () => {} });
+      expect(result(failed, 'hello headers and CSP').error).toMatch(/no Content-Security-Policy <meta>/);
     });
 
     it('reads a meta\'s content, escaped quotes and all', () => {

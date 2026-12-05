@@ -179,43 +179,41 @@ would have to write its key through a custom resource: rejected as too many movi
   "Limits": the table of per-account quotas that scale with apps (distributions 500, not 200) and the
   guard. `docs/ROLLBACK.md`: a stack whose **first** deploy fails is left in `ROLLBACK_COMPLETE`; the
   next deploy deletes and recreates it (CDK does this), nothing to clean up by hand.
-- **PR 3, move the headers** (`packages/infra/`, `tools/smoke/`; gate): `AppHeaders` + SSM parameter +
-  `PortalCsp` output in `PlatformStack`; the meta in every app's HTML + `Csp` output in `AppStack`;
-  `SiteHeaders` **kept**, so every app briefly sends the same policy twice (header and meta, identical:
-  no behaviour change). Smoke checks as above. Account: +2 policies.
-- **PR 4, delete the per-app policies** (`packages/infra/`; gate): app distributions use the shared policy
-  from SSM; `SiteHeaders` removed (CloudFormation detaches it, then deletes it in the same stack update).
-  Test: an `AppStack` template has no `AWS::CloudFront::ResponseHeadersPolicy`. Account: 4 policies.
-  PLATFORM_SPEC "App stack" and "Security" lines on headers updated.
+- **PR 3, drop the per-app policies** (`packages/infra/`, `tools/smoke/`; gate): the meta in every app's
+  page + `CspMeta` output in `AppStack`, and **no** response headers policy on app distributions
+  (`SiteHeaders` removed); `PortalCsp` output in `PlatformStack`. Account: 20 → 2 (the portals'), so it
+  needs no free slot and unblocks Conductor in production. Until PR 4, app sites send no HSTS, `nosniff`,
+  `X-Frame-Options` or `frame-ancestors` (the CSP still applies through the meta; browsers that visited
+  keep HSTS). The smoke check checks the meta and skips headers for an app that outputs no `CspHeader`.
+- **PR 4, the shared policy** (`packages/infra/`, `packages/manifest/`; gate): `AppHeaders` + SSM
+  parameter in `PlatformStack`, every app distribution uses it, `CspHeader` output; `csp.scriptSrc`
+  refused; pages must be `.html` outside `assets/`. Account: 4 policies. Smoke checks every header again.
 
-Tests in PR 3: the meta insertion (after `<meta charset>`, escaped, every top-level HTML file, synth error
-without charset or with an earlier script/link/style), the shared policy's headers equal today's values,
-the SSM parameter name, `Csp`/`PortalCsp` outputs, smoke-check units for every header case including the
-"either" rule.
+Tests in PR 3: the meta insertion (after `<meta charset>`, escaped, every page, synth error without a
+charset or with an earlier element that loads something), no `ResponseHeadersPolicy` in an `AppStack`,
+`CspMeta`/`PortalCsp` outputs, smoke-check units including an app with no headers policy yet.
+
+**Changed on 2026-12-05 (owner):** the original order (PR 3 adds the shared policy while the per-app ones
+stay, PR 4 deletes them) needed 2 free slots, so it waited on a quota increase. The owner chose a brief
+gap in the security headers instead: PR 3 deletes the per-app policies first, PR 4 adds the shared one.
 
 ## Merge plan
 
-1. PR 1 (this spec): owner approves; merge. No deploy effect.
-2. Owner: Service Quotas → CloudFront → "Response headers policies per AWS account": request 50 (23 is
-   the minimum: 20 today + Conductor's production policy + PR 3's two shared ones, created before PR 4
-   deletes the per-app ones). Needed even with this fix: without it PR 3's platform deploy hits the quota.
-3. Owner: once granted, re-run the failed jobs of the latest Deploy run (or Deploy by hand on `main`), so
-   `stacks-prod-app-conductor` deploys. Post the run on #203.
-4. Owner, optional: delete any `stacks-*-app-<slug>` stack in CloudFormation whose app is no longer in
-   `apps/` (e.g. `book-club`).
-5. PR 2 (guard and docs), with the quota granted in step 2: wait for the Deploy run (no stack changes
-   expected).
-6. PR 3 (move the headers): wait for the Deploy run; the staging smoke check must pass every header
-   check before production deploys.
-7. Owner: open hello and Book Club on production and on the iOS app (staging build): pages load, no CSP
+1. PR 1 (this spec): merged.
+2. PR 3 (drop the per-app policies): wait for the Deploy run. It also deploys `stacks-prod-app-conductor`.
+   The staging smoke check must find every app's meta before production deploys.
+3. PR 4 (the shared policy): right after PR 3's production deploy is green (the header gap lasts until
+   this deploys). Wait for the Deploy run; smoke must pass every header check on staging and production.
+4. Owner: open hello and Book Club on production and in the iOS app (staging build): pages load, no CSP
    errors in the console.
-8. PR 4 (delete the per-app policies): only after PR 3's production deploy is green. Wait for the Deploy
-   run; smoke must pass on staging and production.
-9. Owner: CloudFront → Policies → Response headers shows 4 policies of ours (2 per environment).
+5. Owner: CloudFront → Policies → Response headers shows 4 policies of ours (2 per environment).
+6. PR 2 (guard and docs): wait for the Deploy run (no stack changes expected).
+7. Owner, optional: the pending quota increase to 50 can stay as headroom; delete any `stacks-*-app-<slug>`
+   stack whose app is no longer in `apps/` (e.g. `book-club`).
 
 ## Owner steps
 
-- Steps 2, 3, 4 (optional), 7 and 9 of the Merge plan (also in `docs/OWNER_STEPS.md`).
+- Steps 4, 5 and 7 (optional) of the Merge plan (also in `docs/OWNER_STEPS.md`).
 - Optional, later: lower nothing. The raised quota stays as headroom.
 
 ## Acceptance (agent)
@@ -227,11 +225,11 @@ a `deploy-test.yml` run of `hello` with the smoke check green.
 
 - Adding an app adds no `ResponseHeadersPolicy` (PR 4's test), and the guard covers what an app does add
   (a function, an OAC, a distribution).
-- Every app and the portal send the same effective CSP and security headers, checked on staging by the
-  smoke check (PR 3, PR 4).
+- Every app and the portal send the same effective CSP and security headers after PR 4, checked on
+  staging by the smoke check (PR 3 checks the meta, PR 4 the headers too).
 - The guard fails a PR that would cross a quota, with a test (PR 2).
 - PLATFORM_SPEC "Limits" and `docs/ROLLBACK.md` updated (PR 2).
-- `stacks-prod-app-conductor` deployed (Merge plan step 4).
+- `stacks-prod-app-conductor` deployed (Merge plan step 2).
 
 ## Out of scope
 

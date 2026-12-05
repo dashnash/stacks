@@ -7,7 +7,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AppManifest } from '@stacks/manifest';
-import { API_BURST_LIMIT, API_RATE_LIMIT, appBaselineCsp, BEFORE_CSP_META, APP_ROUTE_THROTTLES, AppStack, buildCsp, htmlPages, injectCspMeta, metaCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
+import { API_BURST_LIMIT, API_RATE_LIMIT, BEFORE_CSP_META, APP_ROUTE_THROTTLES, AppStack, buildCsp, htmlPages, injectCspMeta, metaCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
 
 const manifest: AppManifest = {
   slug: 'hello',
@@ -107,7 +107,7 @@ describe('AppStack', () => {
     template.hasResourceProperties('AWS::SecretsManager::Secret', { Name: 'stacks-prod-app-hello-credential' });
   });
 
-  it('serves the site at <slug>.<rootDomain> with the manifest CSP and API on the same origin', () => {
+  it('serves the site at <slug>.<rootDomain> with the API on the same origin', () => {
     const { template } = synth('staging');
     template.hasResourceProperties('AWS::CloudFront::Distribution', {
       DistributionConfig: Match.objectLike({
@@ -116,13 +116,9 @@ describe('AppStack', () => {
       }),
     });
     template.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'hello.test.example.com.', Type: 'A' });
-    template.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
-      ResponseHeadersPolicyConfig: Match.objectLike({
-        SecurityHeadersConfig: Match.objectLike({
-          ContentSecurityPolicy: { ContentSecurityPolicy: buildCsp(manifest, { authOrigin: 'https://auth.test.example.com' }), Override: true },
-        }),
-      }),
-    });
+    // The CSP is a <meta> in the pages; no response headers policy of its own (#203).
+    template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 0);
+    expect(JSON.stringify(template.findResources('AWS::CloudFront::Distribution'))).not.toContain('ResponseHeadersPolicyId');
     template.hasResourceProperties('AWS::ApiGatewayV2::Stage', { DefaultRouteSettings: { ThrottlingRateLimit: 25, ThrottlingBurstLimit: 50 } });
   });
 
@@ -226,18 +222,6 @@ describe('CSP in a <meta> (#203)', () => {
     expect(metaCsp("default-src 'self'; report-uri /r; sandbox; frame-ancestors 'none'")).toBe("default-src 'self'");
   });
 
-  it('the shared baseline carries frame-ancestors and script-src, and no fetch directive an app could widen', () => {
-    const baseline = appBaselineCsp('https://auth.example.com');
-    expect(baseline.split('; ').map((d) => d.split(' ')[0])).toEqual(['script-src', 'frame-ancestors', 'object-src', 'base-uri', 'form-action']);
-    // Every directive is exactly what each app's own policy has (so both together change nothing for a page).
-    for (const m of [manifest, { ...manifest, csp: { imgSrc: ['https:'], fontSrc: ['https://f.example'], styleSrc: ['https://s.example'], connectSrc: ['https://c.example'], frameSrc: ['https://v.example'], mediaSrc: ['https://m.example'] } }]) {
-      const csp = buildCsp(m, { authOrigin: 'https://auth.example.com', connectSrc: ['wss://rt.example'] }).split('; ');
-      for (const d of baseline.split('; ')) expect(csp).toContain(d);
-    }
-    // No inline script anywhere on an app origin outside its pages' meta.
-    expect(baseline).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
-  });
-
   it("the smoke check allows the same elements before the meta as synth does", async () => {
     // @ts-expect-error: plain .mjs script, no types
     const smoke = await import('../../../tools/smoke/smoke.mjs');
@@ -276,11 +260,9 @@ describe('CSP in a <meta> (#203)', () => {
     expect(pages['index.html']!.every((h) => h.includes(meta))).toBe(true);
     expect(pages['tos.html']!.every((h) => h.indexOf(meta) < h.indexOf('<link'))).toBe(true);
     template.hasOutput('CspMeta', { Value: metaCsp(csp) });
-    template.hasOutput('CspHeader', { Value: csp });
-    // Step 1 of the move: the per-app policy still sends the same CSP as a header.
-    template.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
-      ResponseHeadersPolicyConfig: Match.objectLike({ SecurityHeadersConfig: Match.objectLike({ ContentSecurityPolicy: { ContentSecurityPolicy: csp, Override: true } }) }),
-    });
+    expect(template.findOutputs('CspHeader')).toEqual({});
+    // No response headers policy of its own (#203): CloudFront's per-account quota.
+    template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 0);
   });
 
   it('fills in the realtime host at deploy time', () => {
@@ -339,8 +321,8 @@ describe('AppStack realtime module', () => {
     expect(policies).toContain('appsync:EventConnect');
     expect(policies).toContain('/channelNamespace/app');
     expect(policies).not.toMatch(/"Action":"appsync:\*"/);
-    // CSP: the app's own wss host, from the Event API.
-    const csp = JSON.stringify(template.findResources('AWS::CloudFront::ResponseHeadersPolicy'));
+    // CSP: the app's own wss host, from the Event API (in the pages' meta, and the output).
+    const csp = JSON.stringify(template.findOutputs('CspMeta'));
     expect(csp).toContain('wss://');
     expect(csp).toContain('Dns.Realtime');
     // config.json gets both endpoints.
