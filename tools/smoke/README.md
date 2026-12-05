@@ -12,7 +12,7 @@ redirects to the portal's `/#/signin`. Headers (#203): the front page and a deep
 every app must be HTML with the CSP `<meta>` the stack outputs (apps). Between the two steps of #203 apps
 have no headers policy and output no `CspHeader`: their security headers are skipped, with a warning.
 Otherwise every site must send HSTS, `nosniff`, `X-Frame-Options: DENY` and the strict referrer policy,
-the CSP header the stack outputs (`CspHeader`, `PortalCsp`; an app without `CspHeader` has no headers policy yet, so only its meta is checked, with a warning)
+the CSP header the stack outputs (`CspHeader`, `PortalCsp`)
 and, for apps, the CSP `<meta>` it outputs (`CspMeta`) ahead of every script and stylesheet (header checks retry for
 about two minutes: a policy change reaches CloudFront edges late). Each check is tried up to 4 times, 10 s apart. Missing
 secrets in a health body are warnings. In maintenance (`stacks.config.json`) only health runs.

@@ -234,6 +234,10 @@ describe('CSP in a <meta> (#203)', () => {
     fs.writeFileSync(path.join(dir, '[id].html'), '<head><meta charset="utf-8">');
     const app = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
     expect(() => new AppStack(app, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: dir, apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/hello: rename \[id\]\.html/);
+    fs.rmSync(path.join(dir, '[id].html'));
+    fs.writeFileSync(path.join(dir, '+(promo).html'), '<head><meta charset="utf-8">');
+    const app2 = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
+    expect(() => new AppStack(app2, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: dir, apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/rename \+\(promo\)\.html/);
   });
 
   it('finds every page outside assets/, nested ones too', () => {

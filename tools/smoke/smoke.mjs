@@ -15,7 +15,8 @@
  *
  * Headers (#203): every app's and the portal's front page and a deep link must send the security
  * headers, the CSP header the stack outputs (`CspHeader`, `PortalCsp`), and (apps) the CSP `<meta>`
- * it outputs (`CspMeta`), ahead of every script and stylesheet.
+ * it outputs (`CspMeta`), ahead of every script and stylesheet. An app that outputs no `CspHeader` has
+ * no headers policy (between the two steps of #203): only its meta is checked, with a warning.
  *
  * Every `/api/health` names the commit it runs (`build`, #105); the table shows it. With `--sha`
  * (the commit just deployed) a stack on another commit, or one that doesn't say, is a warning, never

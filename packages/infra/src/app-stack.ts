@@ -591,8 +591,8 @@ export class AppStack extends cdk.Stack {
     const pages = htmlPages(webDist);
     // Each page is excluded from the asset by name, read as a glob: a glob character would leave the
     // page without its meta in the asset, uploaded over the one that has it.
-    const globby = pages.filter((p) => /[[\]*?{}!\\]|(^|\/)#/.test(p));
-    if (globby.length) throw new Error(`${slug}: rename ${globby.join(', ')}: page names can't have [ ] * ? { } ! \\ or start with # (#203)`);
+    const globby = pages.filter((p) => /[[\]*?{}!\\()+@]|(^|\/)#/.test(p));
+    if (globby.length) throw new Error(`${slug}: rename ${globby.join(', ')}: page names can't have [ ] * ? { } ! \\ ( ) + @ or start with # (#203)`);
     const assets = new s3deploy.BucketDeployment(this, 'DeployWebAssets', {
       sources: [s3deploy.Source.asset(path.join(webDist, 'assets'))],
       destinationBucket: webBucket,
