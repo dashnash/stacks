@@ -111,10 +111,10 @@ toDraw }` ("capture to draw"). `percentile(values, p)` is nearest rank.
 results), `text(now, extraLines)` (Copy: numbers only, no coordinates, no picture). `clock(seconds)`
 formats `m:ss`.
 
-`<CopyRunLog text={() => log.text(now(), lines)} disabled={!run} fileName="conductor.txt" />` from
-`@stacks/body-room/react` (#196) is the Copy button. If the clipboard refuses or is missing, it says
-"Couldn't copy" and shows the text read-only and selected, with a `.txt` download, so the numbers
-can't be lost. `copyText(text)` → `Promise<boolean>` (never throws) for a page's own button.
+`<CopyRunLog text={() => log.text(now(), lines)} disabled={!run} resetKey={runId} fileName="conductor.txt" />`
+from `@stacks/body-room/react` (#196) is the Copy button. "Copied" shows for `COPIED_MS`. If the
+clipboard refuses or is missing, it says "Couldn't copy" and shows the text read-only and selected,
+with a `.txt` download, so the numbers can't be lost. A new `resetKey` (a new run) clears both. `copyText(text)` → `Promise<boolean>` (never throws) for a page's own button.
 
 ## Demo and tests
 

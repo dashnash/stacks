@@ -69,4 +69,39 @@ describe('CopyRunLog', () => {
     await screen.findByRole('button', { name: 'Copied' });
     expect(text).toHaveBeenCalledOnce();
   });
+
+  it('clears Copied and the shown text when the run changes', async () => {
+    clipboard(vi.fn(async () => {}));
+    const { rerender } = render(<CopyRunLog text={() => LOG} resetKey={1} />);
+    fireEvent.click(screen.getByRole('button'));
+    await screen.findByRole('button', { name: 'Copied' });
+    rerender(<CopyRunLog text={() => LOG} resetKey={2} />);
+    expect(screen.getByRole('button', { name: 'Copy the run log' })).toBeInTheDocument();
+
+    clipboard(async () => Promise.reject(new Error('denied')));
+    fireEvent.click(screen.getByRole('button'));
+    await screen.findByRole('textbox');
+    rerender(<CopyRunLog text={() => LOG} resetKey={3} />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('selects the text again on a second failed press, and ignores a press while one is pending', async () => {
+    let fail!: () => void;
+    const write = vi.fn(() => new Promise<void>((_, reject) => (fail = () => reject(new Error('denied')))));
+    clipboard(write);
+    render(<CopyRunLog text={() => LOG} />);
+    const button = screen.getByRole('button');
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(write).toHaveBeenCalledOnce();
+    fail();
+    const box = (await screen.findByRole('textbox')) as HTMLTextAreaElement;
+    box.setSelectionRange(0, 0);
+    fireEvent.click(screen.getByRole('button'));
+    fail();
+    await waitFor(() => {
+      const again = screen.getByRole('textbox') as HTMLTextAreaElement;
+      expect([again.selectionStart, again.selectionEnd]).toEqual([0, LOG.length]);
+    });
+  });
 });

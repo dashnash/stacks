@@ -11,7 +11,7 @@ import { ClockSync, PING_EVERY_MS, PING_FAST } from './clock';
 import { phoneSays, statusOf, type BodyOpts, type PhoneStats, type ReportedStatus } from './phone';
 import { OUTLINE_POINTS, pack, type PhoneInput } from './wire';
 
-export { CopyRunLog, copyText, downloadHref, type CopyRunLogProps, type CopyState } from './copy';
+export { COPIED_MS, CopyRunLog, copyText, downloadHref, type CopyRunLogProps, type CopyState } from './copy';
 
 export const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
