@@ -23,7 +23,7 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import { API_BURST_LIMIT, API_RATE_LIMIT } from './app-stack';
 import { addRouteThrottles, PLATFORM_ROUTE_THROTTLES } from './throttles';
-import { APP_BASELINE_CSP } from './csp';
+import { appBaselineCsp } from './csp';
 import { addApiMetricFilters, logGroupName, Monitoring } from './monitoring';
 import { aasaRoute, authOrigin, bootstrapQualifier, envTag, gameAlarmTopicName, gameClusterName, ssmNames, stackName, STAGING_BOUNDARY_NAME, type EnvConfig, type EnvName } from './config';
 
@@ -288,7 +288,7 @@ export class PlatformStack extends cdk.Stack {
     const appHeaders = new cloudfront.ResponseHeadersPolicy(this, 'AppHeaders', {
       comment: `Security headers for every Stacks app (${envName})`,
       securityHeadersBehavior: {
-        contentSecurityPolicy: { contentSecurityPolicy: APP_BASELINE_CSP, override: true },
+        contentSecurityPolicy: { contentSecurityPolicy: appBaselineCsp(authOrigin(env)), override: true },
         strictTransportSecurity: { accessControlMaxAge: cdk.Duration.days(365), includeSubdomains: false, override: true },
         contentTypeOptions: { override: true },
         frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },

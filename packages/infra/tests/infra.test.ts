@@ -7,7 +7,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AppManifest } from '@stacks/manifest';
-import { API_BURST_LIMIT, API_RATE_LIMIT, APP_BASELINE_CSP, BEFORE_CSP_META, APP_ROUTE_THROTTLES, AppStack, buildCsp, htmlPages, injectCspMeta, metaCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
+import { API_BURST_LIMIT, API_RATE_LIMIT, appBaselineCsp, BEFORE_CSP_META, APP_ROUTE_THROTTLES, AppStack, buildCsp, htmlPages, injectCspMeta, metaCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
 
 const manifest: AppManifest = {
   slug: 'hello',
@@ -226,13 +226,16 @@ describe('CSP in a <meta> (#203)', () => {
     expect(metaCsp("default-src 'self'; report-uri /r; sandbox; frame-ancestors 'none'")).toBe("default-src 'self'");
   });
 
-  it('the shared baseline carries frame-ancestors and no fetch directive an app could widen', () => {
-    expect(APP_BASELINE_CSP).toContain("frame-ancestors 'none'");
-    const names = APP_BASELINE_CSP.split('; ').map((d) => d.split(' ')[0]);
-    expect(names).toEqual(['frame-ancestors', 'object-src', 'base-uri', 'form-action']);
-    // The baseline's values are the same as every app's own policy (so both together change nothing).
-    const csp = buildCsp(manifest, { authOrigin: 'https://auth.example.com' }).split('; ');
-    for (const d of APP_BASELINE_CSP.split('; ')) expect(csp).toContain(d);
+  it('the shared baseline carries frame-ancestors and script-src, and no fetch directive an app could widen', () => {
+    const baseline = appBaselineCsp('https://auth.example.com');
+    expect(baseline.split('; ').map((d) => d.split(' ')[0])).toEqual(['script-src', 'frame-ancestors', 'object-src', 'base-uri', 'form-action']);
+    // Every directive is exactly what each app's own policy has (so both together change nothing for a page).
+    for (const m of [manifest, { ...manifest, csp: { imgSrc: ['https:'], fontSrc: ['https://f.example'], styleSrc: ['https://s.example'], connectSrc: ['https://c.example'], frameSrc: ['https://v.example'], mediaSrc: ['https://m.example'] } }]) {
+      const csp = buildCsp(m, { authOrigin: 'https://auth.example.com', connectSrc: ['wss://rt.example'] }).split('; ');
+      for (const d of baseline.split('; ')) expect(csp).toContain(d);
+    }
+    // No inline script anywhere on an app origin outside its pages' meta.
+    expect(baseline).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
   });
 
   it("the smoke check allows the same elements before the meta as synth does", async () => {

@@ -5,7 +5,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AppManifest } from '@stacks/manifest';
-import { API_BURST_LIMIT, API_RATE_LIMIT, APP_BASELINE_CSP, AppStack, CiStack, BACKUP_PLAN_NAME, PLATFORM_ROUTE_THROTTLES, BACKUP_RETENTION_DAYS, BACKUP_VAULT_NAME, CONTENT_NONCURRENT_DAYS, PlatformStack, PORTAL_CSP, portalRouterCode, type EnvConfig } from '../src/index';
+import { API_BURST_LIMIT, API_RATE_LIMIT, appBaselineCsp, AppStack, CiStack, BACKUP_PLAN_NAME, PLATFORM_ROUTE_THROTTLES, BACKUP_RETENTION_DAYS, BACKUP_VAULT_NAME, CONTENT_NONCURRENT_DAYS, PlatformStack, PORTAL_CSP, portalRouterCode, type EnvConfig } from '../src/index';
 
 const env: EnvConfig = { rootDomain: 'test.example.com', hostedZoneId: 'Z123', hostedZoneName: 'example.com', googleClientId: 'gid', platformAdmins: ['root@x.dev', 'two@x.dev'] };
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -33,7 +33,7 @@ describe('PlatformStack', () => {
     const [id, shared] = Object.entries(policies).find(([, p]) => p.Properties.ResponseHeadersPolicyConfig.Comment.startsWith('Security headers for every Stacks app'))!;
     expect(id).toMatch(/^AppHeaders/);
     expect(shared.Properties.ResponseHeadersPolicyConfig.SecurityHeadersConfig).toEqual({
-      ContentSecurityPolicy: { ContentSecurityPolicy: APP_BASELINE_CSP, Override: true },
+      ContentSecurityPolicy: { ContentSecurityPolicy: appBaselineCsp('https://auth.test.example.com'), Override: true },
       StrictTransportSecurity: { AccessControlMaxAgeSec: 31536000, IncludeSubdomains: false, Override: true },
       ContentTypeOptions: { Override: true },
       FrameOptions: { FrameOption: 'DENY', Override: true },

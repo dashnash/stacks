@@ -2,7 +2,7 @@ export { AppStack, API_BURST_LIMIT, API_RATE_LIMIT, CONTENT_NONCURRENT_DAYS, GAM
 export type { AppStackProps } from './app-stack';
 export { BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, STAGING_EXEC_POLICY_NAME, stagingRecordNames, stagingRootDomains } from './ci-stack';
 export type { CiStackProps } from './ci-stack';
-export { APP_BASELINE_CSP, BEFORE_CSP_META, buildCsp, injectCspMeta, metaCsp, withoutComments } from './csp';
+export { appBaselineCsp, BEFORE_CSP_META, buildCsp, injectCspMeta, metaCsp, withoutComments } from './csp';
 export {
   aasaRoute,
   appleAppSiteAssociation,

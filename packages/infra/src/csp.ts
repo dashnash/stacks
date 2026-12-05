@@ -42,12 +42,16 @@ export function buildCsp(manifest: AppManifest, opts: { authOrigin: string; conn
 }
 
 /**
- * The CSP header every app distribution gets from the shared `AppHeaders` policy (#203): what a
- * `<meta>` policy can't carry (`frame-ancestors`) plus directives every app has the same. No fetch
- * directive besides `object-src`: a document must pass both policies, so a `default-src` here
- * would block each app's own sources from its meta policy.
+ * The CSP header every app distribution gets from its environment's shared `AppHeaders` policy (#203).
+ * It holds what a `<meta>` policy can't carry (`frame-ancestors`) and directives every app has the
+ * same, including `script-src`: so any response that isn't a page with the app's meta (an SVG or XML
+ * file, HTML under `assets/`, a `javascript:` URL, a `srcdoc` frame) can run only the app's own and
+ * the portal's script files, never inline script, whatever the file looks like. No other fetch
+ * directive: a page must pass both policies, so a `default-src` or `connect-src` here would block
+ * each app's own sources from its meta. Apps can't add script sources (`AppStack` refuses
+ * `csp.scriptSrc`), so this never narrows a page's own policy.
  */
-export const APP_BASELINE_CSP = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+export const appBaselineCsp = (authOrigin: string) => `script-src 'self' ${authOrigin}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`;
 
 /** Directives browsers ignore in a `<meta>` policy (CSP3 §3.3); dropped so they don't log a warning. */
 const NOT_IN_META = new Set(['frame-ancestors', 'report-uri', 'sandbox']);
