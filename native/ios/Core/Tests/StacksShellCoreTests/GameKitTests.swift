@@ -7,6 +7,9 @@ final class GameKitArgsTests: XCTestCase {
         XCTAssertEqual(try GameKit.motionStart([:]), .init(hz: 60, sensors: GameKit.sensors))
         XCTAssertEqual(try GameKit.motionStart(["hz": .number(250)]).hz, 100)
         XCTAssertEqual(try GameKit.motionStart(["hz": .number(1)]).hz, 10)
+        // Huge values must clamp, not trap when converted to Int.
+        XCTAssertEqual(try GameKit.motionStart(["hz": .number(1e20)]).hz, 100)
+        XCTAssertEqual(try GameKit.motionStart(["hz": .number(-1e300)]).hz, 10)
         XCTAssertEqual(try GameKit.motionStart(["sensors": .array([.string("attitude"), .string("gravity")])]).sensors, ["gravity", "attitude"])
         XCTAssertThrowsError(try GameKit.motionStart(["sensors": .array([.string("magnetometer")])]))
         XCTAssertThrowsError(try GameKit.motionStart(["sensors": .array([.number(1)])]))

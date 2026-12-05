@@ -13,6 +13,13 @@ public enum Push {
         apsEnvironment == "production" ? "production" : "sandbox"
     }
 
+    /// `badge.set`'s count from a page's number: 0 up to Int32.max, whatever the page sent (a count
+    /// of 1e20 must not reach `Int(_:)`, which traps outside Int's range).
+    public static func badgeCount(_ n: Double) -> Int {
+        if n.isNaN { return 0 }
+        return Int(min(Double(Int32.max), max(0, n)).rounded())
+    }
+
     /// The page a tapped notification opens: its `url` (the platform sends an absolute https link).
     /// Whether that page opens in the app or in Safari is the navigation policy's call.
     public static func url(from userInfo: [AnyHashable: Any]) -> URL? {

@@ -20,8 +20,10 @@ public enum GameKit {
     /// `motion.start` args: `hz` clamped to 10-100 (default 60), `sensors` known names (default all).
     public static func motionStart(_ args: [String: JSONValue]) throws -> MotionStart {
         var hz = 60
-        if case .number(let n)? = args["hz"], n.isFinite { hz = Int(n.rounded()) }
-        hz = min(maxHz, max(minHz, hz))
+        // Clamp before converting: Int(_:) traps on a Double outside Int's range (e.g. 1e20).
+        if case .number(let n)? = args["hz"], n.isFinite {
+            hz = Int(min(Double(maxHz), max(Double(minHz), n)).rounded())
+        }
         var picked = sensors
         if case .array(let list)? = args["sensors"], !list.isEmpty {
             let names = list.compactMap { $0.stringValue }
