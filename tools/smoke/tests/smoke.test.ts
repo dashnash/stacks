@@ -144,6 +144,15 @@ describe('smoke check (#100)', () => {
       });
     }
 
+    it('retries header checks for about two minutes (edges pick up a policy change late)', async () => {
+      const stale = page("default-src 'self'; frame-ancestors 'none'", csp.meta);
+      const fresh = page(csp.header, csp.meta);
+      const { results } = await runWith({ ...greenCsp(), 'https://hello.test.example/': [stale, stale, stale, stale, stale, fresh] });
+      expect(result(results, 'hello headers and CSP')).toMatchObject({ ok: true, attempts: 6 });
+      const { results: never } = await runWith({ ...greenCsp(), 'https://hello.test.example/': stale });
+      expect(result(never, 'hello headers and CSP')).toMatchObject({ ok: false, attempts: 12 });
+    });
+
     it('fails a deep link that differs from the front page, and a meta after a script', async () => {
       const late = { ...(page(csp.header) as object), html: `<head><meta charset="UTF-8" /><script src="/a.js"></script>${metaTag(csp.meta)}</head>` } as Reply;
       const { results } = await runWith({ ...greenCsp(), 'https://hello.test.example/smoke/deep-link': late });

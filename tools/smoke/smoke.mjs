@@ -63,12 +63,17 @@ export function plan({ portal, portalCsp, apps }, { maintenance = false, sha, ap
   ];
   if (maintenance) return checks;
   checks.push({ name: 'portal /api/public/catalog', run: (f) => catalog(f, `${portal}/api/public/catalog`, apps.map((a) => a.slug), appsOnly) });
-  checks.push({ name: 'portal headers', run: (f) => headers(f, portal, { cspHeader: portalCsp }) });
-  for (const a of apps) checks.push({ name: `${a.slug} headers and CSP`, run: (f) => headers(f, a.url, { cspHeader: a.cspHeader, cspMeta: a.cspMeta, app: true }) });
+  // A response headers policy change can take minutes to reach every CloudFront edge after
+  // CloudFormation is done, so header checks retry for about two minutes, not 30 seconds.
+  checks.push({ name: 'portal headers', attempts: HEADER_ATTEMPTS, run: (f) => headers(f, portal, { cspHeader: portalCsp }) });
+  for (const a of apps) checks.push({ name: `${a.slug} headers and CSP`, attempts: HEADER_ATTEMPTS, run: (f) => headers(f, a.url, { cspHeader: a.cspHeader, cspMeta: a.cspMeta, app: true }) });
   const probe = probeApp(apps);
   if (probe) checks.push({ name: `${probe.slug} sign-in redirects to the portal`, run: (f) => signIn(f, probe.url, portal) });
   return checks;
 }
+
+/** Tries for a header check (10 s apart). */
+export const HEADER_ATTEMPTS = 12;
 
 /** The security headers every site sends (CloudFront response headers policies, #203): exact values, or a pattern. */
 export const SECURITY_HEADERS = {
@@ -193,7 +198,8 @@ export async function runChecks(checks, { fetch: f = globalThis.fetch, attempts 
   const results = [];
   for (const check of checks) {
     let error;
-    for (let attempt = 1; attempt <= attempts; attempt++) {
+    const tries = check.attempts ?? attempts;
+    for (let attempt = 1; attempt <= tries; attempt++) {
       try {
         const { warnings = [], build } = (await check.run(timed)) ?? {};
         results.push({ name: check.name, ok: true, attempts: attempt, warnings, ...(build ? { build } : {}) });
@@ -201,10 +207,10 @@ export async function runChecks(checks, { fetch: f = globalThis.fetch, attempts 
         break;
       } catch (err) {
         error = err;
-        if (attempt < attempts) await sleep(delayMs);
+        if (attempt < tries) await sleep(delayMs);
       }
     }
-    if (error) results.push({ name: check.name, ok: false, attempts, warnings: [], error: error.message ?? String(error) });
+    if (error) results.push({ name: check.name, ok: false, attempts: tries, warnings: [], error: error.message ?? String(error) });
   }
   return results;
 }
