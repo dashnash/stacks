@@ -23,6 +23,7 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import { API_BURST_LIMIT, API_RATE_LIMIT } from './app-stack';
 import { addRouteThrottles, PLATFORM_ROUTE_THROTTLES } from './throttles';
+import { appBaselineCsp } from './csp';
 import { addApiMetricFilters, logGroupName, Monitoring } from './monitoring';
 import { aasaRoute, authOrigin, bootstrapQualifier, envTag, gameAlarmTopicName, gameClusterName, ssmNames, stackName, STAGING_BOUNDARY_NAME, type EnvConfig, type EnvName } from './config';
 
@@ -279,6 +280,23 @@ export class PlatformStack extends cdk.Stack {
       runtime: cloudfront.FunctionRuntime.JS_2_0,
       code: cloudfront.FunctionCode.fromInline(portalRouterCode(env.rootDomain, env)),
     });
+    // The security headers every app distribution sends (#203): one policy per environment instead
+    // of one per app (CloudFront allows 20 per account by default, and both environments share it).
+    // Each app's own CSP is a <meta> in its pages. Apps read the ID from SSM at deploy time. Change
+    // it in place only: never rename it or its construct ID (a replacement can't delete the old
+    // policy while app distributions use it, and they keep the old ID until each redeploys).
+    const appHeaders = new cloudfront.ResponseHeadersPolicy(this, 'AppHeaders', {
+      comment: `Security headers for every Stacks app (${envName})`,
+      securityHeadersBehavior: {
+        contentSecurityPolicy: { contentSecurityPolicy: appBaselineCsp(authOrigin(env)), override: true },
+        strictTransportSecurity: { accessControlMaxAge: cdk.Duration.days(365), includeSubdomains: false, override: true },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+        referrerPolicy: { referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN, override: true },
+      },
+    });
+    new ssm.StringParameter(this, 'AppHeadersPolicyIdParam', { parameterName: ssmNames(envName).appHeadersPolicyId, stringValue: appHeaders.responseHeadersPolicyId });
+
     const apiBehavior: cloudfront.BehaviorOptions = {
       origin: new origins.HttpOrigin(apiDomain, { protocolPolicy: cloudfront.OriginProtocolPolicy.HTTPS_ONLY }),
       viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,

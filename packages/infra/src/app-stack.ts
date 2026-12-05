@@ -40,7 +40,7 @@ import {
   type EnvConfig,
   type EnvName,
 } from './config';
-import { buildCsp, injectCspMeta, metaCsp } from './csp';
+import { appBaselineCsp, buildCsp, injectCspMeta, metaCsp } from './csp';
 import { bundleGameServer, gameBootstrapCommand, GAME_SERVER_IMAGE } from './game-bundle';
 import { apiLogRetentionDays } from '@stacks/manifest/monitoring';
 import { addApiMetricFilters, logGroupName } from './monitoring';
@@ -84,6 +84,22 @@ export function htmlPages(dir: string, prefix = ''): string[] {
       return e.name.toLowerCase().endsWith('.html') ? [rel] : [];
     })
     .sort();
+}
+
+/**
+ * Documents in a built site that wouldn't get the app's CSP <meta> (#203): `.htm`/`.xhtml` pages
+ * (rename them `.html`) and any HTML under `assets/`. By name and path only. Empty when there are none.
+ */
+export function scriptlessPagesCheck(dir: string, prefix = ''): string[] {
+  if (!existsSync(path.join(dir, prefix))) return [];
+  return readdirSync(path.join(dir, prefix), { withFileTypes: true }).flatMap((e) => {
+    const rel = prefix ? `${prefix}/${e.name}` : e.name;
+    if (e.isDirectory()) return scriptlessPagesCheck(dir, rel);
+    const ext = path.extname(e.name).toLowerCase();
+    if (['.htm', '.xhtml', '.xht', '.shtml'].includes(ext)) return [`${rel} (name it .html)`];
+    if (ext === '.html' && rel.startsWith('assets/')) return [`${rel} (move it out of assets/)`];
+    return [];
+  });
 }
 
 /** The app channel namespace (the SDK's REALTIME_NAMESPACE). */
@@ -541,10 +557,12 @@ export class AppStack extends cdk.Stack {
       ? acm.Certificate.fromCertificateArn(this, 'Certificate', ssm.StringParameter.valueForStringParameter(this, ssmNames(envName).certificateArn))
       : undefined;
 
-    // The app's Content-Security-Policy, as a <meta> in every page (#203). No response headers policy
-    // of its own: CloudFront allows 20 per account by default and both environments share it. For now
-    // the site sends no security headers; the next step attaches the platform's shared policy
-    // (docs/specs/203-cloudfront-quotas.md).
+    // The app's Content-Security-Policy, in a <meta> in every page (#203). The security headers and a
+    // baseline CSP header (frame-ancestors, which a meta can't carry) come from the platform's shared
+    // AppHeaders policy, read from SSM at deploy time: CloudFront allows 20 response headers policies
+    // per account by default, so apps no longer get one each (docs/specs/203-cloudfront-quotas.md).
+    // The shared header's script-src is the platform's own, so a manifest's script sources would be blocked.
+    if (manifest.csp?.scriptSrc !== undefined) throw new Error(`${slug}: csp.scriptSrc can't be used: the shared headers policy allows scripts only from the app and the portal (#203)`);
     const csp = buildCsp(manifest, { authOrigin: auth, ...(realtimeHost ? { connectSrc: [`wss://${realtimeHost}`] } : {}) });
     const spaRewrite = new cloudfront.Function(this, 'SpaRewrite', {
       runtime: cloudfront.FunctionRuntime.JS_2_0,
@@ -555,6 +573,11 @@ export class AppStack extends cdk.Stack {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(webBucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        responseHeadersPolicy: cloudfront.ResponseHeadersPolicy.fromResponseHeadersPolicyId(
+          this,
+          'SharedHeaders',
+          ssm.StringParameter.valueForStringParameter(this, ssmNames(envName).appHeadersPolicyId),
+        ),
         functionAssociations: [{ function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
       },
       additionalBehaviors: {
@@ -587,6 +610,10 @@ export class AppStack extends cdk.Stack {
     //    as the realtime host, are filled in by the deployment).
     const webDist = props.webDistPath ?? path.join(props.appDir, 'web/dist');
     const pageCsp = metaCsp(csp);
+    // Pages get the app's CSP as a meta; anything else has only the shared baseline header. So a page
+    // must be a top-level-or-nested `.html` outside assets/ (#203).
+    const unmetaed = scriptlessPagesCheck(webDist);
+    if (unmetaed.length) throw new Error(`${slug}: these would be served without the app's CSP (#203): ${unmetaed.join('; ')}`);
     if (!existsSync(path.join(webDist, 'index.html'))) throw new Error(`${slug}: no index.html in ${webDist} (build the web app first)`);
     const pages = htmlPages(webDist);
     // Each page is excluded from the asset by name, read as a glob: a glob character would leave the
@@ -630,8 +657,9 @@ export class AppStack extends cdk.Stack {
 
     this.siteUrl = useDomain ? origin : `https://${this.distribution.distributionDomainName}`;
     new cdk.CfnOutput(this, 'SiteURL', { value: this.siteUrl });
-    // What the smoke check expects each page to send (#203): the policy in its <meta>.
+    // What the smoke check expects each page to send (#203): the policy in its <meta>, and the CSP header.
     new cdk.CfnOutput(this, 'CspMeta', { value: pageCsp });
+    new cdk.CfnOutput(this, 'CspHeader', { value: appBaselineCsp(auth) });
     new cdk.CfnOutput(this, 'TableName', { value: this.table.tableName });
     new cdk.CfnOutput(this, 'CredentialSecretArn', { value: credential.secretArn });
   }
