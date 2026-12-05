@@ -95,3 +95,11 @@ Specs: `docs/specs/` (order in `docs/specs/README.md`). Only three of the seven 
 - [ ] Redeploy the CI stack so the staging boundary allows `cloudwatch:GetMetricData`: `cd infra && npx cdk deploy -c ci=true stacks-ci`. Until then the staging page's graphs say CloudWatch didn't answer (the tables work). Production needs nothing.
 - [ ] After deploy: open `auth.dashnash.ninja` → **Monitoring**; the 24h graphs match the `stacks-prod` dashboard; paste a recent ref into Find by ref.
 - [ ] Sign in once as someone who is not a platform admin: no Monitoring tab, and `#/admin/monitoring` says "Platform admins only".
+
+## #203 CloudFront quotas ([spec](specs/203-cloudfront-quotas.md))
+
+- [ ] Before PR 2: in the AWS console list CloudFront → Policies → Response headers (custom), Functions, Origin access and Distributions; note any not made by `stacks…` (the spec's `outsideStacks`) on #203.
+- [ ] Service Quotas → CloudFront → "Response headers policies per AWS account": request 50.
+- [ ] Once granted: re-run the failed jobs of the latest Deploy run, so `stacks-prod-app-conductor` deploys. Post the run on #203.
+- [ ] After PR 3's production deploy: open hello and Book Club on production and in the iOS app (staging build): pages load, no CSP errors in the console.
+- [ ] After PR 4's production deploy: CloudFront → Policies → Response headers shows 4 of ours (2 per environment).

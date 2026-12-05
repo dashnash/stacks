@@ -65,3 +65,9 @@ A body-tracking experience: arms steer particles and synthesised music on the de
 | Order | Spec | Touches | Needs the owner after merge |
 | --- | --- | --- | --- |
 | 1 | [#81 Monitoring on the admin pages](81-admin-monitoring.md) | `platform/api`, `platform/web`, `packages/infra` (IAM, staging boundary), `packages/manifest` | yes: redeploy `stacks-ci`, check the page |
+
+## CloudFront quotas (December 2026)
+
+| Order | Spec | Touches | Needs the owner after merge |
+| --- | --- | --- | --- |
+| 1 | [#203 CloudFront quotas](203-cloudfront-quotas.md) | this spec, then `stacks.config.json` + an infra test, then `packages/infra`, `tools/smoke` | yes: console check, quota increase, re-run Deploy (before PR 2) |
