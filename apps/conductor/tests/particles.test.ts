@@ -67,3 +67,14 @@ describe('the adaptive count', () => {
     for (let t = 0; t <= 20_000; t += 16) expect(a.frame(15, t)).toBeNull();
   });
 });
+
+describe('a fixed count for measuring', () => {
+  it('?particles=N fixes it within 400-4000; anything else is ignored', async () => {
+    const { pinnedCount } = await import('../web/src/Screen');
+    expect(pinnedCount('?particles=4000')).toBe(4000);
+    expect(pinnedCount('?particles=500')).toBe(500);
+    expect(pinnedCount('?particles=50')).toBeNull();
+    expect(pinnedCount('?particles=lots')).toBeNull();
+    expect(pinnedCount('')).toBeNull();
+  });
+});

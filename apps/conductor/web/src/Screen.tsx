@@ -18,7 +18,7 @@ import { APP, type ClientEvent, type ConductState, type ScreenSnapshot, type Ser
 import { SignalTracker, type Signals } from '../../game/signals';
 import { audioCtor, SCHEDULE_EVERY_MS, Synth } from './audio';
 import { ConductLog, LAG_WARN_MS } from './conductlog';
-import { Adaptive, Field, Sprites, START_COUNT, type FieldParams } from './particles';
+import { Adaptive, Field, MAX_COUNT, MIN_COUNT, Sprites, START_COUNT, type FieldParams } from './particles';
 import { primeSound, soundContext } from './sound';
 
 /** The link the phone opens. */
@@ -30,6 +30,12 @@ export const FRAMING = { upper: 'Sit back until your raised hands stay in the pi
 const RUN_LOG_TITLE = `${APP} run log (#198)`;
 const SUMMARY_EVERY_MS = 30_000;
 const STATE_WORDS: Record<ConductState, string> = { ready: 'Ready', playing: 'Playing', rest: 'Resting', paused: 'Paused' };
+
+/** `?particles=N` fixes the count (400-4000) and turns the adaptive count off: for measuring. */
+export function pinnedCount(search = typeof window !== 'undefined' ? window.location.search : ''): number | null {
+  const n = Number(new URLSearchParams(search).get('particles'));
+  return Number.isFinite(n) && n >= MIN_COUNT && n <= MAX_COUNT ? Math.round(n) : null;
+}
 
 const fmt = (v: number | null | undefined) => (v === null || v === undefined ? '-' : `${Math.round(v)}`);
 
@@ -97,8 +103,9 @@ export function Screen({ roomId, mode: askMode }: { roomId: string; mode?: BodyO
   const conductor = useRef(new Conductor()).current;
   const tracker = useRef<SignalTracker | null>(null);
   const mapper = useRef(new Mapper());
-  const field = useRef(new Field(START_COUNT));
-  const adaptive = useRef(new Adaptive(START_COUNT, now()));
+  const pinned = useMemo(() => pinnedCount(), []);
+  const field = useRef(new Field(pinned ?? START_COUNT));
+  const adaptive = useRef(new Adaptive(pinned ?? START_COUNT, now()));
   const sprites = useRef(new Sprites());
   const synth = useRef<Synth | null>(null);
   const latest = useRef<{ sig: Signals; mapped: Mapped } | null>(null);
@@ -268,13 +275,13 @@ export function Screen({ roomId, mode: askMode }: { roomId: string; mode?: BodyO
       const bctx = box.current?.getContext?.('2d');
       if (bctx) drawFigure(bctx, stage.cur?.frame ?? null, { show: showRef.current, mode: snap.current?.opts.mode ?? 'upper', alpha: stage.alpha, outline: stage.outline(t) });
       const n = adaptive.current.frame(now() - work0, t);
-      if (n !== null) {
+      if (n !== null && pinned === null) {
         field.current.resize(n);
         clog.current?.particles(n, t, 'frame time');
       }
       id = requestAnimationFrame(paint);
     };
-    clog.current?.particles(field.current.count, now(), 'start');
+    clog.current?.particles(field.current.count, now(), pinned === null ? 'start' : 'fixed by the link');
     if (typeof requestAnimationFrame === 'function') id = requestAnimationFrame(paint);
     return () => {
       if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id);
