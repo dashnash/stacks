@@ -13,7 +13,7 @@ coordinates leave the phone, never a picture.
 ## Imports
 
 - `@stacks/body-room`: no React, so it is safe in `game/server.ts` and the browser alike.
-- `@stacks/body-room/react`: `useRoomClock`, `useBodyPhone`.
+- `@stacks/body-room/react`: `useRoomClock`, `useBodyPhone`, `CopyRunLog`.
 
 ## The wire
 
@@ -110,6 +110,11 @@ toDraw }` ("capture to draw"). `percentile(values, p)` is nearest rank.
 `latencyAll()`, `path()` (thermal and degrade changes), `summary(now)` (`RunSummary`, for the room's
 results), `text(now, extraLines)` (Copy: numbers only, no coordinates, no picture). `clock(seconds)`
 formats `m:ss`.
+
+`<CopyRunLog text={() => log.text(now(), lines)} disabled={!run} fileName="conductor.txt" />` from
+`@stacks/body-room/react` (#196) is the Copy button. If the clipboard refuses or is missing, it says
+"Couldn't copy" and shows the text read-only and selected, with a `.txt` download, so the numbers
+can't be lost. `copyText(text)` → `Promise<boolean>` (never throws) for a page's own button.
 
 ## Demo and tests
 
