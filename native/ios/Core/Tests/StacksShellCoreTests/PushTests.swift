@@ -7,6 +7,16 @@ final class PushTests: XCTestCase {
         XCTAssertEqual(Push.tokenHex(Data([0x00, 0x0A, 0xFF, 0x7B])), "000aff7b")
     }
 
+    func testBadgeCountClampsWhatThePageSends() {
+        XCTAssertEqual(Push.badgeCount(3), 3)
+        XCTAssertEqual(Push.badgeCount(2.6), 3)
+        XCTAssertEqual(Push.badgeCount(-5), 0)
+        // Huge values must clamp, not trap when converted to Int.
+        XCTAssertEqual(Push.badgeCount(1e20), Int(Int32.max))
+        XCTAssertEqual(Push.badgeCount(-1e300), 0)
+        XCTAssertEqual(Push.badgeCount(.nan), 0)
+    }
+
     func testXcodeBuildsUseTheSandbox() {
         XCTAssertEqual(Push.environment(apsEnvironment: "development"), "sandbox")
         XCTAssertEqual(Push.environment(apsEnvironment: ""), "sandbox")

@@ -77,7 +77,7 @@ enum NativeHandlers {
 
         router.register("badge.set") { @MainActor [weak shell] args in
             guard case .number(let count)? = args["count"] else { throw BridgeError(.failed, "\"count\" is required") }
-            await shell?.push.setBadge(Int(count))
+            await shell?.push.setBadge(Push.badgeCount(count))
             return .object([:])
         }
 
