@@ -128,7 +128,7 @@ on the screen's left. **Lower notes are on the left, as on a piano.**
 | Signal | Range (body units) | Visual | Sound | Smoothing |
 | --- | --- | --- | --- | --- |
 | Wrist position `x`, `h` | `x` −2.5…2.5 to the screen's width (mirrored); `h` −1.8…2.0 to its height | the hand's **attractor** (particles pull toward it and swirl around it) | the voice's stereo pan, from `x` (−0.8…0.8) | 1€ filter |
-| Wrist height `h` | −1.5…1.6 → 0…1 | particle **hue** along the piece's palette (low warm, high cool) | voice **pitch**: L picks among the section chord's tones over 2 octaves (6 steps), R picks among the piece's pentatonic scale over 2 octaves, less any note a semitone from the chord (9-11 steps), with hysteresis; plus the voice's **brightness** (low-pass 400 Hz…6 kHz, exponential) | 1€; a note changes only when `h` is 0.3 of a step past the boundary |
+| Wrist height `h` | −1.5…1.6 → 0…1 | particle **hue** along the piece's palette (low warm, high cool) | voice **pitch**: L picks among the section chord's tones over 2 octaves (6 steps), R picks among the piece's pentatonic scale over 2 octaves, less any note a semitone from the chord (8-11 steps), with hysteresis; plus the voice's **brightness** (low-pass 400 Hz…6 kHz, exponential) | 1€; a note changes only when `h` is 0.3 of a step past the boundary |
 | Wrist speed `v` | 0.2…4 u/s → 0…1, curve `√` | the **emission rate** at the hand (0…300 particles/s) and the swirl strength | voice **loudness** −36 dB…−6 dB (quiet when slow, never off while seen; see Hold still) | from the filtered positions; gain ramps with `setTargetAtTime`, time constant 20 ms |
 | Spread `s` | 1…4.5 | the **width** of the particle field around the hands | **more voices**: R adds a scale step a third above at `s` > 2, and a sixth above at `s` > 3.2 (each fades in over 150 ms) | 1€ (on `x`) |
 | Both hands: mean height | −1.5…1.6 → 0…1 | particle glow (size × 1…1.6) | the bed's low-pass 300 Hz…2.5 kHz | gain and filter time constant 80 ms |
@@ -137,7 +137,7 @@ on the screen's left. **Lower notes are on the left, as on a piano.**
 | **Gesture: begin** | both `h` > 0.9 (hands above the head) for **1 s** | the field blooms from both hands | the piece starts: the bed fades in over 1.5 s | in `ready` or `rest` only |
 | **Gesture: crescendo** | both `h` > 0.9 and both hands rising, or held up, while playing | particles burst outward; glow × 1.6 | master gain up to +6 dB, and the reverb send up 3 dB (up over 2 s, back over 3 s) | ramps, time constant 0.7 s |
 | **Gesture: sweep** | one wrist moves more than 2 u sideways within 500 ms, peak speed > 4 u/s, and mostly sideways (`|dx|` > 2·`|dh|`); then 2 s before another | a colour wave crosses the screen in the sweep's direction | the **next section** (the next chord): the bed crossfades over 400 ms, and L glides to the new chord's nearest tone | (a mistaken sweep only changes the chord: nothing fails) |
-| **Gesture: hold still** | both wrists seen, `v` < 0.15 u/s for **1.2 s**, either hand `h` > −0.5 | particles slow and hang in place | **sustain**: both voices hold their notes at their last loudness, then fade 12 dB over 8 s; moving again releases them | gain time constant 2.5 s |
+| **Gesture: hold still** | both wrists seen, `v` < 0.15 u/s for **1.2 s**, either hand `h` > −0.5, and not both hands up (that is the crescendo, which a sustain would undo) | particles slow and hang in place | **sustain**: both voices hold their notes at their last loudness, then fade 12 dB over 8 s; moving again releases them | gain time constant 2.5 s |
 | **Gesture: rest** | both wrists below `h` −1.2, or absent while the shoulders are seen, for **1 s** while playing | the field settles into a slow cloud | voices fade out (time constant 0.5 s); the bed and pulse go on quietly (−12 dB) | begin (both hands up for 1 s) plays again |
 | **Gesture: next piece** | in `ready` or `rest`: the right hand alone above the head (`hR` > 0.9, `hL` < 0) for **1.5 s** | the palette changes | the next piece (Pieces, below); it starts in `rest` | |
 
@@ -401,8 +401,9 @@ each with the app's name. Each of them **pauses** with the drone, as in Lost tra
   with `fake.set` at 30/s. Clips are code, not recordings. **No recording of a real person goes in
   git.** The script plays everything once: begin, a slow rise, a swell, a sweep to each section,
   holding still, a fast flourish (spread and harmony), a wrist dropping one frame in three, rest, the
-  next piece, stepping out (paused, the drone) and coming back. Keys: B begin, R rest, N next piece,
-  arrows sweep, nobody with 0, and drag moves the left hand (shift-drag the right). **Turn on sound**
+  next piece, stepping out (paused, the drone) and coming back. The pretend phone's keys are digits, so they don't
+  clash with the desktop's (Space, N, →, M, F, S/O/B): 1 both hands up, 2 arms down, 3 the right hand
+  alone up, 4 a sweep, 5 hold still, 0 nobody, A the script again; drag moves the body. **Turn on sound**
   starts the audio (a click). `#/autoplay` plays the script without sound, so `verify-app`
   screenshots show the particles, the figure and the drawer.
 - **Tests** (Vitest; Web Audio through a small recording fake in `tests/`, since jsdom has none):
