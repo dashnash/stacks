@@ -52,7 +52,7 @@ CDK building blocks. App folders contain no infra code: `infra/bin/stacks.ts` cr
   `main` only, for `scripts/check-ci-drift.mjs`.
 - `checkAssembly(dir, stack)`: the staging deploy gate (one stack, bounded roles, no asset that runs
   a command, and no container image at all: app stacks ship plain files only).
-- `buildCsp`; `metaCsp`, `injectCspMeta` (the CSP `<meta>` every page gets at deploy, #203) and `APP_BASELINE_CSP` (the shared `AppHeaders` policy's CSP header); `loadStacksConfig` (validates zones and `legacyRedirects`), naming helpers.
+- `buildCsp`; `metaCsp`, `injectCspMeta` (the CSP `<meta>` every page gets at deploy, #203) and `appBaselineCsp(authOrigin)` (the shared `AppHeaders` policy's CSP header); `loadStacksConfig` (validates zones and `legacyRedirects`), naming helpers.
 - Zones: `hostedZoneId` is a Route 53 ID or `"lookup"` (needs `hostedZoneName`). `resolveZoneIds(env,
   parseZoneIds(ctx), strict)` swaps in the IDs CI passes as `-c hostedZoneIds=<name>=<id>,…`;
   without one it uses `ZONE_ID_PLACEHOLDER` (or throws when `strict`, i.e. `-c requireZones=true`).
