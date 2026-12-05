@@ -7,7 +7,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AppManifest } from '@stacks/manifest';
-import { API_BURST_LIMIT, API_RATE_LIMIT, APP_BASELINE_CSP, APP_ROUTE_THROTTLES, AppStack, buildCsp, htmlPages, injectCspMeta, metaCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
+import { API_BURST_LIMIT, API_RATE_LIMIT, APP_BASELINE_CSP, BEFORE_CSP_META, APP_ROUTE_THROTTLES, AppStack, buildCsp, htmlPages, injectCspMeta, metaCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
 
 const manifest: AppManifest = {
   slug: 'hello',
@@ -211,6 +211,8 @@ describe('CSP in a <meta> (#203)', () => {
     }
     // Comments, the doctype, and meta/title elements load nothing.
     expect(injectCspMeta('<!doctype html><!-- x --><html><head><title>t</title><meta name="a" content="b"><meta charset="utf-8">', 'a')).toContain('<meta charset="utf-8"><meta http-equiv');
+    // Commented-out tags count for nothing, and neither does the text of a CSP meta outside a <meta>.
+    expect(injectCspMeta('<head><!-- <link rel="stylesheet" href="/old.css"> --><meta charset="utf-8"><script>var s = "http-equiv=content-security-policy"</script>', 'a')).toContain('--><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="a">');
     // A file with no tags isn't a document (a verification file): uploaded as it is.
     expect(injectCspMeta('google-site-verification: google1234.html', 'a')).toBe('google-site-verification: google1234.html');
     expect(() => injectCspMeta('<head><meta charset="utf-8"><meta http-equiv="content-security-policy" content="x">', 'a')).toThrow(/already has/);
@@ -231,6 +233,20 @@ describe('CSP in a <meta> (#203)', () => {
     // The baseline's values are the same as every app's own policy (so both together change nothing).
     const csp = buildCsp(manifest, { authOrigin: 'https://auth.example.com' }).split('; ');
     for (const d of APP_BASELINE_CSP.split('; ')) expect(csp).toContain(d);
+  });
+
+  it("the smoke check allows the same elements before the meta as synth does", async () => {
+    // @ts-expect-error: plain .mjs script, no types
+    const smoke = await import('../../../tools/smoke/smoke.mjs');
+    expect([...smoke.BEFORE_CSP_META].sort()).toEqual([...BEFORE_CSP_META].sort());
+  });
+
+  it('refuses page names the asset exclude would read as a glob', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-glob-'));
+    fs.cpSync(webDist, dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, '[id].html'), '<head><meta charset="utf-8">');
+    const app = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
+    expect(() => new AppStack(app, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: dir, apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/hello: rename \[id\]\.html/);
   });
 
   it('finds every page outside assets/, nested ones too', () => {
@@ -273,9 +289,11 @@ describe('CSP in a <meta> (#203)', () => {
     expect(deploy).toContain('Dns.Realtime');
   });
 
-  it('refuses a build with no index.html, naming the app', () => {
+  it('refuses a build with no index.html, or no build at all, naming the app', () => {
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-empty-'));
     fs.mkdirSync(path.join(empty, 'assets'));
+    const missing = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
+    expect(() => new AppStack(missing, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: path.join(empty, 'nope'), apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/hello: no index.html .*build the web app first/);
     const app = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
     expect(() => new AppStack(app, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: empty, apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/hello: no index.html/);
   });

@@ -162,6 +162,7 @@ describe('smoke check (#100)', () => {
       expect(cspMetaOf(`<meta charset="x">${metaTag('a "b" & c')}<script>`)).toEqual({ content: 'a "b" & c', late: false });
       expect(cspMetaOf('<meta charset="x">')).toBeUndefined();
       expect(cspMetaOf(`<html><head><title>t</title><meta charset="x">${metaTag('a')}`)!.late).toBe(false);
+      expect(cspMetaOf(`<meta charset="x"><!-- <script src="/old.js"></script> -->${metaTag('a')}`)!.late).toBe(false);
       for (const early of ['<base href="/">', '<img src="x">', '<iframe src="x">']) expect(cspMetaOf(`<meta charset="x">${early}${metaTag('a')}`)!.late, early).toBe(true);
     });
   });

@@ -66,6 +66,9 @@ const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;
 /** Elements that may come before a page's CSP meta: they load nothing. */
 export const BEFORE_CSP_META = new Set(['html', 'head', 'title', 'meta']);
 
+/** `html` with every `<!-- … -->` comment replaced by spaces of the same length. */
+export const withoutComments = (html: string) => html.replace(/<!--[\s\S]*?-->/g, (c) => ' '.repeat(c.length));
+
 /** The first element in `html` (a page's start) that isn't in `BEFORE_CSP_META`, if any. */
 export function firstLoadingElement(html: string): string | undefined {
   for (const m of html.matchAll(/<([a-z][\w-]*)/gi)) if (!BEFORE_CSP_META.has(m[1]!.toLowerCase())) return m[1]!.toLowerCase();
@@ -81,11 +84,13 @@ export function firstLoadingElement(html: string): string | undefined {
  */
 export function injectCspMeta(html: string, csp: string, file = 'index.html'): string {
   if (!/<[a-z!]/i.test(html)) return html;
-  const charset = /<meta\s+charset\s*=\s*["']?[\w-]+["']?\s*\/?>/i.exec(html);
+  // Scanned with comments blanked out (same length, so positions still match the page).
+  const scan = withoutComments(html);
+  const charset = /<meta\s+charset\s*=\s*["']?[\w-]+["']?\s*\/?>/i.exec(scan);
   if (!charset) throw new Error(`${file}: no <meta charset> to put the Content-Security-Policy after (#203)`);
-  const early = firstLoadingElement(html.slice(0, charset.index));
+  const early = firstLoadingElement(scan.slice(0, charset.index));
   if (early) throw new Error(`${file}: <${early}> comes before <meta charset>; the CSP meta would not cover it (#203)`);
-  if (/http-equiv\s*=\s*["']?content-security-policy/i.test(html)) throw new Error(`${file}: already has a Content-Security-Policy meta; the platform writes it (#203)`);
+  if (/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy/i.test(scan)) throw new Error(`${file}: already has a Content-Security-Policy meta; the platform writes it (#203)`);
   const end = charset.index + charset[0].length;
   return `${html.slice(0, end)}<meta http-equiv="Content-Security-Policy" content="${escapeAttr(csp)}">${html.slice(end)}`;
 }

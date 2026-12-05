@@ -595,8 +595,12 @@ export class AppStack extends cdk.Stack {
     //    as the realtime host, are filled in by the deployment).
     const webDist = props.webDistPath ?? path.join(props.appDir, 'web/dist');
     const pageCsp = metaCsp(csp);
+    if (!existsSync(path.join(webDist, 'index.html'))) throw new Error(`${slug}: no index.html in ${webDist} (build the web app first)`);
     const pages = htmlPages(webDist);
-    if (!pages.includes('index.html')) throw new Error(`${slug}: no index.html in ${webDist} (build the web app first)`);
+    // Each page is excluded from the asset by name, read as a glob: a glob character would leave the
+    // page without its meta in the asset, uploaded over the one that has it.
+    const globby = pages.filter((p) => /[[\]*?{}!]/.test(p));
+    if (globby.length) throw new Error(`${slug}: rename ${globby.join(', ')}: page names can't have [ ] * ? { } or ! (#203)`);
     const assets = new s3deploy.BucketDeployment(this, 'DeployWebAssets', {
       sources: [s3deploy.Source.asset(path.join(webDist, 'assets'))],
       destinationBucket: webBucket,

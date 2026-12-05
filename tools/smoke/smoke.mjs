@@ -81,10 +81,12 @@ export const SECURITY_HEADERS = {
 const unescapeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 /** Elements that may come before the CSP meta: they load nothing (as in @stacks/infra's injectCspMeta). */
-const BEFORE_CSP_META = new Set(['html', 'head', 'title', 'meta']);
+export const BEFORE_CSP_META = new Set(['html', 'head', 'title', 'meta']);
 
 /** The page's CSP `<meta>` content, and whether any element that can load something comes before it. */
-export function cspMetaOf(html) {
+export function cspMetaOf(page) {
+  // Comments blanked out (same length), so a commented-out tag counts for nothing.
+  const html = page.replace(/<!--[\s\S]*?-->/g, (c) => ' '.repeat(c.length));
   const m = /<meta\s+http-equiv=["']?content-security-policy["']?\s+content="([^"]*)"\s*\/?>/i.exec(html);
   if (!m) return undefined;
   const late = [...html.slice(0, m.index).matchAll(/<([a-z][\w-]*)/gi)].some((t) => !BEFORE_CSP_META.has(t[1].toLowerCase()));
