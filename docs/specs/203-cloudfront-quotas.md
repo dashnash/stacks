@@ -13,7 +13,8 @@ for good), every app and the portal send the same effective headers as today, th
 proves it for every app, and a test in `npm test` goes red before a PR can cross any per-account
 CloudFront quota.
 
-**Status: design, waiting for the owner's approval.** No `packages/infra/` code until then.
+**Status: approved by the owner, 2026-12-05.** The owner confirmed Stacks is the only creator of CloudFront
+resources in the account, so every `outsideStacks` is 0.
 
 ## Vendor facts (cited)
 
@@ -66,8 +67,10 @@ Nine apps, no `holdApps`, one `legacyRedirects` root per environment:
 
 The production Conductor policy would have been the 20th of our own, yet the quota was already
 reached, so the account held at least one more (a policy from outside these templates, or a transient
-one: a replaced policy is created before the old one is deleted). Unverified: the owner checks the
-console (Owner steps).
+one: a replaced policy is created before the old one is deleted). The owner confirmed nothing outside
+Stacks creates CloudFront resources, so the likeliest source is a Stacks stack no longer in the code (the
+`book-club` → `mofobookklub` rename: CDK never deletes the stack of an app that left `apps/`). Unverified;
+deleting such a stack is optional and the owner's call. PR 2's Limits note says the guard can't see these.
 
 ## Decisions (proposed; settled once the owner approves this PR)
 
@@ -143,7 +146,8 @@ would have to write its key through a custom resource: rejected as too many movi
   }
   ```
 
-  (`responseHeadersPolicies.quota` and every `outsideStacks` come from the owner's console check.)
+  (`responseHeadersPolicies.quota` is whatever the owner's increase grants. `outsideStacks` is 0: Stacks is
+  the only creator. It stays for stacks left behind by a removed app.)
 - **Thresholds:** at ≥ 80% of a quota the test passes and prints a GitHub `::warning::` annotation (and a
   `console.warn` locally). At ≥ 100% it fails, naming the resource, the count, the quota and what to do
   ("raise it in Service Quotas, then update `cloudfrontQuotas`"). 100% fails rather than "over 100%"
@@ -192,13 +196,15 @@ the SSM parameter name, `Csp`/`PortalCsp` outputs, smoke-check units for every h
 ## Merge plan
 
 1. PR 1 (this spec): owner approves; merge. No deploy effect.
-2. Owner: in the AWS console list CloudFront → Policies → Response headers (custom), and note any not named
-   `stacks…` (for `outsideStacks`); same for Functions, Origin access, Distributions.
-3. Owner: Service Quotas → CloudFront → "Response headers policies per AWS account": request 50.
-4. Owner: once granted, re-run the failed jobs of the latest Deploy run (or Deploy by hand on `main`), so
+2. Owner: Service Quotas → CloudFront → "Response headers policies per AWS account": request 50 (23 is
+   the minimum: 20 today + Conductor's production policy + PR 3's two shared ones, created before PR 4
+   deletes the per-app ones). Needed even with this fix: without it PR 3's platform deploy hits the quota.
+3. Owner: once granted, re-run the failed jobs of the latest Deploy run (or Deploy by hand on `main`), so
    `stacks-prod-app-conductor` deploys. Post the run on #203.
-5. PR 2 (guard and docs), with the quota and `outsideStacks` from steps 2–3: wait for the Deploy run (no
-   stack changes expected).
+4. Owner, optional: delete any `stacks-*-app-<slug>` stack in CloudFormation whose app is no longer in
+   `apps/` (e.g. `book-club`).
+5. PR 2 (guard and docs), with the quota granted in step 2: wait for the Deploy run (no stack changes
+   expected).
 6. PR 3 (move the headers): wait for the Deploy run; the staging smoke check must pass every header
    check before production deploys.
 7. Owner: open hello and Book Club on production and on the iOS app (staging build): pages load, no CSP
@@ -209,7 +215,7 @@ the SSM parameter name, `Csp`/`PortalCsp` outputs, smoke-check units for every h
 
 ## Owner steps
 
-- Steps 2, 3, 4, 7 and 9 of the Merge plan (also in `docs/OWNER_STEPS.md`).
+- Steps 2, 3, 4 (optional), 7 and 9 of the Merge plan (also in `docs/OWNER_STEPS.md`).
 - Optional, later: lower nothing. The raised quota stays as headroom.
 
 ## Acceptance (agent)
