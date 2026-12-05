@@ -1,0 +1,20 @@
+{
+  "slug": "conductor",
+  "name": "Conductor",
+  "tagline": "Your arms steer the music.",
+  "description": "Prop your iPhone up, pair it with a desktop screen by QR code, and conduct: your hands pull and swirl a field of particles and shape music made in the browser, standing or seated, without touching the phone. Height sets the pitch, speed the loudness, spread the harmony; sweep to change the chord, raise both hands to swell. There is nothing to get wrong. It also shows the delay from camera to screen and to sound.",
+  "category": "Games",
+  "visibility": "private",
+  "roles": [
+    { "id": "OWNER", "label": "Owner", "canManageAccess": true, "canManageApprovers": true },
+    { "id": "MEMBER", "label": "Member" }
+  ],
+  "topRole": "OWNER",
+  "defaultRole": "MEMBER",
+  "publicRoutes": ["/"],
+  "modules": ["realtime", "gameServer"],
+  "native": ["body", "screen"],
+  "gameServer": { "maxRooms": 2, "maxPlayers": 3, "idleMinutes": 10, "maxHours": 1 },
+  "accountMenu": "standard",
+  "owners": ["dashiell.nash@gmail.com"]
+}

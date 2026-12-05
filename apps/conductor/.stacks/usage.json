@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "step": "interview",
+      "at": "2026-12-05T04:58:58.811Z",
+      "filesChanged": 23,
+      "note": "settled by docs/specs/198-conductor.md"
+    },
+    {
+      "step": "scaffold",
+      "at": "2026-12-05T04:58:59.473Z",
+      "minutes": 0,
+      "filesChanged": 24
+    },
+    {
+      "step": "build",
+      "at": "2026-12-05T05:16:53.048Z",
+      "minutes": 17.9,
+      "filesChanged": 33
+    },
+    {
+      "step": "verify",
+      "at": "2026-12-05T05:16:53.682Z",
+      "minutes": 0,
+      "filesChanged": 34,
+      "note": "all checks pass except only-apps (stacked on #200 until it merges)"
+    }
+  ]
+}
