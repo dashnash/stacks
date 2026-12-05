@@ -79,6 +79,13 @@ Response headers policies (#203): reverting the change that dropped the per-app 
 recreates one per app stack in both environments, about 2 × apps against CloudFront's per-account
 quota (20 by default). Don't, unless the quota has room; roll forward instead.
 
+Shared CloudFront headers (#203): app stacks read the platform's `AppHeaders` policy ID from SSM
+(`/stacks/<env>/cloudfront/app-headers-policy-id`) at deploy time, and a Deploy run updates the
+platform before the apps. So don't revert #206 in one PR: the platform would try to delete
+`AppHeaders` while every app distribution still uses it (CloudFront refuses). Instead, first a PR that
+detaches the apps (they send no security headers; the CSP stays in the meta) and keeps `AppHeaders`,
+then, once that's deployed everywhere, one that removes `AppHeaders`.
+
 ## 5. Data
 
 CloudFormation doesn't undo data. If the bad change wrote or deleted items, restore them from a

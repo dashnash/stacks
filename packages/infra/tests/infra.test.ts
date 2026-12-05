@@ -7,7 +7,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AppManifest } from '@stacks/manifest';
-import { API_BURST_LIMIT, API_RATE_LIMIT, BEFORE_CSP_META, APP_ROUTE_THROTTLES, AppStack, buildCsp, htmlPages, injectCspMeta, metaCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
+import { API_BURST_LIMIT, API_RATE_LIMIT, appBaselineCsp, BEFORE_CSP_META, APP_ROUTE_THROTTLES, AppStack, buildCsp, htmlPages, scriptlessPagesCheck, injectCspMeta, metaCsp, bundleGameServer, checkAssembly, BUDGET_NAME, CiStack, DRIFT_CHECK_ROLE_NAME, loadStacksConfig, stagingRecordNames, stagingRootDomains, GAME_BOOTSTRAP_SCRIPT, GAME_BUNDLE_URL_ENV, GAME_SERVER_IMAGE, type EnvConfig, type EnvName } from '../src/index';
 
 const manifest: AppManifest = {
   slug: 'hello',
@@ -107,7 +107,7 @@ describe('AppStack', () => {
     template.hasResourceProperties('AWS::SecretsManager::Secret', { Name: 'stacks-prod-app-hello-credential' });
   });
 
-  it('serves the site at <slug>.<rootDomain> with the API on the same origin', () => {
+  it('serves the site at <slug>.<rootDomain> with the shared headers policy and API on the same origin', () => {
     const { template } = synth('staging');
     template.hasResourceProperties('AWS::CloudFront::Distribution', {
       DistributionConfig: Match.objectLike({
@@ -116,9 +116,13 @@ describe('AppStack', () => {
       }),
     });
     template.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'hello.test.example.com.', Type: 'A' });
-    // The CSP is a <meta> in the pages; no response headers policy of its own (#203).
+    // No policy of its own (#203): the platform's shared one, by ID from SSM at deploy time.
     template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 0);
-    expect(JSON.stringify(template.findResources('AWS::CloudFront::Distribution'))).not.toContain('ResponseHeadersPolicyId');
+    const [distribution] = Object.values(template.findResources('AWS::CloudFront::Distribution'));
+    const policyId = distribution!.Properties.DistributionConfig.DefaultCacheBehavior.ResponseHeadersPolicyId;
+    expect(policyId).toEqual({ Ref: expect.stringMatching(/^SsmParameterValue/) });
+    const parameter = template.toJSON().Parameters[policyId.Ref];
+    expect(parameter).toEqual({ Type: 'AWS::SSM::Parameter::Value<String>', Default: '/stacks/test/cloudfront/app-headers-policy-id' });
     template.hasResourceProperties('AWS::ApiGatewayV2::Stage', { DefaultRouteSettings: { ThrottlingRateLimit: 25, ThrottlingBurstLimit: 50 } });
   });
 
@@ -222,6 +226,18 @@ describe('CSP in a <meta> (#203)', () => {
     expect(metaCsp("default-src 'self'; report-uri /r; sandbox; frame-ancestors 'none'")).toBe("default-src 'self'");
   });
 
+  it('the shared baseline carries frame-ancestors and script-src, and no fetch directive an app could widen', () => {
+    const baseline = appBaselineCsp('https://auth.example.com');
+    expect(baseline.split('; ').map((d) => d.split(' ')[0])).toEqual(['script-src', 'frame-ancestors', 'object-src', 'base-uri', 'form-action']);
+    // Every directive is exactly what each app's own policy has (so both together change nothing for a page).
+    for (const m of [manifest, { ...manifest, csp: { imgSrc: ['https:'], fontSrc: ['https://f.example'], styleSrc: ['https://s.example'], connectSrc: ['https://c.example'], frameSrc: ['https://v.example'], mediaSrc: ['https://m.example'] } }]) {
+      const csp = buildCsp(m, { authOrigin: 'https://auth.example.com', connectSrc: ['wss://rt.example'] }).split('; ');
+      for (const d of baseline.split('; ')) expect(csp).toContain(d);
+    }
+    // No inline script anywhere on an app origin outside its pages' meta.
+    expect(baseline).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
+  });
+
   it("the smoke check allows the same elements before the meta as synth does", async () => {
     // @ts-expect-error: plain .mjs script, no types
     const smoke = await import('../../../tools/smoke/smoke.mjs');
@@ -264,8 +280,8 @@ describe('CSP in a <meta> (#203)', () => {
     expect(pages['index.html']!.every((h) => h.includes(meta))).toBe(true);
     expect(pages['tos.html']!.every((h) => h.indexOf(meta) < h.indexOf('<link'))).toBe(true);
     template.hasOutput('CspMeta', { Value: metaCsp(csp) });
-    expect(template.findOutputs('CspHeader')).toEqual({});
-    // No response headers policy of its own (#203): CloudFront's per-account quota.
+    // The header is the shared baseline; together with the meta it's the same policy as before.
+    template.hasOutput('CspHeader', { Value: appBaselineCsp('https://auth.test.example.com') });
     template.resourceCountIs('AWS::CloudFront::ResponseHeadersPolicy', 0);
   });
 
@@ -276,6 +292,22 @@ describe('CSP in a <meta> (#203)', () => {
     const deploy = JSON.stringify(template.findResources('Custom::CDKBucketDeployment'));
     expect(deploy).toContain('SourceMarkers');
     expect(deploy).toContain('Dns.Realtime');
+  });
+
+  it('refuses pages that would get no meta: .htm/.xhtml, and HTML under assets/', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stacks-nometa-'));
+    fs.cpSync(webDist, dir, { recursive: true });
+    for (const f of ['old.htm', 'legal/x.xhtml', 'assets/embed.html', 'assets/ok.svg', 'tos.html']) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), '<head><meta charset="utf-8">');
+    }
+    expect(scriptlessPagesCheck(dir)).toEqual(['assets/embed.html (move it out of assets/)', 'legal/x.xhtml (name it .html)', 'old.htm (name it .html)']);
+    const app = new cdk.App({ context: { 'aws:cdk:bundling-stacks': [] } });
+    expect(() => new AppStack(app, { manifest, envName: 'staging', env: envs.staging, region: 'us-east-1', repoRoot, appDir: path.join(repoRoot, 'apps/hello'), webDistPath: dir, apiEntry: path.join(repoRoot, 'packages/infra/tests/fake-entry.ts') })).toThrow(/hello: these would be served without the app's CSP/);
+  });
+
+  it('refuses manifest script sources, which the shared header would block', () => {
+    expect(() => synth('staging', envs.staging, { ...manifest, csp: { scriptSrc: ['https://cdn.example.com'] } })).toThrow(/hello: csp.scriptSrc can't be used/);
   });
 
   it('refuses a build with no index.html, or no build at all, naming the app', () => {

@@ -6,7 +6,7 @@ once; `parseManifest(json, source)` throws one readable error. Helpers: `canMana
 `roleDef`, `hasModule`, `MODULES`, `RESERVED_SLUGS`, `secretParameterName(envTag, slug, name)`.
 
 Rules worth knowing: slugs are 3-30 chars `[a-z0-9-]`; `topRole` must `canManageAccess`; public apps
-need a `defaultRole` that cannot manage access; CSP additions must be https origins (max 10 per directive);
+need a `defaultRole` that cannot manage access; CSP additions must be https origins (max 10 per directive), and not `scriptSrc` (deploys refuse it: scripts come only from the app and the portal, #203);
 `secrets` are at most 10 `{ name: "UPPER_CASE", description?, optional? }`, with names only (never values);
 `needsEmail: true` (off by default) gives the app people's email addresses: a platform decision, reviewed by the code owners.
 
