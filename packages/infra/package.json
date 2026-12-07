@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@stacks/manifest": "*",
-    "aws-cdk-lib": "^2.277.0",
+    "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.4.2",
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.28.2"
   }
 }
