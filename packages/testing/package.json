@@ -16,6 +16,6 @@
     "@stacks/game-server": "*"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.145"
+    "@types/aws-lambda": "^8.10.165"
   }
 }
