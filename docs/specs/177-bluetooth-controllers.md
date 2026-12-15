@@ -5,8 +5,10 @@
 needs `@dashnash` review and, for `packages/`, the agent-review marker (#111). After that comes an
 app PR, Whee's Local mode (#176 D). Issue #177.
 
-**Status: draft, waiting on the owner.** Code starts only after two things: the owner answers the
-[decisions](#decisions-for-the-owner) and posts the [Stage A device checks](#stage-a-before-any-code-about-30-minutes).
+**Status: decided (2026-12-14).** The owner approved every recommendation, D1–D11 option (a), and
+asked for the build to start ([#177](https://github.com/dashnash/stacks/issues/177)). The
+[Stage A device checks](#stage-a-before-any-code-about-30-minutes) have not been run yet. They no
+longer block the SDK and iOS PRs, but they must be posted before Whee turns Local on (merge plan step 9).
 Every vendor claim below links to the vendor's own document. A claim the docs don't settle is
 marked **[device]** and listed under [Device checks](#device-checks-open-until-the-owner-posts-results).
 
@@ -91,20 +93,20 @@ What iOS allows a peripheral app:
  ┌───────────────────────────┐                           ┌──────────────────────────────────┐
  │ page: useGameRoom(...)     │                           │ host page (#176 A)               │
  │   GameRoomClient           │                           │   RoomServer + GameHost + game   │
- │     └ BleClientLink ───────┼─ native.ble.* bridge ─┐   │     ▲ admit(hello, link)          │
- │ app: BleServer (Swift)     │◄──────────────────────┘   │   BleHostLink (Web Bluetooth)     │
+ │     └ local link ──────────┼─ native.ble.* bridge ─┐   │     ▲ admit(hello, link)          │
+ │ app: BleServer (Swift)     │◄──────────────────────┘   │   BleHost (Web Bluetooth)         │
  │   CBPeripheralManager      │◄═══════ BLE (GATT) ══════►│     framing, pacing, keepalive    │
  └───────────────────────────┘   no network in the path  └──────────────────────────────────┘
         ▲ only before play: POST /api/rooms/:id/join (the ticket), over any network
 ```
 
 - **Phone page:** `GameRoomClient` (`packages/web/src/gameRoom.ts`) gets a second link kind. For a
-  `local` room it opens a `BleClientLink` over the native bridge instead of an `RTCPeerConnection`.
+  `local` room it opens a the local link (`nativeLocalLink`) over the native bridge instead of an `RTCPeerConnection`.
   `useGameRoom`'s API, status values and `sendInput` / `sendEvent` stay the same.
 - **Phone app:** Swift does the radio work: advertising, GATT, splitting messages into frames,
   joining frames back together, and the newest-wins and in-order queues. The page sends and receives
   **whole messages**, so a 900-byte input is one bridge call, not six.
-- **Desktop:** `BleHostLink` (new, browser-only, in `@stacks/game-server`) runs the chooser, GATT,
+- **Desktop:** `BleHost` (new, browser-safe, in `@stacks/game-server`) runs the chooser, GATT,
   framing and pacing. Once the phone's hello arrives, it hands a `PlayerLink` to `RoomServer`.
 - **RoomServer** gains `admit()`: the same ticket check, seat rules and rate limits as `onOffer`, for
   a link that arrived without signaling. See [SDK changes](#sdk-changes).
@@ -135,7 +137,7 @@ navigator.bluetooth.requestDevice({ filters: [{ services: [STACKS_GAME_SERVICE],
 3. On the screen, the user clicks **Add phone (Bluetooth)**. The chooser opens, they pick the phone, and the page connects.
 4. The link opens, the phone sends `hello` (its ticket), the host admits it, and both get `welcome`. Steps 3 and 4 take about 2–5 s. **[device] B3**
 5. The second phone (`gun-2`) does steps 2–4 again. **That is one click and one chooser per phone, per game.** The chooser can't be skipped while `getDevices()` is behind a flag.
-6. While a phone stays in this page, reconnecting needs no click: `BleHostLink` keeps the `BluetoothDevice` and calls `gatt.connect()` again ([Lifecycle](#lifecycle)).
+6. While a phone stays in this page, reconnecting needs no click: `BleHost` keeps the `BluetoothDevice` and calls `gatt.connect()` again ([Lifecycle](#lifecycle)).
 
 The Add-phone button shows only when `navigator.bluetooth` exists and `getAvailability()` is
 true. Otherwise Local is hidden, with one line of explanation ([Fallbacks](#fallbacks)).
@@ -252,12 +254,12 @@ WebRTC on the same Wi-Fi. **[device] B4** measures it.
 
 **How it's measured:**
 
-- `BleHostLink.stats` gives per seat, once a second: `inputsPerSec` received, `snapshotsPerSec` sent, `dropped` (state messages replaced before sending), `rttMs` (from the existing `ping`/`pong` on events), `mtu` and `frameBytesPerSec` each way.
+- `BleHost.phones[].stats` gives per seat, once a second: `inputsPerSec` received, `snapshotsPerSec` sent, `dropped` (state messages replaced before sending), `rttMs` (from the existing `ping`/`pong` on events), `mtu` and `frameBytesPerSec` each way.
 - Whee's latency panel already shows `gunRtt`. In Local mode it adds the stats line. #176 D records `transport: 'local'` on each shot, so the Range compares modes.
 
 ## Several phones
 
-- **One desktop, two phones** (Whee: `gun` and `gun-2`, plus the in-tab `screen` seat, which doesn't use Bluetooth). Each phone is its own GATT connection with its own `BleHostLink`.
+- **One desktop, two phones** (Whee: `gun` and `gun-2`, plus the in-tab `screen` seat, which doesn't use Bluetooth). Each phone is its own GATT connection with its own `BleHost`.
   - The Web Bluetooth spec sets no connection limit.
   - The desktop adapter's limit and how it splits airtime are not documented by any vendor we found. **[device] B5**
 - **Per seat:** everything in `GameHost` stays as it is: `maxPlayers`, `maxSeatsPerUser`, and the input and event rate limits. A phone holds one Bluetooth seat. One phone can't serve two seats.
@@ -269,7 +271,7 @@ WebRTC on the same Wi-Fi. **[device] B4** measures it.
 | What happens | What the link sees | What the seat does |
 |---|---|---|
 | **App backgrounded**, phone **locked**, or the user switches apps | The app sends `{ pause: true }` from `sceneWillResignActive` (the page's JavaScript stops soon after). If iOS keeps the radio link up (**[device] A9/A10**), keepalives continue from Swift. If not, the link drops | `pause` or drop → `connection.dropped()`, and the **20 s grace** starts. Back within 20 s: `{ pause: false }` (link still up) or a reconnect + `hello { resume }` → the seat is restored (`welcome.rejoined: true`, no `onLeave`/`onJoin`). After 20 s → `onLeave`, `{ over: { reason: 'left' } }` is queued, and the host disconnects. The phone shows "You were away too long" when it comes back |
-| **Phone walks out of range** | The supervision timeout fires and `gattserverdisconnected` is raised on the desktop ([Chrome guide](https://developer.chrome.com/docs/capabilities/bluetooth): attributes "are invalidated when a device disconnects") | The grace starts. `BleHostLink` calls `device.gatt.connect()` again with 0.5→2 s backoff for 20 s (no gesture needed). The phone re-advertises. When the link is back, `hello { resume }` restores the seat |
+| **Phone walks out of range** | The supervision timeout fires and `gattserverdisconnected` is raised on the desktop ([Chrome guide](https://developer.chrome.com/docs/capabilities/bluetooth): attributes "are invalidated when a device disconnects") | The grace starts. `BleHost` calls `device.gatt.connect()` again with 0.5→2 s backoff for 20 s (no gesture needed). The phone re-advertises. When the link is back, `hello { resume }` restores the seat |
 | **iPhone's Bluetooth address changes** while it is away | Chrome may no longer recognise the device (**[device] A6**) | If reconnecting fails, the screen shows **Reconnect phone** (a click → the chooser, then resume). Still within the 20 s grace |
 | **Bluetooth turned off on the phone** | `poweredOff`: "any connected centrals have been disconnected" | Same as out of range. The phone page says "Turn Bluetooth back on" |
 | **Desktop tab reloaded or closed** | The phone sees the central disconnect | The room is over: the host *was* that tab (#176 A item 5 marks it `ended` in the API). The phone waits out 20 s, then shows "The screen ended the game". It can't check the API when offline |
@@ -316,31 +318,60 @@ decision **D7** explains why this spec recommends against one.
 
 ## SDK changes
 
+**`@stacks/native`** (the wire is shared with the Swift side, so it lives here):
+
+- `ble-wire`: `STACKS_GAME_SERVICE` and the characteristic UUIDs, the frame codec, `FrameReader` (reassembly, gap check) and `Outbox` (the paced sender: control and event messages in order, one newest-wins state slot). Pure, with no DOM. Tested against `native/protocol/ble-v1.json`.
+- `native.ble.{ available, status, requestPermission, serve }`. `serve` returns a handle with `send`, `stop` and `ready`.
+- Fakes for demos and tests:
+  - `fakeBle()` is a pretend phone peripheral in JS that mirrors the Swift side, for `installFakeNative`.
+  - `fakeBluetooth()` is a pretend `navigator.bluetooth`, with the chooser picking the first matching phone or a `choose` callback.
+  - The two meet on a radio: `memoryRadio()` in tests, `broadcastRadio(slug)` (a `BroadcastChannel`) across demo tabs.
+
 **`@stacks/game-server`:**
 
-- `RoomServer.admit(hello: { ticket?: string; resume?: string }, link: PlayerLink, sid: string): Promise<{ connection: PlayerConnection } | { refused: string }>`. The seating half of `onOffer` moves into a private `seat(ticket)`, shared by both paths, so the checks can't drift. `admit` also issues and checks resume tokens (local rooms only).
-- `src/ble/` (browser-only, exported as `@stacks/game-server/ble`):
-  - `frames.ts`: the codec, the reassembler and the paced sender. Pure, with no DOM.
-  - `host-link.ts`: `BleHost.addPhone({ roomCode }, onLink)` must be called from a click. It wraps `requestDevice`, `connect`, `info`, `startNotifications`, the serialized write queue (the [Chrome guide](https://developer.chrome.com/docs/capabilities/bluetooth): "I strongly suggest you manually queue GATT operation requests"), reconnects, keepalive and `stats`.
-  - `bleSupport(): Promise<'ok' | 'no-api' | 'no-adapter'>`.
-- `localSnapshotHz` is an option on the BLE link (default 15). An optional `wire` codec in `defineGame` comes only if D5 says so.
+- `RoomServer.admit(hello, link)`:
+  - `hello` is `{ ticket }` or `{ resume }`. It returns `{ connection, resume }` or `{ refused }`.
+  - The seating half of `onOffer` moves into a private `seat(ticket)`, shared by both paths, so the checks can't drift.
+  - `admit` issues and checks resume tokens.
+  - When a seat that arrived through `admit` is freed, its link gets `{ over: { reason: 'left' } }` and is closed.
+- `LocalLinkHost`: one phone's link, transport-agnostic.
+  - It takes a frame transport (`write(frame)`, `onFrame`, `onClose`, `mtu`) and an `admit` function.
+  - It handles control messages (`hello`, `resume`, `refused`, `pause`, keepalive, `bye`), the snapshot cap (`localSnapshotHz`, default 15) and pacing, and keeps `stats`.
+  - `@stacks/testing` drives it with a throttled transport.
+- `BleHost({ server, roomCode, bluetooth? })`:
+  - `addPhone()` must be called from a click. It wraps `requestDevice`, `connect`, `info`, `startNotifications` and a serialized write queue (the [Chrome guide](https://developer.chrome.com/docs/capabilities/bluetooth): "I strongly suggest you manually queue GATT operation requests").
+  - After a drop it calls `gatt.connect()` again for 20 s.
+  - It also has `phones` (with stats), `subscribe` and `close`.
+  - `bluetooth` defaults to `navigator.bluetooth`. Its type is our own structural `BluetoothLike`, so the package needs no DOM typings.
+- `bleSupport(bluetooth?): Promise<'ok' | 'no-api' | 'no-adapter'>`.
+- An optional `wire` codec in `defineGame` comes only if D5's condition is met.
 
-**`@stacks/web`:** in `GameRoomClient`, the room's `host` (from #176 A's room record) picks the link:
+**`@stacks/web`:**
 
-- WebRTC (today), or
-- `BleClientLink` over `native.ble`: no realtime signaling and no API polling after `join`.
-- `GameRoomSnapshot` gains `transport: 'webrtc' | 'ble'` and `link: { mtu, rttMs } | null`.
-- The status flow `connecting → live → ended` is unchanged.
+- In `GameRoomClient`, a room whose `host` is `local` (from #176 A's room record; `JoinResponse.room.host`) uses a **local link** instead of signaling and a peer connection. Today that link is `nativeLocalLink()` over `native.ble`.
+  - The link lives as long as the room. It reconnects by itself with the resume token, so a phone with no network never calls the API again after `join`.
+  - `GameRoomSnapshot` gains `transport: 'webrtc' | 'local'`.
+  - The status flow `connecting → live → ended` is unchanged.
+- For the host page:
+  - `registerLocalPhones(roomId, phones)` (a registry: `@stacks/web` doesn't depend on `@stacks/game-server`).
+  - `useLocalPhones(roomId)` → `{ support, phones, addPhone }`, for the screen's Add-phone button. The tab that hosts the room (the demo today, #176 A's host later) registers its `BleHost`.
 
-**`@stacks/native`:** `native.ble.{ available, status, requestPermission, serve, send, stop }`, plus
-`fakeBle()` for demos and tests, like `fakeMotion`.
+**`@stacks/manifest`:**
 
-**`@stacks/manifest`:** `bluetooth` is added to `NATIVE_CAPABILITIES`. A manifest whose `gameServer.hosts` includes `local` (#176 A) must also declare `native: ['bluetooth']`.
+- `bluetooth` is added to `NATIVE_CAPABILITIES`, and is sensitive (D8: `scripts/pr-paths.mjs`).
+- The rule "`gameServer.hosts` including `local` needs `native: ['bluetooth']`" lands with #176 A's `hosts`.
+
+**`@stacks/api`:** `Room` gains an optional `host?: 'server' | 'peer' | 'local'`, as a type only. #176 A fills it in.
 
 **Stand-ins without hardware** (acceptance: "a game can test the local mode with no hardware"):
 
-- `@stacks/demo`: a `BroadcastChannel` BLE stand-in, the same idea as the WebRTC one. It joins a phone tab's `fakeBle()` to the host tab's `BleHost` and runs the real framing, pacing, MTU (default 182) and `localSnapshotHz`, so frame-size and rate bugs show up in the demo. The host's Add-phone button opens a pretend chooser listing the demo phones.
-- `@stacks/testing`: `playGame(game, { transport: 'ble', mtu?, linkKbps? })`. `linkKbps` throttles the paced sender, so a test can check that a game survives a slow link (fewer inputs, no lost events). `ann.pause()`, `ann.outOfRange(ms)` and `ann.resume()` exercise the lifecycle table.
+- `@stacks/demo`:
+  - Each room the tab hosts gets a `BleHost` over `fakeBluetooth()` on the app's `broadcastRadio`, registered with `registerLocalPhones`.
+  - A phone tab installs `fakeBle()` on the same radio.
+  - The real framing, pacing, MTU (default 182) and `localSnapshotHz` run between them, so frame-size and rate bugs show up in the demo.
+- `@stacks/testing`:
+  - `playGame(game, { transport: 'local', mtu?, linkKbps? })` runs every join through a `LocalLinkHost` and the real frames. `linkKbps` throttles the link, so a test can check that a game survives a slow link (fewer inputs, no lost events).
+  - `ann.pause()` / `ann.unpause()` and `ann.outOfRange()` exercise the lifecycle table.
 
 ## Plugging into #176 part A
 
@@ -349,8 +380,8 @@ Part A gives a `RoomServer` running in the screen's tab, with a room `host` of `
 
 1. **The host's `RoomServer` must accept a second kind of link.** That is `admit()` above. It doesn't depend on the signaling `PeerFactory`. A `local` room may run with signaling for WebRTC seats as well (a Peer fallback for a phone without the app) or without it; part A decides. The BLE link is added beside it.
 2. **The tab can check tickets.** `RoomServer` needs `key()`. **The app's game key must never reach a browser**: it would let the tab forge tickets for any room of the app. Part A should hand the creator's tab a **per-room key** (e.g. `HMAC(gameKey, roomId)`), with tickets for screen-hosted rooms signed with it. This feature works with whatever part A picks, provided the check needs no network on the *phone*. The desktop is online, so even an API call would do.
-3. **Room `host: 'local'` on the record and in `JoinResponse.room`**, so the phone's `GameRoomClient` picks `BleClientLink`. If D4 is approved, `POST /join` gives a 5-minute ticket for `local` rooms.
-4. **Radio on the main thread.** If part A moves the tick loop into a Worker, `BleHostLink` stays in the window and passes messages with `postMessage`.
+3. **Room `host: 'local'` on the record and in `JoinResponse.room`**, so the phone's `GameRoomClient` picks the local link (`nativeLocalLink`). Per D4, `POST /join` gives a 5-minute ticket for `local` rooms.
+4. **Radio on the main thread.** If part A moves the tick loop into a Worker, `BleHost` stays in the window and passes messages with `postMessage`.
 
 Until part A exists, the SDK PR runs entirely in the demo's in-page host (`packages/demo/src/games.ts`
 already runs `RoomServer` in a tab) and in `@stacks/testing`.
@@ -437,7 +468,8 @@ the latency and stats panel.
 
 ## Decisions for the owner
 
-Please answer by number. **Rec.** marks the recommendation.
+**Settled 2026-12-14: option (a), the recommendation, for every one of D1–D11.** The list stays
+here for the record.
 
 1. **D1 — Desktop support for v1.**
    - **(a, Rec.)** Chrome and Edge on macOS and Windows 10+. Linux, Safari and Firefox get Local hidden with "Local needs Chrome or Edge on Mac or Windows".
@@ -503,14 +535,15 @@ Please answer by number. **Rec.** marks the recommendation.
 ## Merge plan
 
 1. **Spec PR** (this file, plus a row in `docs/specs/README.md`). `@dashnash` reviews.
-2. **Owner step:** answer D1–D11 on #177.
-3. **Owner step:** run Stage A and post the results on #177.
-4. Merge the spec PR with the decisions and Stage A results written in. Wait for Deploy.
+2. ~~**Owner step:** answer D1–D11 on #177.~~ Done 2026-12-14: all (a).
+3. **Owner step:** run Stage A and post the results on #177. **Needed before step 9**; it no longer blocks steps 4–7.
+4. Merge the spec PR once the owner approves it on GitHub. Wait for Deploy.
 5. **PR 2: SDK transport** (platform: `@dashnash` review plus the agent-review marker).
-   - Covers `packages/game-server` (`admit`, `ble/`), `packages/web` (`BleClientLink`), `packages/native` (`native.ble`, `fakeBle`), `native/protocol` (calls plus `ble-v1.json`), `packages/manifest` (`bluetooth`), and the `@stacks/demo` and `@stacks/testing` stand-ins.
+   - Covers `packages/native` (`ble-wire`, `native.ble`, `fakeBle`, `fakeBluetooth`), `native/protocol` (calls, plus `ble-v1.json`), the call tables in `native/ios/Core` (`Bridge.swift`; the protocol test requires the app to list exactly the protocol's calls), `packages/game-server` (`admit`, `LocalLinkHost`, `BleHost`), `packages/web` (the local link, `useLocalPhones`), `packages/manifest` (`bluetooth`), `packages/api` (the `host` type), and the `@stacks/demo` and `@stacks/testing` stand-ins.
+   - An app build from `main` between PR 2 and PR 3 lists the `ble.*` calls but has no handler for them. They answer `unsupported`, so the page shows its fallback.
    - Docs: `packages/game-server/README.md`, `packages/native/README.md`, `docs/NATIVE_APP_SPEC.md` (a new kit row), and `docs/PLATFORM_SPEC.md` (a `gameServer` row note plus a decision entry).
    - Safe on its own: no app declares `bluetooth`. Wait for Deploy.
-6. **PR 3: iOS app** (`native/ios`: `BleServer`, `BleFraming`, Info.plist purpose string and background mode, `VERSION` 1.3.0). Platform: `@dashnash` review. `ios.yml` runs Core tests and the simulator build on the PR.
+6. **PR 3: iOS app** (`native/ios`: `BleServer`, `BleFraming` in Core, the `ble.*` handlers, Info.plist purpose string and background mode, `VERSION` 1.3.0). Platform: `@dashnash` review. `ios.yml` runs Core tests and the simulator build on the PR.
 7. **Owner step:** after merge, wait for `ios.yml`'s release run, then install **DashyHQ Test 1.3.0** from TestFlight.
 8. **Prerequisite (tracked in #176):** part A, and #176 D steps 1–2 (Whee's mode picker with Server and Peer), merged and deployed.
 9. **PR 4: Whee turns on Local** (#176 D; an app PR in `apps/sky-shot/`, with the sensitive `bluetooth` entry, so code-owner review). Local is shown only to the owner until Stage B passes. Wait for Deploy.
