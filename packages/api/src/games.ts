@@ -100,6 +100,11 @@ export interface Room {
   code: string;
   name: string;
   status: RoomStatus;
+  /**
+   * Who runs the game: the room's own server (`server`, the default), the screen's tab with players
+   * over WebRTC (`peer`) or over Bluetooth (`local`, #177). Set by #176 part A; absent means `server`.
+   */
+  host?: 'server' | 'peer' | 'local';
   createdBy: { id: string; name: string };
   createdAt: string;
   maxPlayers: number;

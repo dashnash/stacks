@@ -15,10 +15,14 @@ import {
 } from './motion';
 import type { CameraLocateArgs, CameraLocateResult } from './camera';
 import { bodyArgs, type BodyBatch, type BodyFrame, type BodyStartArgs, type BodyStartResult, type BodyStats } from './body';
+import { BLE_NAME, type BleChannel } from './ble-wire';
+import type { BleAuthorization, BleBatch, BleServeEvent, BleState } from './ble';
 
 export * from './motion';
 export * from './camera';
 export * from './body';
+export * from './ble-wire';
+export * from './ble';
 
 /** The protocol this package speaks (native/protocol/v1.json). */
 export const PROTOCOL = 1;
@@ -82,6 +86,15 @@ export interface Calls {
   /** Apps that declare `body`: joints (and an outline) on `channel`, never a picture (use `native.body.start`). */
   'body.start': { args: BodyStartArgs; result: BodyStartResult };
   'body.stop': { args: { channel: string }; result: Record<string, never> };
+  /** Apps that declare `bluetooth`: the radio's state and the app's permission. Never prompts. */
+  'ble.status': { args: Record<string, never>; result: { state: BleState; authorization: BleAuthorization } };
+  /** Apps that declare `bluetooth`: shows iOS's prompt the first time (call it from a tap). */
+  'ble.requestPermission': { args: Record<string, never>; result: { permission: 'granted' | 'denied' } };
+  /** Apps that declare `bluetooth`: advertise the game service as `name` and stream link events on `channel` (use `native.ble.serve`). */
+  'ble.serve': { args: { name: string }; result: { channel: string } };
+  /** Send one whole message on the link `channel` serves: `state` replaces a waiting one, `event` and `control` queue in order. */
+  'ble.send': { args: { channel: string; ch: BleChannel; data: string }; result: { queued: boolean } };
+  'ble.stop': { args: { channel: string }; result: Record<string, never> };
   /** Apps that declare `haptics`. */
   'haptics.impact': { args: { style: ImpactStyle }; result: Record<string, never> };
   'haptics.notification': { args: { type: NotificationType }; result: Record<string, never> };
@@ -130,6 +143,23 @@ export interface BodyOptions extends BodyStartArgs {
   onStats?: (stats: BodyStats) => void;
   /** It couldn't start, or it stopped: `cancelled` (the person pressed Stop) or `failed`. */
   onError?: (err: NativeError) => void;
+}
+
+export interface BleServeOptions {
+  /** The advertised name: `bleName(roomCode)`, e.g. `DQK7RM`. */
+  name: string;
+  /** Link events, in order: the radio's state, a desktop connecting or going, whole messages, stats. */
+  onEvent(event: BleServeEvent): void;
+}
+
+/** A served game link (`native.ble.serve`): one per page. */
+export interface BleServer {
+  /** Queue one whole message (the app frames and paces it). Dropped quietly once stopped. */
+  send(ch: BleChannel, data: string): void;
+  /** Say goodbye to the desktop, disconnect and stop advertising. */
+  stop(): void;
+  /** Resolves once advertising; rejects with `unsupported`, `forbidden` or `failed`. */
+  readonly ready: Promise<void>;
 }
 
 /** Stops body tracking; also says where it comes from and, once started, what it runs at. */
@@ -231,6 +261,17 @@ export interface Native {
      * outline). The app shows its own camera view; the page never sees a picture. One stream per page.
      */
     start(opts: BodyOptions, onFrame: (frame: BodyFrame) => void): BodyStop;
+  };
+  /** A Bluetooth game link to a nearby desktop (#177): the app is the peripheral. App only, 1.3.0+. */
+  ble: {
+    /** Can this app version serve a game link? (False in a browser and in apps before 1.3.0.) */
+    readonly available: boolean;
+    /** The radio and the permission, without prompting; `unsupported` where there is no link. */
+    status(): Promise<{ state: BleState | 'unavailable'; authorization: BleAuthorization }>;
+    /** iOS asks the first time. `unsupported` where there is no link. */
+    requestPermission(): Promise<'granted' | 'denied' | 'unsupported'>;
+    /** Advertise and serve one game link; `ready` rejects with `unsupported` outside a new enough app. */
+    serve(opts: BleServeOptions): BleServer;
   };
   /** Felt in the app; `navigator.vibrate` where the browser has it; otherwise nothing (never throws for lack of support). */
   haptics: {
@@ -430,6 +471,53 @@ export function getNative(g: Global = globalThis as Global): Native {
           undo();
         };
         return Object.assign(stop, { source, ready }) as BodyStop;
+      },
+    },
+    ble: {
+      get available() {
+        const b = h();
+        return !!b && b.calls.includes('ble.serve') && typeof b.listen === 'function';
+      },
+      async status() {
+        if (!native.ble.available) return { state: 'unavailable', authorization: 'denied' };
+        return native.call('ble.status', {});
+      },
+      async requestPermission() {
+        if (!native.ble.available) return 'unsupported';
+        return (await native.call('ble.requestPermission', {})).permission;
+      },
+      serve(opts) {
+        let stopped = false;
+        let channel: string | null = null;
+        let unlisten = () => {};
+        const ready = (async () => {
+          if (!native.ble.available) throw new NativeError('unsupported', 'A Bluetooth link needs the DashyHQ app (1.3.0 or newer)');
+          if (!BLE_NAME.test(opts.name)) throw new NativeError('failed', `"${opts.name}" is not a game link name (DQ and a room code)`);
+          const started = await native.call('ble.serve', { name: opts.name });
+          if (stopped) {
+            void native.call('ble.stop', { channel: started.channel }).catch(() => {});
+            return;
+          }
+          channel = started.channel;
+          unlisten = h()!.listen!(started.channel, (p) => {
+            if (stopped) return;
+            for (const e of (p as BleBatch).events ?? []) opts.onEvent(e);
+          });
+        })();
+        ready.catch(() => {}); // the caller may never look
+        return {
+          ready,
+          send(ch, data) {
+            if (stopped || !channel) return;
+            void native.call('ble.send', { channel, ch, data }).catch(() => {});
+          },
+          stop() {
+            if (stopped) return;
+            stopped = true;
+            unlisten();
+            if (channel) void native.call('ble.stop', { channel }).catch(() => {});
+          },
+        };
       },
     },
     haptics: {

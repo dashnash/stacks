@@ -26,6 +26,9 @@ createRoot(el).render(<DemoApp demo={demo}><App /></DemoApp>);
   so `useGameRoom` runs unchanged and two personas can play side by side (`?as=`). Closing or
   reloading the creator's tab ends the room. `gameStartDelayMs` (default 1200) is how long
   "starting" lasts. `demo.games` is the `DemoGames`; `demo.close()` stops everything (tests).
+  **Local rooms** (#177): the tab hosting a room also takes phones over a pretend Bluetooth shared
+  by the app's demo tabs: `useLocalPhones(roomId)` there (Add phone opens a pretend chooser), and
+  `useGameRoom(roomId, { host: 'local' })` in a phone tab runs on a pretend DashyHQ app.
 - The persona switcher and Reset live in the account menu ("Demo: try the app as").
 - Every app exports `App` and `demoOptions()` from `web/src/demo/setup.ts`; the demo entry and
   `tools/app-conformance` both use it.

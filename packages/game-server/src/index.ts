@@ -11,4 +11,8 @@ export type { GameDefinition, GameHostOptions, GamePlayer, GameRoom, PlayerConne
 export { CLIENT_MESSAGE_MAX_BYTES, EVENTS_CHANNEL, SNAPSHOT_MAX_BYTES, SNAPSHOT_WARN_BYTES, STATE_CHANNEL } from './protocol';
 export type { ClientEvent, InputMessage, PlayerInfo, ServerEvent, StateMessage } from './protocol';
 export { PEER_OPEN_TIMEOUT_MS, RoomServer } from './room-server';
-export type { PeerFactory, PeerHooks, RoomServerOptions, ServerPeer, Signaling } from './room-server';
+export type { AdmitResult, LinkHello, PeerFactory, PeerHooks, RoomServerOptions, ServerPeer, Signaling } from './room-server';
+export { DEFAULT_LOCAL_SNAPSHOT_HZ, LocalLinkHost } from './local-link';
+export type { LocalLinkHostOptions, LocalLinkStats, LocalLinkStatus } from './local-link';
+export { BleHost, bleSupport } from './ble-host';
+export type { BleHostOptions, BleSupport, BluetoothCharacteristicLike, BluetoothDeviceLike, BluetoothGattLike, BluetoothLike, LocalPhone } from './ble-host';

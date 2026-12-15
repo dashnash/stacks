@@ -1,5 +1,5 @@
 /** Native capabilities whose addition is a platform decision (`SENSITIVE_NATIVE_CAPABILITIES` in @stacks/manifest). */
-export const SENSITIVE_NATIVE = ['motion', 'camera', 'body', 'microphone', 'location'];
+export const SENSITIVE_NATIVE = ['motion', 'camera', 'body', 'microphone', 'location', 'bluetooth'];
 
 /**
  * Manifest changes that are platform decisions even inside an app folder (spec: Identity v2 and

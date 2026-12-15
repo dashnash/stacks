@@ -14,7 +14,8 @@
     "@stacks/api": "*",
     "@stacks/manifest": "*",
     "@stacks/web": "*",
-    "@stacks/game-server": "*"
+    "@stacks/game-server": "*",
+    "@stacks/native": "*"
   },
   "peerDependencies": {
     "react": "^18.3.1",

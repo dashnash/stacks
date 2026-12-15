@@ -1,0 +1,196 @@
+{
+  "$comment": "The Bluetooth game link's frames (#177, docs/specs/177-bluetooth-controllers.md): packages/native (ble-wire.ts) and native/ios (BleFraming.swift) both test against these. Frames are hex. A frame: byte 0 flags (bits 0-1 channel: 0 control, 1 state, 2 event; bit 2 FIRST; bit 3 LAST; bits 4-7 version 0), bytes 1-2 the message's sequence number (u16 little-endian, per channel and direction, from 0), then a slice of the message's UTF-8 JSON. `frameBytes` includes the 3-byte header.",
+  "version": 0,
+  "gatt": {
+    "service": "00239a39-136a-4471-a570-af41429ff6f4",
+    "info": "8b463b1a-bdd2-41e2-8ba4-f1aeba57c5af",
+    "up": "8f87e564-6988-4d15-82ce-d1989a9230ad",
+    "down": "31fb315d-f3ce-4fed-b02e-fa33e2b16386"
+  },
+  "info": {
+    "example": {
+      "v": 1,
+      "app": "1.3.0",
+      "mtu": 182,
+      "code": "K7RM"
+    }
+  },
+  "name": {
+    "pattern": "^DQ[A-Z0-9]{4}$",
+    "example": "DQK7RM"
+  },
+  "timing": {
+    "keepaliveMs": 1000,
+    "silenceMs": 3000,
+    "maxQueuedBytes": 65536,
+    "minFrameBytes": 64,
+    "maxFrameBytes": 512
+  },
+  "control": {
+    "hello": [
+      {
+        "hello": {
+          "ticket": "sgt1.…"
+        }
+      },
+      {
+        "hello": {
+          "resume": "sgr1.…"
+        }
+      }
+    ],
+    "fromHost": [
+      {
+        "resume": "sgr1.…"
+      },
+      {
+        "refused": "ticket"
+      },
+      {
+        "bye": true
+      },
+      {
+        "k": 1
+      }
+    ],
+    "fromPhone": [
+      {
+        "pause": true
+      },
+      {
+        "pause": false
+      },
+      {
+        "k": 1
+      },
+      {
+        "bye": true
+      }
+    ]
+  },
+  "encode": [
+    {
+      "name": "one small event",
+      "ch": "event",
+      "seq": 0,
+      "text": "{\"welcome\":{\"rejoined\":false}}",
+      "frameBytes": 64,
+      "frames": [
+        "0e00007b2277656c636f6d65223a7b2272656a6f696e6564223a66616c73657d7d"
+      ]
+    },
+    {
+      "name": "a state message split three ways",
+      "ch": "state",
+      "seq": 1,
+      "text": "{\"i\":{\"seq\":7,\"t\":12.5,\"samples\":[[0.1234,-0.5678,0.9012,0.3456],[0.1234,-0.5678,0.9012,0.3456],[0.1234,-0.5678,0.9012,0.3456],[0.1234,-0.5678,0.9012,",
+      "frameBytes": 64,
+      "frames": [
+        "0501007b2269223a7b22736571223a372c2274223a31322e352c2273616d706c6573223a5b5b302e313233342c2d302e353637382c302e393031322c302e3334",
+        "01010035365d2c5b302e313233342c2d302e353637382c302e393031322c302e333435365d2c5b302e313233342c2d302e353637382c302e393031322c302e33",
+        "0901003435365d2c5b302e313233342c2d302e353637382c302e393031322c"
+      ]
+    },
+    {
+      "name": "control at the last sequence number",
+      "ch": "control",
+      "seq": 65535,
+      "text": "{\"k\":1}",
+      "frameBytes": 64,
+      "frames": [
+        "0cffff7b226b223a317d"
+      ]
+    },
+    {
+      "name": "UTF-8 split mid-character",
+      "ch": "event",
+      "seq": 2,
+      "text": "{\"event\":{\"name\":\"éééééééééééééééééééééééééééééééééééééééé\"}}",
+      "frameBytes": 64,
+      "frames": [
+        "0602007b226576656e74223a7b226e616d65223a22c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3",
+        "0a0200a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9227d7d"
+      ]
+    },
+    {
+      "name": "an empty message is one frame",
+      "ch": "event",
+      "seq": 3,
+      "text": "",
+      "frameBytes": 182,
+      "frames": [
+        "0e0300"
+      ]
+    }
+  ],
+  "read": [
+    {
+      "name": "events in order, a state message between their frames",
+      "frames": [
+        "06000045454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545",
+        "0d00007b226e223a317d",
+        "0a0000454545454545454545",
+        "0e01007b2278223a317d"
+      ],
+      "messages": [
+        [
+          "state",
+          "{\"n\":1}"
+        ],
+        [
+          "event",
+          "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+        ],
+        [
+          "event",
+          "{\"x\":1}"
+        ]
+      ]
+    },
+    {
+      "name": "a newer state message throws away a half-built one",
+      "frames": [
+        "05000053535353535353535353535353535353535353535353535353535353535353535353535353535353535353535353535353535353535353535353535353",
+        "0d01007b226e223a327d",
+        "090000535353535353535353535353535353535353535353535353535353535353535353535353535353"
+      ],
+      "messages": [
+        [
+          "state",
+          "{\"n\":2}"
+        ]
+      ]
+    },
+    {
+      "name": "a missing event breaks the link",
+      "frames": [
+        "0e00007b2261223a317d",
+        "0e02007b2263223a337d"
+      ],
+      "messages": [
+        [
+          "event",
+          "{\"a\":1}"
+        ]
+      ],
+      "broken": true
+    },
+    {
+      "name": "an event cut short breaks the link",
+      "frames": [
+        "06000045454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545454545",
+        "0e01007b2262223a327d"
+      ],
+      "messages": [],
+      "broken": true
+    },
+    {
+      "name": "a frame of another wire version breaks the link",
+      "frames": [
+        "f400007b7d"
+      ],
+      "messages": [],
+      "broken": true
+    }
+  ]
+}

@@ -1,0 +1,339 @@
+/**
+ * Bluetooth phones for a room hosted in this tab (#177): the desktop is the BLE central, through Web
+ * Bluetooth (Chrome and Edge on macOS and Windows); each phone runs the DashyHQ app as a peripheral.
+ * `addPhone()` opens the browser's chooser (it must be called from a click), connects, and hands
+ * the link to a `LocalLinkHost`, which seats the phone through `RoomServer.admit`. A phone that drops
+ * is reconnected without a click for 20 s (the seat's grace); after that, `addPhone()` again.
+ *
+ * Browser-safe and DOM-free: `bluetooth` is anything shaped like `navigator.bluetooth` (the real one,
+ * or `fakeBluetooth` from `@stacks/native` in the demo and tests).
+ */
+import {
+  BLE_DOWN_CHARACTERISTIC,
+  BLE_INFO_CHARACTERISTIC,
+  BLE_UP_CHARACTERISTIC,
+  bleName,
+  MAX_FRAME_BYTES,
+  MIN_FRAME_BYTES,
+  readInfo,
+  STACKS_GAME_SERVICE,
+} from '@stacks/native';
+import { REJOIN_GRACE_MS, type GamePlayer } from './game';
+import { LocalLinkHost, type LocalLinkStats, type LocalLinkStatus } from './local-link';
+import type { RoomServer } from './room-server';
+
+/** The parts of Web Bluetooth this uses (structural, so no DOM typings are needed). */
+export interface BluetoothLike {
+  getAvailability?(): Promise<boolean>;
+  requestDevice(options: { filters: { services?: string[]; namePrefix?: string }[]; optionalServices?: string[] }): Promise<BluetoothDeviceLike>;
+}
+export interface BluetoothDeviceLike {
+  id: string;
+  name?: string | null;
+  gatt?: BluetoothGattLike;
+  addEventListener(type: 'gattserverdisconnected', fn: () => void): void;
+  removeEventListener(type: 'gattserverdisconnected', fn: () => void): void;
+}
+export interface BluetoothGattLike {
+  connected: boolean;
+  /** Chrome 160+: the largest write without response (feature-detect it). */
+  maxWriteWithoutResponseSize?: number;
+  connect(): Promise<BluetoothGattLike>;
+  disconnect(): void;
+  getPrimaryService(uuid: string): Promise<{ getCharacteristic(uuid: string): Promise<BluetoothCharacteristicLike> }>;
+}
+export interface BluetoothCharacteristicLike {
+  value?: DataView | null;
+  readValue(): Promise<DataView>;
+  startNotifications(): Promise<unknown>;
+  writeValueWithoutResponse(value: Uint8Array): Promise<void>;
+  addEventListener(type: 'characteristicvaluechanged', fn: (ev: { target: unknown }) => void): void;
+  removeEventListener(type: 'characteristicvaluechanged', fn: (ev: { target: unknown }) => void): void;
+}
+
+/** Whether this browser can add phones: `no-api` (Safari, Firefox, Linux without the flag, http), `no-adapter`. */
+export type BleSupport = 'ok' | 'no-api' | 'no-adapter';
+
+const defaultBluetooth = (): BluetoothLike | undefined => (globalThis as { navigator?: { bluetooth?: BluetoothLike } }).navigator?.bluetooth;
+
+/** Can this page add Bluetooth phones? (`getAvailability` says whether there is an adapter, not whether it is on.) */
+export async function bleSupport(bluetooth: BluetoothLike | undefined = defaultBluetooth()): Promise<BleSupport> {
+  if (!bluetooth || typeof bluetooth.requestDevice !== 'function') return 'no-api';
+  try {
+    if (bluetooth.getAvailability && !(await bluetooth.getAvailability())) return 'no-adapter';
+  } catch {
+    // can't tell: let the chooser say
+  }
+  return 'ok';
+}
+
+/** One phone, as the host page shows it. */
+export interface LocalPhone {
+  /** The browser's id for the device (stable within this page). */
+  id: string;
+  /** What the chooser showed. */
+  name: string;
+  /**
+   * `connecting` (connected, not seated yet), `live`, `paused` (the app is in the background),
+   * `away` (dropped; reconnecting for 20 s), `lost` (gave up reconnecting: add it again),
+   * `refused` (see `refusal`), `closed`.
+   */
+  status: LocalLinkStatus | 'lost';
+  /** `ticket`, `full`, `seats`, `ended`, `busy`, `link` (the link is too slow), `error`, `forged`. */
+  refusal: string | null;
+  player: GamePlayer | null;
+  stats: LocalLinkStats;
+}
+
+export interface BleHostOptions {
+  server: Pick<RoomServer, 'admit' | 'forgetLink'>;
+  /** The room's code: the chooser lists only phones advertising it. */
+  roomCode: string;
+  /** Default `navigator.bluetooth`. */
+  bluetooth?: BluetoothLike;
+  /** Snapshots per second to each phone. Default 15. */
+  snapshotHz?: number;
+  /** How long to keep reconnecting a dropped phone without a click. Default 20 s (the seat's grace). */
+  reconnectMs?: number;
+  log?: (message: string, detail?: unknown) => void;
+}
+
+const TICK_MS = 250;
+
+class Phone {
+  readonly link: LocalLinkHost;
+  lost = false;
+  private gatt: BluetoothGattLike | null = null;
+  private down: BluetoothCharacteristicLike | null = null;
+  private writing = false;
+  private connecting = false;
+  private closed = false;
+  private droppedAt: number | null = null;
+  private retry: ReturnType<typeof setTimeout> | undefined;
+  private unlistenUp: (() => void) | null = null;
+  private readonly onDisconnect = () => this.disconnected();
+
+  constructor(
+    readonly device: BluetoothDeviceLike,
+    private readonly host: BleHost,
+    private readonly opts: BleHostOptions,
+  ) {
+    this.link = new LocalLinkHost({
+      admit: (hello, link) => opts.server.admit(hello, link),
+      forget: (seat, link) => opts.server.forgetLink(seat, link),
+      ...(opts.snapshotHz !== undefined ? { snapshotHz: opts.snapshotHz } : {}),
+      onChange: () => host.changed(),
+      onReady: () => void this.pump(),
+      log: (m, d) => this.log(m, d),
+    });
+    device.addEventListener('gattserverdisconnected', this.onDisconnect);
+  }
+
+  get view(): LocalPhone {
+    return {
+      id: this.device.id,
+      name: this.device.name ?? 'Phone',
+      status: this.lost && this.link.status === 'away' ? 'lost' : this.link.status,
+      refusal: this.link.refusal,
+      player: this.link.player,
+      stats: this.link.stats,
+    };
+  }
+
+  /** Connect, read `info`, subscribe, and attach the link. Throws when it can't. */
+  async connect(): Promise<void> {
+    if (this.connecting || this.closed) return;
+    this.connecting = true;
+    try {
+      const gatt = this.device.gatt;
+      if (!gatt) throw new Error('This device has no GATT server');
+      const server = await gatt.connect();
+      // Connected, but not a game phone (or it went meanwhile): don't keep the connection.
+      try {
+        await this.open(server);
+      } catch (err) {
+        server.disconnect();
+        throw err;
+      }
+    } finally {
+      this.connecting = false;
+    }
+  }
+
+  private async open(server: BluetoothGattLike): Promise<void> {
+    const service = await server.getPrimaryService(STACKS_GAME_SERVICE);
+    const [infoChar, up, down] = await Promise.all([
+      service.getCharacteristic(BLE_INFO_CHARACTERISTIC),
+      service.getCharacteristic(BLE_UP_CHARACTERISTIC),
+      service.getCharacteristic(BLE_DOWN_CHARACTERISTIC),
+    ]);
+    const raw = await infoChar.readValue();
+    const info = readInfo(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
+    if (!info) throw new Error('Not a Stacks game phone');
+    const limit = Math.min(info.mtu || MAX_FRAME_BYTES, server.maxWriteWithoutResponseSize ?? info.mtu ?? MAX_FRAME_BYTES, MAX_FRAME_BYTES);
+    if (limit < MIN_FRAME_BYTES) {
+      this.link.refusal = 'link';
+      this.link.status = 'refused';
+      server.disconnect();
+      this.host.changed();
+      return;
+    }
+    this.gatt = server;
+    this.down = down;
+    // Chrome gives back the same server and characteristic objects on reconnect: one listener at a time.
+    this.unlistenUp?.();
+    const onValue = (ev: { target: unknown }) => {
+      const v = (ev.target as BluetoothCharacteristicLike).value;
+      if (v) this.link.onFrame(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
+    };
+    up.addEventListener('characteristicvaluechanged', onValue);
+    this.unlistenUp = () => up.removeEventListener('characteristicvaluechanged', onValue);
+    this.link.attach(limit, () => server.disconnect());
+    this.lost = false;
+    this.droppedAt = null;
+    // Subscribing is what tells the phone a desktop is here: it says hello next.
+    await up.startNotifications();
+    this.host.changed();
+  }
+
+  /** Send queued frames one at a time (Chrome wants GATT operations serialized). */
+  private async pump(): Promise<void> {
+    if (this.writing) return;
+    this.writing = true;
+    try {
+      for (let frame = this.link.nextFrame(); frame && this.down; frame = this.link.nextFrame()) {
+        const down = this.down;
+        try {
+          await down.writeValueWithoutResponse(frame);
+        } catch (err) {
+          this.log('write failed', err);
+          this.gatt?.disconnect();
+          this.disconnected();
+          break;
+        }
+      }
+    } finally {
+      this.writing = false;
+    }
+  }
+
+  tick(): void {
+    this.link.tick();
+  }
+
+  private disconnected(): void {
+    if (!this.gatt && this.droppedAt !== null) return;
+    this.gatt = null;
+    this.down = null;
+    this.unlistenUp?.();
+    this.unlistenUp = null;
+    this.link.detach('disconnected');
+    if (this.closed || this.link.status === 'refused' || this.link.status === 'closed') return;
+    this.droppedAt ??= Date.now();
+    this.scheduleReconnect(500);
+  }
+
+  private scheduleReconnect(delay: number): void {
+    clearTimeout(this.retry);
+    this.retry = setTimeout(() => {
+      if (this.closed || this.gatt) return;
+      if (Date.now() - (this.droppedAt ?? Date.now()) > (this.opts.reconnectMs ?? REJOIN_GRACE_MS)) {
+        this.lost = true;
+        this.host.changed();
+        return;
+      }
+      this.connect().catch((err) => {
+        this.log('reconnect failed', err);
+        this.scheduleReconnect(Math.min(2000, delay * 2));
+      });
+    }, delay);
+  }
+
+  /** Picked again in the chooser after it was lost: start over. */
+  revive(): void {
+    this.lost = false;
+    this.droppedAt = null;
+    clearTimeout(this.retry);
+  }
+
+  close(): void {
+    if (this.closed) return;
+    clearTimeout(this.retry);
+    this.link.close();
+    this.closed = true;
+    this.device.removeEventListener('gattserverdisconnected', this.onDisconnect);
+    // Let "bye" go out before the connection closes.
+    setTimeout(() => this.gatt?.disconnect(), 300);
+  }
+
+  private log(message: string, detail?: unknown): void {
+    this.opts.log?.(`[phone ${this.device.name ?? this.device.id}] ${message}`, detail);
+  }
+}
+
+/** The Bluetooth phones of one room hosted in this tab. */
+export class BleHost {
+  private readonly phonesById = new Map<string, Phone>();
+  private readonly listeners = new Set<() => void>();
+  private readonly timer: ReturnType<typeof setInterval>;
+  private closed = false;
+
+  constructor(private readonly opts: BleHostOptions) {
+    this.timer = setInterval(() => {
+      for (const p of this.phonesById.values()) p.tick();
+    }, TICK_MS);
+  }
+
+  get phones(): LocalPhone[] {
+    return [...this.phonesById.values()].map((p) => p.view);
+  }
+
+  /** Called on every change (status, seat, stats). Returns the unsubscribe. */
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => void this.listeners.delete(fn);
+  }
+
+  /**
+   * Open the chooser for a phone advertising this room, connect and seat it. Call it from a click.
+   * Null when the person cancelled the chooser; throws when the browser can't, or the connection fails.
+   */
+  async addPhone(): Promise<LocalPhone | null> {
+    if (this.closed) throw new Error('This room is over');
+    const bluetooth = this.opts.bluetooth ?? defaultBluetooth();
+    if (!bluetooth) throw new Error('This browser has no Web Bluetooth (use Chrome or Edge on a Mac or Windows)');
+    let device: BluetoothDeviceLike;
+    try {
+      device = await bluetooth.requestDevice({ filters: [{ services: [STACKS_GAME_SERVICE], namePrefix: bleName(this.opts.roomCode) }], optionalServices: [STACKS_GAME_SERVICE] });
+    } catch (err) {
+      if ((err as Error)?.name === 'NotFoundError') return null;
+      throw err;
+    }
+    let phone = this.phonesById.get(device.id);
+    if (phone && (phone.link.status === 'refused' || phone.link.status === 'closed')) {
+      phone.close();
+      phone = undefined;
+    }
+    if (!phone) {
+      phone = new Phone(device, this, this.opts);
+      this.phonesById.set(device.id, phone);
+    } else phone.revive();
+    this.changed();
+    await phone.connect();
+    return phone.view;
+  }
+
+  /** Let every phone go (the room is over, or the page is leaving). */
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    clearInterval(this.timer);
+    for (const p of this.phonesById.values()) p.close();
+    this.changed();
+  }
+
+  /** @internal */
+  changed(): void {
+    for (const fn of [...this.listeners]) fn();
+  }
+}

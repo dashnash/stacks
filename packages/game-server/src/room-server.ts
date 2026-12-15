@@ -5,7 +5,10 @@
  */
 import {
   openEnvelope,
+  openHmacToken,
+  randomToken,
   readGameTicket,
+  signHmacToken,
   roomChannels,
   roomKeys,
   seatId,
@@ -49,6 +52,19 @@ export interface ServerPeer {
 }
 
 export type PeerFactory = (hooks: PeerHooks) => ServerPeer;
+
+/**
+ * The first message on a link that arrived without signaling (a Bluetooth phone, #177): the join
+ * ticket from `POST /api/rooms/:id/join`, or the resume token this server handed out at `welcome`.
+ */
+export type LinkHello = { ticket: string } | { resume: string };
+
+/**
+ * `admit`'s answer. `forged` (a ticket this room's key didn't sign, or one for another room) gets no
+ * reply on the link, as a forged WebRTC offer gets no answer; the others are worth telling the client.
+ */
+export type AdmitResult = { connection: PlayerConnection; player: GamePlayer; resume: string } | { refused: Refusal };
+type Refusal = 'forged' | 'ticket' | 'ended' | 'full' | 'seats' | 'busy' | 'error';
 
 export interface RoomServerOptions<S, E, V> {
   roomId: string;
@@ -100,6 +116,8 @@ interface Attempt {
 }
 
 const isString = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
+/** Resume tokens: `sgr1.<claims>.<HMAC>`, signed with a secret that never leaves this server's memory. */
+const RESUME_PREFIX = 'sgr1';
 
 /** Runs a room from "the task is up" to "the game is over". */
 export class RoomServer<S = unknown, E = unknown, V = unknown> {
@@ -110,6 +128,10 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
   private finish!: (end: { reason: string; results?: unknown }) => void;
   private readonly attempts = new Map<string, Attempt>();
   private readonly offers = new Map<string, number[]>();
+  /** Seats that came in through `admit`, by seat id: told "game over" and closed when their seat is freed. */
+  private readonly direct = new Map<string, PlayerLink>();
+  /** Signs resume tokens; random per server, so a token is good only on the server that made it. */
+  private readonly resumeKey = randomToken('room-resume-');
   private unsubscribe: (() => void) | null = null;
   private stopLoop: (() => void) | null = null;
   private watchingWarm = false;
@@ -143,7 +165,10 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
       idleMs: this.opts.idleMs,
       maxMs: this.opts.maxMs,
       onEnd: (end) => void this.shutdown(end),
-      onPlayerGone: (player) => void store.delete(roomKeys.player(roomId, player.id).PK, roomKeys.player(roomId, player.id).SK).catch((err) => this.log('player record not removed', err)),
+      onPlayerGone: (player) => {
+        void store.delete(roomKeys.player(roomId, player.id).PK, roomKeys.player(roomId, player.id).SK).catch((err) => this.log('player record not removed', err));
+        this.releaseDirect(player.id);
+      },
       log: this.log,
     });
     this.host = host;
@@ -234,35 +259,52 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     }
   }
 
-  private async onOffer(msg: Extract<ToServerSignal, { t: 'offer' }>): Promise<void> {
+  /**
+   * Who a ticket seats, after every check a new connection gets: the room's key, the room, expiry,
+   * the game being over, room and per-person limits, and the connection rate limits. Shared by
+   * WebRTC offers and `admit`, so the two can't drift.
+   */
+  private async seat(token: string): Promise<{ player: GamePlayer; refused?: undefined } | { refused: Refusal; player?: GamePlayer }> {
     const host = this.host;
-    if (!host || !isString(msg.sdp, 8192) || !isString(msg.ticket, 2048)) return;
-    const { roomId } = this.opts;
-    // The ticket says who this is. Forged, or for another room: no answer at all.
-    const ticket = await readGameTicket(await this.opts.key(), msg.ticket);
-    if (!ticket || ticket.roomId !== roomId) {
-      this.log('offer with a bad ticket ignored');
-      return;
-    }
-    // One seat per (user, device). Answers go to the user's channel: the client's `sid` tells
-    // their devices' connections apart.
+    if (!host) return { refused: 'error' };
+    const ticket = await readGameTicket(await this.opts.key(), token);
+    if (!ticket || ticket.roomId !== this.opts.roomId) return { refused: 'forged' };
+    // One seat per (user, device).
     const player: GamePlayer = { id: seatId(ticket.userId, ticket.device), userId: ticket.userId, device: ticket.device, name: ticket.name };
-    const refuse = (reason: string) => this.toPlayer(player.userId, { t: 'refused', sid: msg.sid, reason });
-    if (ticket.exp * 1000 <= this.now()) return refuse('ticket');
-    if (host.ended) return refuse('ended');
+    if (ticket.exp * 1000 <= this.now()) return { refused: 'ticket', player };
+    if (host.ended) return { refused: 'ended', player };
     const full = host.wouldRefuse(player);
     if (full) {
       this.forgetSeat(player);
-      return refuse(full);
+      return { refused: full, player };
     }
+    return this.rateLimit(player) ? { player } : { refused: 'busy', player };
+  }
 
+  /** Count a connection attempt for the seat and the person; false when over either limit. */
+  private rateLimit(player: GamePlayer): boolean {
     const now = this.now();
     const recent = (this.offers.get(player.id) ?? []).filter((at) => now - at < OFFER_WINDOW_MS);
     const userKey = `user:${player.userId}`;
     const recentForUser = (this.offers.get(userKey) ?? []).filter((at) => now - at < OFFER_WINDOW_MS);
-    if (recent.length >= OFFERS_PER_WINDOW || recentForUser.length >= USER_OFFERS_PER_WINDOW) return refuse('busy');
+    if (recent.length >= OFFERS_PER_WINDOW || recentForUser.length >= USER_OFFERS_PER_WINDOW) return false;
     this.offers.set(player.id, [...recent, now]);
     this.offers.set(userKey, [...recentForUser, now]);
+    return true;
+  }
+
+  private async onOffer(msg: Extract<ToServerSignal, { t: 'offer' }>): Promise<void> {
+    const host = this.host;
+    if (!host || !isString(msg.sdp, 8192) || !isString(msg.ticket, 2048)) return;
+    const seated = await this.seat(msg.ticket);
+    if (seated.refused !== undefined) {
+      // Forged, or for another room: no answer at all.
+      if (!seated.player) return this.log('offer with a bad ticket ignored');
+      // Answers go to the user's channel: the client's `sid` tells their devices' connections apart.
+      return this.toPlayer(seated.player.userId, { t: 'refused', sid: msg.sid, reason: seated.refused });
+    }
+    const { player } = seated;
+    const refuse = (reason: string) => this.toPlayer(player.userId, { t: 'refused', sid: msg.sid, reason });
 
     // One attempt per seat: a new offer replaces whatever it had going (not its live connection,
     // which the host swaps when the new one opens). The person's other devices are left alone.
@@ -317,6 +359,68 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
       ...(typeof c.sdpMLineIndex === 'number' ? { sdpMLineIndex: c.sdpMLineIndex } : {}),
       ...(typeof c.usernameFragment === 'string' ? { usernameFragment: c.usernameFragment } : {}),
     });
+  }
+
+  /**
+   * Seat a player whose link arrived without signaling (a Bluetooth phone, #177). `hello` is their
+   * join ticket (checked exactly as a WebRTC offer's), or the resume token from an earlier
+   * `admit`: good only on this server, and only while the seat is still held (connected, or within
+   * its 20 s grace), so a seat the room has let go can't come back without a fresh ticket.
+   */
+  async admit(hello: LinkHello, link: PlayerLink): Promise<AdmitResult> {
+    const host = this.host;
+    if (!host) return { refused: 'error' };
+    let player: GamePlayer;
+    if ('resume' in hello) {
+      const held = isString(hello.resume, 2048) ? await this.readResume(hello.resume) : null;
+      if (!held) return { refused: 'ticket' };
+      if (host.ended) return { refused: 'ended' };
+      if (!host.players.some((p) => p.id === held.id)) return { refused: 'ticket' };
+      if (!this.rateLimit(held)) return { refused: 'busy' };
+      player = held;
+    } else {
+      if (!isString(hello.ticket, 2048)) return { refused: 'forged' };
+      const seated = await this.seat(hello.ticket);
+      if (seated.refused !== undefined) return { refused: seated.refused };
+      player = seated.player;
+    }
+    const result = host.connect(player, link);
+    if ('refused' in result) {
+      if (result.refused !== 'ended') this.forgetSeat(player);
+      return { refused: result.refused };
+    }
+    this.direct.set(player.id, link);
+    return { connection: result, player, resume: await signHmacToken(RESUME_PREFIX, this.resumeKey, { r: this.opts.roomId, ...player }) };
+  }
+
+  /** A link from `admit` closed (or was replaced): stop tracking it. */
+  forgetLink(seat: string, link: PlayerLink): void {
+    if (this.direct.get(seat) === link) this.direct.delete(seat);
+  }
+
+  private async readResume(token: string): Promise<GamePlayer | null> {
+    const c = (await openHmacToken(RESUME_PREFIX, this.resumeKey, token)) as Partial<GamePlayer> & { r?: string } | null;
+    if (!c || c.r !== this.opts.roomId || typeof c.id !== 'string' || typeof c.userId !== 'string' || typeof c.device !== 'string' || typeof c.name !== 'string') return null;
+    return { id: c.id, userId: c.userId, device: c.device, name: c.name };
+  }
+
+  /** A seat from `admit` was freed (it left, or dropped and didn't come back): tell its link, then close it. */
+  private releaseDirect(seat: string): void {
+    const link = this.direct.get(seat);
+    if (!link) return;
+    this.direct.delete(seat);
+    try {
+      link.event(JSON.stringify({ over: { reason: 'left' } } satisfies ServerEvent));
+    } catch (err) {
+      this.log('link not told', err);
+    }
+    setTimeout(() => {
+      try {
+        link.close();
+      } catch (err) {
+        this.log('link not closed', err);
+      }
+    }, this.opts.lingerMs ?? 500);
   }
 
   /**

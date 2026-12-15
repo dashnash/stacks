@@ -254,7 +254,7 @@ WebRTC on the same Wi-Fi. **[device] B4** measures it.
 
 **How it's measured:**
 
-- `BleHost.phones[].stats` gives per seat, once a second: `inputsPerSec` received, `snapshotsPerSec` sent, `dropped` (state messages replaced before sending), `rttMs` (from the existing `ping`/`pong` on events), `mtu` and `frameBytesPerSec` each way.
+- `BleHost.phones[].stats` gives per seat, once a second: `inputsPerSec` received, `snapshotsPerSec` sent, `dropped` (state messages replaced before sending), `mtu`, and `upBytesPerSec` / `downBytesPerSec`. Round-trip time is the phone's: `useGameRoom`'s `rttMs` (the existing `ping`/`pong` on events), which the phone's page shows.
 - Whee's latency panel already shows `gunRtt`. In Local mode it adds the stats line. #176 D records `transport: 'local'` on each shot, so the Range compares modes.
 
 ## Several phones
@@ -336,7 +336,7 @@ decision **D7** explains why this spec recommends against one.
   - When a seat that arrived through `admit` is freed, its link gets `{ over: { reason: 'left' } }` and is closed.
 - `LocalLinkHost`: one phone's link, transport-agnostic.
   - It takes a frame transport (`write(frame)`, `onFrame`, `onClose`, `mtu`) and an `admit` function.
-  - It handles control messages (`hello`, `resume`, `refused`, `pause`, keepalive, `bye`), the snapshot cap (`localSnapshotHz`, default 15) and pacing, and keeps `stats`.
+  - It handles control messages (`hello`, `resume`, `refused`, `pause`, keepalive, `bye`), the snapshot cap (`snapshotHz`, default 15) and pacing, and keeps `stats`.
   - `@stacks/testing` drives it with a throttled transport.
 - `BleHost({ server, roomCode, bluetooth? })`:
   - `addPhone()` must be called from a click. It wraps `requestDevice`, `connect`, `info`, `startNotifications` and a serialized write queue (the [Chrome guide](https://developer.chrome.com/docs/capabilities/bluetooth): "I strongly suggest you manually queue GATT operation requests").
@@ -458,9 +458,9 @@ the latency and stats panel.
 | # | Do | Report |
 |---|---|---|
 | B1 | Open DashyHQ online, join a Local room, then turn **Wi-Fi and cellular off** on the phone. Play Rounds, Range and Training | Whole games work? Anything that fails (a screenshot of any error) |
-| B2 | During play | `mtu` and `frameBytesPerSec` each way, from the stats line |
+| B2 | During play | `mtu`, `upBytesPerSec` and `downBytesPerSec`, from the stats line |
 | B3 | Time from clicking a phone in the chooser to the phone showing live | Seconds, 3 tries |
-| B4 | 2 minutes of Range in Local, then the same in Peer (same Wi-Fi) | `inputsPerSec`, `dropped`, `rttMs` (p50/p95) for each mode. The aim feel in a sentence |
+| B4 | 2 minutes of Range in Local, then the same in Peer (same Wi-Fi) | `inputsPerSec`, `dropped`, and the phone's `rttMs` (p50/p95) for each mode. The aim feel in a sentence |
 | B5 | Two phones, `gun` and `gun-2`, for 2 minutes | B4's numbers per phone. Any disconnects |
 | B6 | 10 minutes of play | Event-gap count (should be 0), disconnects |
 | B7 | Lock the phone 10 s, then 30 s. Switch apps 10 s, then 30 s | Under 20 s: back in the same seat? Over 20 s: a clean "away too long"? |

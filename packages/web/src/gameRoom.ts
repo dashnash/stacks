@@ -5,7 +5,9 @@
  * (reliable: joins and leaves, "game over", whatever the game sends). The client only sends input
  * and renders; `useGameRoom` is the way in.
  */
+import { bleName } from '@stacks/native';
 import { ApiError, type Client } from './client';
+import type { LocalLink, LocalLinkFactory, LocalLinkStatus } from './localLink';
 import type { ChannelStatus, RealtimeHub } from './realtime';
 
 export type GameRoomStatus = 'starting' | 'connecting' | 'live' | 'ended' | 'offline';
@@ -39,6 +41,13 @@ export interface GameRoomSnapshot {
   rttMs: number | null;
   /** Why the game ended, with its results, once it has. */
   over: { reason: string; results?: unknown } | null;
+  /** `webrtc` (the room's server or a peer), or `local` (a Bluetooth link to the screen hosting the room, #177). */
+  transport: 'webrtc' | 'local';
+  /**
+   * The local link, in a `local` room: `name` is what to pick in the screen's chooser (`DQK7RM`);
+   * `status` says whether it waits for the screen, is connected, or why it can't be.
+   */
+  local: { name: string; status: LocalLinkStatus; detail: string | null } | null;
   /**
    * Why the room can't be joined, when `offline`: `full`, `seats` (you hold as many seats as the
    * game allows one person), `bad_device` (the `device` option is not a label), `not_found`,
@@ -96,6 +105,13 @@ export interface GameRoomClientOptions {
   /** Milliseconds, monotonic (RTT). Default `performance.now`. */
   now?: () => number;
   random?: () => number;
+  /**
+   * How a `local` room is reached (the DashyHQ app's Bluetooth, `nativeLocalLink()`; the demo and
+   * tests pass stand-ins). Without it, a `local` room can't be joined from here (`offline`, `local`).
+   */
+  createLocalLink?: LocalLinkFactory;
+  /** Treat the room as `local` whatever its record says (until rooms carry `host`, #176 part A). */
+  host?: 'local';
 }
 
 interface Room {
@@ -107,6 +123,9 @@ interface Room {
 
 interface JoinResponse {
   ticket: string;
+  expiresAt?: string;
+  /** `host` from #176 part A: who runs the room (`server`, `peer`, `local`). */
+  room?: { code?: string; host?: string };
   iceServers: { urls: string[]; username?: string; credential?: string }[];
   channels: { room: string; toServer: string; toMe: string };
   player: GamePlayerInfo;
@@ -144,7 +163,9 @@ export function hubSignaling(hub: RealtimeHub, who: string): GameSignaling {
  * `start()` once; `stop()` when done (the server keeps your place for 20 s); `leave()` to give it up.
  */
 export class GameRoomClient {
-  private snapshot: GameRoomSnapshot = { status: 'starting', players: [], you: null, rttMs: null, over: null, error: null };
+  private snapshot: GameRoomSnapshot = { status: 'starting', players: [], you: null, rttMs: null, over: null, error: null, transport: 'webrtc', local: null };
+  private localLink: LocalLink | null = null;
+  private lastJoin: { ticket: string; expiresAt: number } | null = null;
   private stopped = false;
   private attemptNo = 0;
   private retries = 0;
@@ -204,13 +225,25 @@ export class GameRoomClient {
 
   /** Send input on the unreliable channel. Dropped unless the room is live (send the next one). */
   sendInput(input: unknown): void {
-    if (this.snapshot.status === 'live' && this.stateChannel?.readyState === 'open') this.stateChannel.send(JSON.stringify({ i: input }));
+    if (this.snapshot.status !== 'live') return;
+    if (this.localLink) this.localLink.send('state', JSON.stringify({ i: input }));
+    else if (this.stateChannel?.readyState === 'open') this.stateChannel.send(JSON.stringify({ i: input }));
   }
 
   /** Send an event on the reliable channel. False when the room isn't live. */
   sendEvent(event: unknown): boolean {
-    if (this.snapshot.status !== 'live' || this.eventsChannel?.readyState !== 'open') return false;
-    this.eventsChannel.send(JSON.stringify({ event }));
+    if (this.snapshot.status !== 'live') return false;
+    return this.sendReliable(JSON.stringify({ event }));
+  }
+
+  /** Send on the reliable channel (WebRTC `events`, or the local link's event channel). */
+  private sendReliable(text: string): boolean {
+    if (this.localLink) {
+      this.localLink.send('event', text);
+      return true;
+    }
+    if (this.eventsChannel?.readyState !== 'open') return false;
+    this.eventsChannel.send(text);
     return true;
   }
 
@@ -218,7 +251,7 @@ export class GameRoomClient {
   async leave(): Promise<void> {
     if (this.stopped) return;
     try {
-      if (this.eventsChannel?.readyState === 'open') this.eventsChannel.send(JSON.stringify({ leave: true }));
+      this.sendReliable(JSON.stringify({ leave: true }));
     } catch {
       // the connection is already gone
     }
@@ -231,6 +264,8 @@ export class GameRoomClient {
   stop(): void {
     this.stopped = true;
     this.teardownPeer();
+    this.localLink?.stop();
+    this.localLink = null;
     for (const name of Object.keys(this.timers) as (keyof GameRoomClient['timers'])[]) this.clearTimer(name);
     this.unlistenRoom?.();
     this.unlistenMe?.();
@@ -306,6 +341,11 @@ export class GameRoomClient {
     }
     if (stale()) return;
     this.set({ you: this.withDevice(join.player) });
+    this.lastJoin = { ticket: join.ticket, expiresAt: join.expiresAt ? Date.parse(join.expiresAt) : Date.now() + 60_000 };
+    if (this.opts.host === 'local' || join.room?.host === 'local') {
+      this.clearTimer('attempt');
+      return this.connectLocal(join);
+    }
 
     // The answer comes back on our own channel: be listening before the offer goes out.
     if (!this.channels) {
@@ -346,6 +386,59 @@ export class GameRoomClient {
       if (stale()) return;
       console.error('Game room: connecting failed', err);
       this.retry();
+    }
+  }
+
+  /**
+   * A `local` room: no signaling, no peer connection. The phone serves a Bluetooth link and waits
+   * for the screen to pick it; the link reconnects by itself (with the host's resume token), so
+   * nothing here calls the API again.
+   */
+  private connectLocal(join: JoinResponse): void {
+    if (this.localLink) return;
+    const create = this.opts.createLocalLink;
+    const code = join.room?.code;
+    if (!create || !code) return this.offline('local');
+    // A factory may report a status before it returns: those count too.
+    let link: LocalLink | null = null;
+    const mine = () => link === null || this.localLink === link;
+    this.set({ transport: 'local', local: { name: bleName(code), status: 'waiting', detail: null } });
+    link = create({
+      roomCode: code,
+      ticket: () => this.freshTicket(),
+      events: {
+        onMessage: (ch, data) => {
+          if (!mine()) return;
+          if (ch === 'state') this.onStateMessage(data);
+          else this.onEventMessage(data);
+        },
+        onStatus: (status, detail) => {
+          if (!mine()) return;
+          this.set({ local: { name: bleName(code), status, detail: detail ?? null } });
+          if (status === 'away' && this.snapshot.status === 'live') this.set({ status: 'connecting', rttMs: null });
+          else if (status === 'refused' && (detail === 'full' || detail === 'seats')) this.offline(detail);
+          else if (status === 'refused' && detail === 'ended') this.ended({ reason: 'ended' });
+          else if (status === 'unsupported' || status === 'bluetooth_off' || status === 'bluetooth_denied') {
+            if (this.snapshot.status !== 'live') this.set({ status: 'connecting' });
+          }
+        },
+      },
+    });
+    this.localLink = link;
+  }
+
+  /** The ticket from `join`, fetched again when it is about to expire and the network allows. */
+  private async freshTicket(): Promise<string> {
+    const last = this.lastJoin;
+    if (last && last.expiresAt - Date.now() > 5000) return last.ticket;
+    try {
+      const join = await this.seatPost<JoinResponse>('join');
+      this.lastJoin = { ticket: join.ticket, expiresAt: join.expiresAt ? Date.parse(join.expiresAt) : Date.now() + 60_000 };
+      return join.ticket;
+    } catch {
+      // Offline: the old one may still do; the host says `ticket` if not.
+      if (last) return last.ticket;
+      throw new Error('No ticket');
     }
   }
 
@@ -440,8 +533,7 @@ export class GameRoomClient {
 
   private ping(): void {
     this.clearTimer('ping');
-    if (this.snapshot.status !== 'live' || this.eventsChannel?.readyState !== 'open') return;
-    this.eventsChannel.send(JSON.stringify({ ping: this.now() }));
+    if (this.snapshot.status !== 'live' || !this.sendReliable(JSON.stringify({ ping: this.now() }))) return;
     this.timers.ping = setTimeout(() => this.ping(), PING_INTERVAL_MS);
   }
 
