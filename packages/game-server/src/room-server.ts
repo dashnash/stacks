@@ -137,6 +137,11 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
    * is let go, so a token from an earlier time in the seat never works again.
    */
   private readonly seatEpochs = new Map<string, string>();
+  /**
+   * The epoch before the last resume's rotation, still good until the new token is used: the new
+   * token may never reach the phone (the link drops before it goes), and the seat must not be lost.
+   */
+  private readonly prevEpochs = new Map<string, string>();
   private unsubscribe: (() => void) | null = null;
   private stopLoop: (() => void) | null = null;
   private watchingWarm = false;
@@ -173,6 +178,7 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
       onPlayerGone: (player) => {
         void store.delete(roomKeys.player(roomId, player.id).PK, roomKeys.player(roomId, player.id).SK).catch((err) => this.log('player record not removed', err));
         this.seatEpochs.delete(player.id);
+        this.prevEpochs.delete(player.id);
         this.releaseDirect(player.id);
       },
       log: this.log,
@@ -377,9 +383,12 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     const host = this.host;
     if (!host) return { refused: 'error' };
     let player: GamePlayer;
+    let usedEpoch: string | undefined;
     if ('resume' in hello) {
-      const held = isString(hello.resume, 2048) ? await this.readResume(hello.resume) : null;
-      if (!held) return { refused: 'ticket' };
+      const read = isString(hello.resume, 2048) ? await this.readResume(hello.resume) : null;
+      if (!read) return { refused: 'ticket' };
+      const held = read.player;
+      usedEpoch = read.e;
       if (host.ended) return { refused: 'ended' };
       if (!host.players.some((p) => p.id === held.id)) return { refused: 'ticket' };
       if (!this.rateLimit(held)) return { refused: 'busy' };
@@ -425,6 +434,10 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     }
     this.direct.set(player.id, link);
     this.seatEpochs.set(player.id, epoch);
+    // A resume: the token it used stays good until the new one is (see prevEpochs). A ticket: a
+    // new occupancy, or the same one taken again with a ticket: nothing older.
+    if (usedEpoch !== undefined) this.prevEpochs.set(player.id, usedEpoch);
+    else this.prevEpochs.delete(player.id);
     return { connection: result, player, resume };
   }
 
@@ -433,11 +446,13 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     if (this.direct.get(seat) === link) this.direct.delete(seat);
   }
 
-  private async readResume(token: string): Promise<GamePlayer | null> {
+  private async readResume(token: string): Promise<{ player: GamePlayer; e: string } | null> {
     const c = (await openHmacToken(RESUME_PREFIX, this.resumeKey, token)) as Partial<GamePlayer> & { r?: string; e?: string } | null;
-    // The seat's current epoch: a token from before the seat was let go is no good.
-    if (!c || c.r !== this.opts.roomId || typeof c.e !== 'string' || c.e !== this.seatEpochs.get(c.id ?? '') || typeof c.id !== 'string' || typeof c.userId !== 'string' || typeof c.device !== 'string' || typeof c.name !== 'string') return null;
-    return { id: c.id, userId: c.userId, device: c.device, name: c.name };
+    // The seat's current epoch (or the one just before its last resume): a token from before the
+    // seat was let go is no good.
+    const ok = (e: string, id: string) => e === this.seatEpochs.get(id) || e === this.prevEpochs.get(id);
+    if (!c || c.r !== this.opts.roomId || typeof c.e !== 'string' || typeof c.id !== 'string' || !ok(c.e, c.id) || typeof c.id !== 'string' || typeof c.userId !== 'string' || typeof c.device !== 'string' || typeof c.name !== 'string') return null;
+    return { player: { id: c.id, userId: c.userId, device: c.device, name: c.name }, e: c.e };
   }
 
   /** A seat from `admit` was freed (it left, or dropped and didn't come back): tell its link, then close it. */

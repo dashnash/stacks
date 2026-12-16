@@ -254,7 +254,8 @@ class Phone {
     }
     // The grace clock starts again only once the phone is seated again (onChange, below): a phone
     // that connects but can't say hello (app in the background) is still within the same grace.
-    if (this.link.status !== 'refused') void this.pump();
+    // Whatever came meanwhile goes now, a refusal too (the phone should hear why).
+    void this.pump();
     this.host.changed();
   }
 

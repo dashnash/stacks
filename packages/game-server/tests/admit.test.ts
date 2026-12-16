@@ -115,7 +115,7 @@ describe('RoomServer.admit (a phone over Bluetooth, #177)', () => {
     expect(sent.events.filter((e) => 'over' in e)).toMatchObject([{ over: { reason: 'time_limit' } }]);
   });
 
-  it('a resume rotates the token: the one it used (it crossed the radio) is no good after, the new one is', async () => {
+  it('a resume rotates the token: the one it used (it crossed the radio) stops working once the new one is used', async () => {
     const t = await setup();
     await t.server.start();
     const first = await t.server.admit({ ticket: await t.ticket(ANN, 'Ann', { device: 'gun' }) }, phoneLink().link);
@@ -125,8 +125,17 @@ describe('RoomServer.admit (a phone over Bluetooth, #177)', () => {
     if (!('connection' in back)) throw new Error('not resumed');
     expect(back.resume).not.toBe(first.resume);
     back.connection.dropped();
+    // The new token never reached the phone (the link dropped first): the one it has still works...
+    const lost = await t.server.admit({ resume: first.resume }, phoneLink().link);
+    if (!('connection' in lost)) throw new Error('the previous token should still work');
+    lost.connection.dropped();
+    // ...until a newer one is used: then the ones before it are no good.
+    const third = await t.server.admit({ resume: lost.resume }, phoneLink().link);
+    if (!('connection' in third)) throw new Error('not resumed');
+    third.connection.dropped();
     expect(await t.server.admit({ resume: first.resume }, phoneLink().link)).toEqual({ refused: 'ticket' });
-    expect(await t.server.admit({ resume: back.resume }, phoneLink().link)).toHaveProperty('connection');
+    expect(await t.server.admit({ resume: back.resume }, phoneLink().link)).toEqual({ refused: 'ticket' });
+    expect(await t.server.admit({ resume: third.resume }, phoneLink().link)).toHaveProperty('connection');
   });
 
   it('a resume token from an earlier time in a seat is no good once the seat was let go and taken again', async () => {

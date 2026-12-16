@@ -369,6 +369,8 @@ export class LocalLinkHost {
       // Not seated yet (between admit tries, or before the ticket hello): applied once it is.
       if (!a.connection) {
         a.pauseAsked = true;
+        // Its page is asleep: no hello is coming until it is back, so the wait stops for now.
+        if (a.helloBy !== Infinity && !a.admitting) a.helloBy = Infinity;
         return;
       }
       a.connection.dropped();
@@ -377,6 +379,8 @@ export class LocalLinkHost {
       return;
     }
     a.pauseAsked = false;
+    // Back before it said hello: the wait starts again.
+    if (!a.connection && !a.admitting && !a.link && a.helloBy === Infinity) a.helloBy = this.now() + HELLO_WAIT_MS;
     if (a.connection || a.admitting || !this.resume) return;
     // Back: take the seat again on this same connection (the phone gets `welcome` with rejoined).
     this.hello(a, { resume: this.resume });

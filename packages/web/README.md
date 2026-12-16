@@ -88,6 +88,9 @@ function App() {
   DashyHQ app (1.3.0+) instead of WebRTC. `room.transport` is `'local'` and `room.local` says
   `{ name: 'DQK7RM', status, detail }`: `waiting` (pick `name` on the screen), `connected`,
   `away`, `refused`, `unsupported` (a browser, an older app), `bluetooth_off`, `bluetooth_denied`.
+  The app never shows the Bluetooth prompt by itself: from the tap that starts Local, call
+  `await native.ble.requestPermission()` first (`'granted'`, or show how to allow it in Settings),
+  then mount the room. A link that starts `bluetooth_denied` stays so until the room is mounted again.
   The screen tab: `const { support, phones, addPhone } = useLocalPhones(roomId)`, where `addPhone`
   is called from a click (Chrome's chooser) and `support` is `ok`, `no-api` (needs Chrome or Edge on
   a Mac or Windows), `no-adapter` or `no-host` (this tab doesn't host the room).

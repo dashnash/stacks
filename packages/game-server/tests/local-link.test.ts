@@ -158,6 +158,24 @@ describe('LocalLinkHost: a phone that never says hello', () => {
     expect(t.host.refusal).toBeNull();
   });
 
+  it('a phone that pauses before its hello (the user switched apps) is not refused: the wait restarts when it is back', () => {
+    const t = rig([]);
+    t.say({ pause: true });
+    for (let s = 0; s < HELLO_WAIT_MS / 1000 + 5; s++) {
+      t.say({ k: 1 });
+      t.pass(1000);
+      t.host.tick();
+    }
+    expect(t.closed()).toBe(false);
+    t.say({ pause: false });
+    for (let s = 0; s < HELLO_WAIT_MS / 1000 + 2; s++) {
+      t.say({ k: 1 });
+      t.pass(1000);
+      t.host.tick();
+    }
+    expect(t.host).toMatchObject({ status: 'refused', refusal: 'hello' });
+  });
+
   it('after a resume refused as `ticket`, the phone has the same while again for its ticket hello', () => {
     const t = rig([{ refused: 'ticket' }]);
     t.pass(HELLO_WAIT_MS - 1000);
