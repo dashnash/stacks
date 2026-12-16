@@ -17,6 +17,7 @@ import {
   ApiError,
   GameRoomClient,
   LOCAL_CHECK_MS,
+  LOCAL_PERMISSION_CHECK_MS,
   LOCAL_SCREEN_GRACE_MS,
   nativeLocalLink,
   registerLocalPhones,
@@ -58,9 +59,9 @@ async function screenSide(bluetooth: ReturnType<typeof fakeBluetooth>, code: str
   return { device, server, got, send };
 }
 
-function phone(opts: { version?: string; ticket?: () => Promise<string> } = {}) {
+function phone(opts: { version?: string; ticket?: () => Promise<string>; authorization?: 'allowed' | 'denied' | 'notDetermined' } = {}) {
   const radio = memoryRadio();
-  const app = fakeBle({ radio });
+  const app = fakeBle({ radio, ...(opts.authorization ? { authorization: opts.authorization } : {}) });
   const page: Record<string, unknown> = {};
   installFakeNative(app.handlers, page as never, { version: opts.version ?? '1.3.0' });
   const statuses: [LocalLinkStatus, string | undefined][] = [];
@@ -127,6 +128,19 @@ describe('nativeLocalLink (the phone\'s end, #177)', () => {
     s.server.disconnect();
     await wait(50);
     expect(p.statuses.at(-1)).toEqual(['refused', 'ticket']);
+  });
+
+  it('Bluetooth not allowed: says so, then serves by itself once the person allows it (in Settings)', async () => {
+    const p = phone({ authorization: 'denied' });
+    await wait(100);
+    expect(p.statuses.at(-1)).toEqual(['bluetooth_denied', 'forbidden']);
+    expect(p.app.serving).toBeNull();
+    await wait(LOCAL_PERMISSION_CHECK_MS * 2);
+    expect(p.app.serving).toBeNull();
+    p.app.allow();
+    await wait(LOCAL_PERMISSION_CHECK_MS + 100);
+    expect(p.app.serving).toMatchObject({ name: 'DQK7RM' });
+    p.link.stop();
   });
 
   it('a ticket refused, with no resume held, is final: told why, and the page still says so after the hang-up', async () => {

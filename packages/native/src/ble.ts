@@ -386,6 +386,10 @@ export function fakeBle(opts: FakeBleOptions) {
     deny() {
       authorization = 'denied';
     },
+    /** The person allowed Bluetooth (in Settings, say). */
+    allow() {
+      authorization = 'allowed';
+    },
     get connected() {
       return !!serving?.subscribed;
     },

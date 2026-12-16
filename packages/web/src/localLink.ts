@@ -45,6 +45,9 @@ export interface LocalLink {
 
 export type LocalLinkFactory = (opts: LocalLinkOptions) => LocalLink;
 
+/** How often a link refused Bluetooth permission looks again (the person may allow it in Settings). */
+export const LOCAL_PERMISSION_CHECK_MS = 3000;
+
 /** The local link over the DashyHQ app's Bluetooth (`native.ble`). */
 export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
   return ({ roomCode, ticket, events }) => {
@@ -104,11 +107,32 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
         }
       }
     };
-    const server = n.ble.serve({ name, onEvent });
-    server.ready.catch((err: { code?: string }) => {
-      if (stopped) return;
-      events.onStatus(err?.code === 'forbidden' ? 'bluetooth_denied' : 'unsupported', err?.code);
-    });
+    let server!: ReturnType<Native['ble']['serve']>;
+    let retry: ReturnType<typeof setInterval> | undefined;
+    const serve = () => {
+      server = n.ble.serve({ name, onEvent });
+      server.ready.catch((err: { code?: string }) => {
+        if (stopped) return;
+        const denied = err?.code === 'forbidden';
+        events.onStatus(denied ? 'bluetooth_denied' : 'unsupported', err?.code);
+        // Not allowed yet (the person may allow it in Settings and come back): look again every few
+        // seconds, and serve once it is. An app without Bluetooth (`unsupported`) won't change.
+        if (!denied || retry) return;
+        retry = setInterval(() => {
+          if (stopped) return clearInterval(retry);
+          void n.ble.status().then(
+            (s) => {
+              if (stopped || s.authorization !== 'allowed') return;
+              clearInterval(retry);
+              retry = undefined;
+              serve();
+            },
+            () => {},
+          );
+        }, LOCAL_PERMISSION_CHECK_MS);
+      });
+    };
+    serve();
     return {
       name,
       send(ch, data) {
@@ -116,6 +140,7 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
       },
       stop() {
         stopped = true;
+        clearInterval(retry);
         server.stop();
       },
     };

@@ -147,7 +147,7 @@ await native.ble.status();           // { state: 'poweredOn' | 'poweredOff' | 'u
 - Wire format and shared fixtures: `native/protocol/ble-v1.json` (`encodeFrames`, `FrameReader`,
   `Outbox`, the UUIDs and timings are exported). No web fallback: Safari has no Web Bluetooth.
 - Demos and tests: `fakeBle({ radio })` is a pretend app (`installFakeNative(ble.handlers)`;
-  `pause()`, `unpause()`, `outOfRange(ms)`, `powerOff()`, `deny()`), `fakeBluetooth({ radio })` a
+  `pause()`, `unpause()`, `outOfRange(ms)`, `powerOff()`, `deny()`, `allow()`), `fakeBluetooth({ radio })` a
   pretend `navigator.bluetooth` with a chooser; they meet on `memoryRadio()` or `broadcastRadio(name)`
   (across tabs).
 
