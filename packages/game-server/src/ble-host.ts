@@ -129,6 +129,7 @@ class Phone {
   private droppedAt: number | null = null;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private unlistenUp: (() => void) | null = null;
+  private attempts = 0;
   private readonly onDisconnect = () => this.disconnected();
 
   constructor(
@@ -180,6 +181,9 @@ class Phone {
   }
 
   private async open(server: BluetoothGattLike): Promise<void> {
+    // An attempt that timed out runs on: once a newer one has started, it changes nothing.
+    const attempt = ++this.attempts;
+    const stale = () => attempt !== this.attempts || this.closed;
     const service = await server.getPrimaryService(STACKS_GAME_SERVICE);
     const [infoChar, up, down] = await Promise.all([
       service.getCharacteristic(BLE_INFO_CHARACTERISTIC),
@@ -227,8 +231,9 @@ class Phone {
     try {
       await this.subscribe(up, server, known.length > 0, readInfoNow);
     } finally {
-      this.opening = false;
+      if (!stale()) this.opening = false;
     }
+    if (stale()) throw new Error('A newer connect took over');
     this.link.heardNow();
     // Dropped while subscribing: fail, so the reconnect that `disconnected` started (and found this
     // connect running) is tried again. A link refused as too small is done.
@@ -360,6 +365,16 @@ class Phone {
     setTimeout(() => this.owns() && this.gatt?.disconnect(), 1500);
   }
 
+  /** Replaced by a new Phone for the same device (Chrome shares its GATT objects): let go of them now. */
+  release(): void {
+    this.close();
+    this.unlistenUp?.();
+    this.unlistenUp = null;
+    this.down = null;
+    this.gatt = null;
+    this.link.detach('replaced');
+  }
+
   private log(message: string, detail?: unknown): void {
     this.opts.log?.(`[phone ${this.device.name ?? this.device.id}] ${message}`, detail);
   }
@@ -407,7 +422,7 @@ export class BleHost {
     // Already here and connected: picking it again must not disturb its seat.
     if (phone?.active) return phone.view;
     if (phone && (phone.link.status === 'refused' || phone.link.status === 'closed')) {
-      phone.close();
+      phone.release();
       this.phonesById.delete(device.id);
       phone = undefined;
     }

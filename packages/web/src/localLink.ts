@@ -82,10 +82,12 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
         if (!c) return;
         if ('resume' in c && typeof c.resume === 'string') resume = c.resume;
         else if ('refused' in c) {
-          // A resume the host no longer honours (the seat was let go, or a new host): next time, a ticket.
+          // A resume the host no longer honours (the seat was let go, or a new host): next time, a
+          // ticket. The resume may have been ours or the host's own (back from a pause), so: held one.
+          const hadResume = saidResume || resume !== null;
           if (c.refused === 'ticket') resume = null;
           // The seat behind the resume token is gone: join again with the ticket, same connection.
-          if (c.refused === 'ticket' && saidResume) {
+          if (c.refused === 'ticket' && hadResume) {
             hello().catch(() => events.onStatus('refused', 'ticket'));
             return;
           }

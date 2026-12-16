@@ -105,22 +105,30 @@ describe('nativeLocalLink (the phone\'s end, #177)', () => {
     expect(again.got).toEqual([['control', { hello: { resume: 'sgr1.abc' } }]]);
   });
 
-  it('a resume the host no longer honours: told why, and a ticket next time', async () => {
+  it('back from a pause, the host\'s own resume refused: the phone says hello with a ticket at once, not "refused"', async () => {
     const p = phone();
     await wait(500);
     const s = await screenSide(p.bluetooth, 'K7RM');
     await wait(50);
+    // Seated with the ticket; the host resumes the seat itself on { pause: false } and is told no.
     s.send('control', { resume: 'sgr1.abc' });
     s.send('control', { refused: 'ticket' });
     await wait(50);
+    expect(s.got.at(-1)).toEqual(['control', { hello: { ticket: 'ticket-2' } }]);
+    expect(p.statuses.some(([st]) => st === 'refused')).toBe(false);
+  });
+
+  it('a ticket refused, with no resume held, is final: told why, and the page still says so after the hang-up', async () => {
+    const p = phone();
+    await wait(500);
+    const s = await screenSide(p.bluetooth, 'K7RM');
+    await wait(50);
+    s.send('control', { refused: 'ticket' });
+    await wait(50);
     expect(p.statuses.at(-1)).toEqual(['refused', 'ticket']);
-    // The screen hangs up after a refusal: the page still says why.
     s.server.disconnect();
     await wait(50);
     expect(p.statuses.at(-1)).toEqual(['refused', 'ticket']);
-    const again = await screenSide(p.bluetooth, 'K7RM');
-    await wait(50);
-    expect(again.got).toEqual([['control', { hello: { ticket: 'ticket-2' } }]]);
   });
 
   it('a resume refused because its seat is gone: says hello again with a ticket on the same connection', async () => {

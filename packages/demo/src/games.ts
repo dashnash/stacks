@@ -343,7 +343,8 @@ export class DemoGames implements Games {
     this.phones.set(roomId, () => {
       off();
       host.close();
-      bluetooth.close();
+      // After the links' goodbye ("game over", "bye"), as a real phone would hear it.
+      setTimeout(() => bluetooth.close(), 1500);
     });
   }
 
