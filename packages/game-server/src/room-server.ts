@@ -436,7 +436,9 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     this.seatEpochs.set(player.id, epoch);
     // A resume: the token it used stays good until the new one is (see prevEpochs). A ticket: a
     // new occupancy, or the same one taken again with a ticket: nothing older.
-    if (usedEpoch !== undefined) this.prevEpochs.set(player.id, usedEpoch);
+    // A previous token is good once at most: used, it is dropped (a rogue that caught one gets one
+    // replay, not a seat it can keep taking back).
+    if (usedEpoch !== undefined && usedEpoch === held) this.prevEpochs.set(player.id, usedEpoch);
     else this.prevEpochs.delete(player.id);
     return { connection: result, player, resume };
   }

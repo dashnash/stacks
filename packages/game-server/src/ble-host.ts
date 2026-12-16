@@ -176,7 +176,11 @@ class Phone {
       const server = await withTimeout(gatt.connect(), CONNECT_TIMEOUT_MS, () => gatt.disconnect());
       // Connected, but not a game phone (or it went meanwhile): don't keep the connection.
       try {
-        await withTimeout(this.open(server), CONNECT_TIMEOUT_MS, () => server.disconnect());
+        await withTimeout(this.open(server), CONNECT_TIMEOUT_MS, () => {
+          // The attempt runs on in the background: mark it stale now, so a late reply changes nothing.
+          this.attempts++;
+          server.disconnect();
+        });
       } catch (err) {
         server.disconnect();
         throw err;

@@ -129,6 +129,8 @@ describe('RoomServer.admit (a phone over Bluetooth, #177)', () => {
     const lost = await t.server.admit({ resume: first.resume }, phoneLink().link);
     if (!('connection' in lost)) throw new Error('the previous token should still work');
     lost.connection.dropped();
+    // ...once: a replay of it (a rogue that caught it over the air) is no good.
+    expect(await t.server.admit({ resume: first.resume }, phoneLink().link)).toEqual({ refused: 'ticket' });
     // ...until a newer one is used: then the ones before it are no good.
     const third = await t.server.admit({ resume: lost.resume }, phoneLink().link);
     if (!('connection' in third)) throw new Error('not resumed');
