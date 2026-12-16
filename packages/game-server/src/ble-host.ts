@@ -372,8 +372,10 @@ class Phone {
 
   /** Picked again in the chooser after it was lost: start over. */
   revive(): void {
-    // The grace keeps counting from the drop (a successful connect resets it).
+    // Picked again on purpose: a fresh start for reconnecting (the seat's own grace is the room's,
+    // kept by GameHost, and isn't extended by this).
     this.lost = false;
+    this.droppedAt = null;
     clearTimeout(this.retry);
   }
 
