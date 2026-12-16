@@ -176,6 +176,23 @@ describe('LocalLinkHost: a phone that never says hello', () => {
     expect(t.host).toMatchObject({ status: 'refused', refusal: 'hello' });
   });
 
+  it('paused while a resume is admitted, then the resume refused: no `hello` refusal while it is away', async () => {
+    let answer!: (r: AdmitResult) => void;
+    const t = rig([() => new Promise<AdmitResult>((r) => (answer = r))]);
+    t.say({ hello: { resume: 'sgr1.stale' } });
+    t.say({ pause: true });
+    answer({ refused: 'ticket' });
+    await Promise.resolve();
+    await Promise.resolve();
+    for (let s = 0; s < HELLO_WAIT_MS / 1000 + 5; s++) {
+      t.say({ k: 1 });
+      t.pass(1000);
+      t.host.tick();
+    }
+    expect(t.host.status).not.toBe('refused');
+    expect(t.closed()).toBe(false);
+  });
+
   it('after a resume refused as `ticket`, the phone has the same while again for its ticket hello', () => {
     const t = rig([{ refused: 'ticket' }]);
     t.pass(HELLO_WAIT_MS - 1000);

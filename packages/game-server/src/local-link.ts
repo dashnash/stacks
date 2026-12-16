@@ -322,7 +322,8 @@ export class LocalLinkHost {
         this.resume = null;
         this.player = null;
         this.setStatus('connecting');
-        a.helloBy = this.now() + HELLO_WAIT_MS;
+        // Its ticket hello comes next, unless it went to the background meanwhile (then, once back).
+        a.helloBy = a.pauseAsked ? Infinity : this.now() + HELLO_WAIT_MS;
         this.control(a, { refused: 'ticket' });
         return;
       }
