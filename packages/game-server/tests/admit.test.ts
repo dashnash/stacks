@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { roomKeys } from '@stacks/api';
 import { defineGame, REJOIN_GRACE_MS, type PlayerLink } from '../src/index';
 import { game, ROOM, settle, setup } from './helpers';
@@ -101,6 +101,18 @@ describe('RoomServer.admit (a phone over Bluetooth, #177)', () => {
     t.advance(REJOIN_GRACE_MS + 100);
     expect(t.server.host!.players).toEqual([]);
     expect(await t.server.admit({ resume: first.resume }, phoneLink().link)).toEqual({ refused: 'ticket' });
+  });
+
+  it('when the room ends, a paused phone (link up, no connection) is told "game over" and hung up too', async () => {
+    const t = await setup();
+    await t.server.start();
+    const { link, sent } = phoneLink();
+    const r = await t.server.admit({ ticket: await t.ticket(ANN, 'Ann', { device: 'gun' }) }, link);
+    if (!('connection' in r)) throw new Error('not seated');
+    r.connection.dropped();
+    t.server.host!.end('time_limit');
+    await vi.waitFor(() => expect(sent.closed).toBe(true));
+    expect(sent.events.filter((e) => 'over' in e)).toMatchObject([{ over: { reason: 'time_limit' } }]);
   });
 
   it('a resume token from an earlier time in a seat is no good once the seat was let go and taken again', async () => {

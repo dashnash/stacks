@@ -28,6 +28,8 @@ const TRANSIENT_RETRY_MS = 2000;
 export const DEFAULT_LOCAL_SNAPSHOT_HZ = 15;
 /** How long a refused phone gets to hear why before the link closes. */
 const REFUSE_LINGER_MS = 300;
+/** A phone that hasn't said hello by then (it has no ticket: offline, the last one refused) is hung up. */
+export const HELLO_WAIT_MS = 10_000;
 
 /** Where a phone stands. */
 export type LocalLinkStatus = 'connecting' | 'live' | 'paused' | 'away' | 'refused' | 'closed';
@@ -80,6 +82,8 @@ interface Attached {
   lastHeard: number;
   /** When the next snapshot may go (the cap's schedule). */
   nextState: number;
+  /** The phone must say hello by then (Infinity once it has). */
+  helloBy: number;
   gone: boolean;
 }
 
@@ -125,6 +129,7 @@ export class LocalLinkHost {
       lastSent: now,
       lastHeard: now,
       nextState: -Infinity,
+      helloBy: now + HELLO_WAIT_MS,
       gone: false,
     };
     a.reader = new FrameReader({
@@ -186,7 +191,10 @@ export class LocalLinkHost {
   /** The link is open now (the phone can only talk once subscribed): its silence counts from here. */
   heardNow(): void {
     const a = this.current;
-    if (a && !a.gone) a.lastHeard = this.now();
+    if (a && !a.gone) {
+      a.lastHeard = this.now();
+      if (a.helloBy !== Infinity) a.helloBy = a.lastHeard + HELLO_WAIT_MS;
+    }
   }
 
   /** The link's frame size changed (learnt after attaching). */
@@ -206,6 +214,9 @@ export class LocalLinkHost {
     if (a && !a.gone) {
       if (now - a.lastHeard > SILENCE_MS) {
         this.log('local link silent');
+        this.drop(a, 'silent');
+      } else if (now > a.helloBy) {
+        this.log('local link: no hello');
         this.drop(a, 'silent');
       } else if (now - a.lastSent >= KEEPALIVE_MS && (!a.outbox.pending || a.admitting)) this.control(a, { k: 1 });
     }
@@ -261,6 +272,7 @@ export class LocalLinkHost {
     const h = hello as { ticket?: unknown; resume?: unknown };
     const msg: LinkHello | null = typeof h.resume === 'string' ? { resume: h.resume } : typeof h.ticket === 'string' ? { ticket: h.ticket } : null;
     if (!msg) return;
+    a.helloBy = Infinity;
     a.admitting = true;
     // Coming back from a pause keeps the same link, so the room doesn't close it as replaced.
     const link = a.link ?? this.playerLink(a);
@@ -296,6 +308,7 @@ export class LocalLinkHost {
         this.resume = null;
         this.player = null;
         this.setStatus('connecting');
+        a.helloBy = this.now() + HELLO_WAIT_MS;
         this.control(a, { refused: 'ticket' });
         return;
       }

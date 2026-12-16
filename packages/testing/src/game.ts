@@ -374,6 +374,8 @@ export function playGame<S, E, V>(game: GameDefinition<S, E, V>, opts: PlayGameO
         for (const p of [...pipes]) p.step(dt);
         runTimers();
       }
+      // Over: what the links still hold (the final `over`) reaches the phones, however slow the link.
+      if (ended) for (let i = 0; i < 200 && pipes.size; i++) for (const p of [...pipes]) p.step(stepMs);
     },
     /** The server freezes for `ms`, then its timer fires once (to test the catch-up cap). */
     stall(ms: number) {

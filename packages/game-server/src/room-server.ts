@@ -421,12 +421,13 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
   }
 
   /** A seat from `admit` was freed (it left, or dropped and didn't come back): tell its link, then close it. */
-  private releaseDirect(seat: string): void {
+  private releaseDirect(seat: string, over: { reason: string; results?: unknown } = { reason: 'left' }): void {
     const link = this.direct.get(seat);
     if (!link) return;
     this.direct.delete(seat);
     try {
-      link.event(JSON.stringify({ over: { reason: 'left' } } satisfies ServerEvent));
+      // A paused phone's link is up but has no connection, so the game's own `over` missed it.
+      link.event(JSON.stringify({ over } satisfies ServerEvent));
     } catch (err) {
       this.log('link not told', err);
     }
@@ -486,6 +487,8 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     this.unsubscribe?.();
     this.unsubscribe = null;
     for (const a of [...this.attempts.values()]) this.closeAttempt(a);
+    // Bluetooth phones: told (again, harmlessly, if they heard the game) and hung up.
+    for (const seat of [...this.direct.keys()]) this.releaseDirect(seat, end);
     this.log(`room ${roomId} ended: ${end.reason}`);
     this.finish(end);
   }

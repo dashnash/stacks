@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { encodeFrames, FrameReader, readControl, type BleChannel } from '@stacks/native';
-import { LocalLinkHost, type AdmitResult, type PlayerConnection, type PlayerLink } from '../src/index';
+import { HELLO_WAIT_MS, LocalLinkHost, type AdmitResult, type PlayerConnection, type PlayerLink } from '../src/index';
 
 /** A LocalLinkHost with a hand-run clock and admit, and the phone's end done by hand. */
 function rig(answers: (AdmitResult | ((link: PlayerLink) => Promise<AdmitResult>))[]) {
@@ -73,6 +73,36 @@ describe('LocalLinkHost refusals', () => {
     expect(t.host).toMatchObject({ status: 'refused', refusal: 'ticket' });
     t.pass(1000);
     expect(t.closed()).toBe(true);
+  });
+});
+
+describe('LocalLinkHost: a phone that never says hello', () => {
+  it('keepalives alone (a phone with no ticket to send) do not hold the link: hung up after the wait', () => {
+    const t = rig([]);
+    for (let s = 0; s < HELLO_WAIT_MS / 1000 - 1; s++) {
+      t.say({ k: 1 });
+      t.pass(1000);
+      t.host.tick();
+    }
+    expect(t.closed()).toBe(false);
+    for (let s = 0; s < 3; s++) {
+      t.say({ k: 1 });
+      t.pass(1000);
+      t.host.tick();
+    }
+    expect(t.closed()).toBe(true);
+  });
+
+  it('after a resume refused as `ticket`, the phone has the same while again for its ticket hello', () => {
+    const t = rig([{ refused: 'ticket' }]);
+    t.pass(HELLO_WAIT_MS - 1000);
+    t.say({ hello: { resume: 'sgr1.stale' } });
+    for (let s = 0; s < HELLO_WAIT_MS / 1000 - 1; s++) {
+      t.say({ k: 1 });
+      t.pass(1000);
+      t.host.tick();
+    }
+    expect(t.closed()).toBe(false);
   });
 });
 

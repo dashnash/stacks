@@ -21,6 +21,7 @@ const game = defineGame<S, unknown, { log: string[]; inputs: number; pad: string
   },
   onEvent: (s, p, event) => {
     if (event === 'shout') s.room.broadcast({ from: p.name });
+    if (event === 'end') s.room.end({ winner: p.name });
   },
   // About 680 bytes, as a Whee snapshot.
   snapshot: (s) => ({ log: s.log, inputs: s.inputs, pad: 'x'.repeat(600) }),
@@ -80,6 +81,16 @@ describe('playGame with transport "local" (a phone over Bluetooth, #177)', () =>
     expect(ann.link!.stats.inputsPerSec).toBeLessThan(20);
     // The game saw the last input sent, not one from seconds ago.
     expect(ann.state!.log).toEqual(['join ann']);
+  });
+
+  it('on a full, slow link the final "game over" still reaches the phone', () => {
+    const g = playGame(game, { transport: 'local', linkKbps: 100 });
+    const ann = g.join('ann@test.dev');
+    g.advance(1000);
+    ann.event('end');
+    g.advance(20);
+    expect(g.ended).toBeTruthy();
+    expect(ann.over).toMatchObject({ results: { winner: 'ann' } });
   });
 
   it('a small MTU still works: frames of 20 bytes of payload', () => {

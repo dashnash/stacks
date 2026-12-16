@@ -11,6 +11,7 @@
 import {
   BLE_DOWN_CHARACTERISTIC,
   BLE_INFO_CHARACTERISTIC,
+  BLE_INFO_VERSION,
   BLE_UP_CHARACTERISTIC,
   bleName,
   MAX_FRAME_BYTES,
@@ -191,6 +192,9 @@ class Phone {
     };
     const info = await readInfoNow();
     if (!info) throw new Error('Not a Stacks game phone');
+    // Reconnects go straight to the device, past the chooser's name filter: it must still be serving
+    // this room (not another room since), in this version of `info`.
+    if (info.v !== BLE_INFO_VERSION || info.code.toUpperCase() !== this.opts.roomCode.toUpperCase()) throw new Error('That phone is not in this room now');
     // The frame size: what Chrome says it can write (160+), else what the phone says it can notify
     // (the ATT MTU is the same both ways). The phone only knows that once we subscribe (it answers
     // 0 before): until then, the smallest frame, and the real size after subscribing.
@@ -223,8 +227,12 @@ class Phone {
       this.opening = false;
     }
     this.link.heardNow();
-    // Dropped while subscribing: `disconnected` has it in hand (and its grace clock is running).
-    if (this.gatt !== server) return;
+    // Dropped while subscribing: fail, so the reconnect that `disconnected` started (and found this
+    // connect running) is tried again. A link refused as too small is done.
+    if (this.gatt !== server) {
+      if (this.link.status === 'refused') return;
+      throw new Error('The phone dropped while connecting');
+    }
     // Usable now: the grace clock starts again from the next drop (not from a failed half-open).
     this.lost = false;
     this.droppedAt = null;
