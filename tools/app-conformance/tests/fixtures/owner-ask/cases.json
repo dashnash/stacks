@@ -289,6 +289,19 @@
     ]
    }
   ],
+  "broken-link": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"a-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   },
+   {
+    "project": "broken",
+    "link": "/nonexistent-owner-ask"
+   }
+  ],
   "nosid": [
    {
     "project": "-home-dash-Morpheus-stacks-204-ledger",
@@ -1957,6 +1970,22 @@
    "code": 0
   },
   {
+   "name": "via: a broken link under the root is skipped",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "broken-link",
+   "stdout": "chat:stacks-204-ledger/a-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
    "name": "via: a bad id",
    "argv": [
     "via",
@@ -2005,6 +2034,22 @@
    "stdout": "",
    "stderr": null,
    "code": 2
+  },
+  {
+   "name": "via: --transcripts names a file",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--session",
+    "stacks-204-ledger",
+    "--transcripts",
+    "$ROOT/-home-dash-Morpheus-stacks-204-ledger/sess-a.jsonl"
+   ],
+   "tree": "typed",
+   "stdout": "",
+   "stderr": "owner_ask: no message from the owner in session stacks-204-ledger since d-20261216T0012Z-1a03 under $ROOT/-home-dash-Morpheus-stacks-204-ledger/sess-a.jsonl\n",
+   "code": 1
   }
  ]
 }

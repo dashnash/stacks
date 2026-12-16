@@ -24,7 +24,7 @@
  * 3 via cannot tell which message is the answer.
  */
 import { randomBytes } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -248,7 +248,14 @@ export const ownerLine = (d) => (humanPrompt(d) && !INJECTED_RE.test(lineText(d)
 /** chat:<session>/… names a Morpheus slug (transcripts in <home>-Morpheus-<slug>) or a Claude session id. */
 export const sameSession = (session, projectDir, sessionId) => session === sessionId || projectDir.endsWith(`-Morpheus-${session}`);
 
-const visible = (dir) => readdirSync(dir).filter((n) => !n.startsWith('.')).sort();
+/** A directory's visible names, sorted; none when it cannot be listed (a file, a broken link), as glob does. */
+function visible(dir) {
+  try {
+    return readdirSync(dir).filter((n) => !n.startsWith('.')).sort();
+  } catch {
+    return [];
+  }
+}
 
 /**
  * The owner's first message in `session` at or after `after`, by the ledger's rule: {t, uuid, sid}, and the
@@ -257,10 +264,8 @@ const visible = (dir) => readdirSync(dir).filter((n) => !n.startsWith('.')).sort
 export function answerMessage(session, root, after, only) {
   const firsts = new Map();
   const base = root.startsWith('~') ? homedir() + root.slice(1) : root;
-  if (!existsSync(base)) return null;
   for (const project of visible(base)) {
-    const pdir = join(base, project);
-    if (!statSync(pdir).isDirectory()) continue;
+    const pdir = join(base, project); // a file or a broken link lists nothing
     for (const name of visible(pdir)) {
       if (!name.endsWith('.jsonl')) continue;
       const stem = name.slice(0, -'.jsonl'.length);

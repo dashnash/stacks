@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import { clean, kindClass, KIND_CLASS, KINDS, main, PREFIXED } from '../../../sc
 // What homelab's owner_ask.py printed for each case (fixtures/owner-ask/record.py). The collector in homelab
 // reads the markers both helpers write, so this one must print the same bytes and exit the same way.
 type Case = { name: string; argv: string[]; tree: string | null; stdout: string; stderr: string | null; code: number };
-type Tree = { project: string; file: string; lines: string[] }[];
+type Tree = ({ project: string; file: string; lines: string[] } | { project: string; link: string })[];
 const fixture: { now: string; rand: string; trees: Record<string, Tree>; cases: Case[] } = JSON.parse(
   readFileSync(join(__dirname, 'fixtures/owner-ask/cases.json'), 'utf8'),
 );
@@ -18,9 +18,13 @@ afterAll(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true }))
 function root(tree: Tree): string {
   const r = mkdtempSync(join(tmpdir(), 'owner-ask-'));
   roots.push(r);
-  for (const { project, file, lines } of tree) {
-    mkdirSync(join(r, project), { recursive: true });
-    writeFileSync(join(r, project, `${file}.jsonl`), lines.map((l) => `${l}\n`).join(''));
+  for (const e of tree) {
+    if ('link' in e) {
+      symlinkSync(e.link, join(r, e.project));
+      continue;
+    }
+    mkdirSync(join(r, e.project), { recursive: true });
+    writeFileSync(join(r, e.project, `${e.file}.jsonl`), e.lines.map((l) => `${l}\n`).join(''));
   }
   return r;
 }
@@ -47,7 +51,7 @@ describe('owner-ask.mjs prints what homelab owner_ask.py prints', () => {
 
   it.each(fixture.cases.map((c) => [c.name, c] as const))('%s', (_name, c) => {
     const r = c.tree === null ? null : root(fixture.trees[c.tree]!);
-    const got = run(c.argv.map((a) => (a === '$ROOT' ? r! : a)));
+    const got = run(c.argv.map((a) => (r ? a.replaceAll('$ROOT', r) : a)));
     const fix = (s: string) => (r ? s.replaceAll(r, '$ROOT') : s);
     expect(got.code, 'exit code').toBe(c.code);
     expect(fix(got.stdout), 'stdout').toBe(c.stdout);
@@ -104,8 +108,8 @@ describe('the rule, where agents read it', () => {
     const empty = root([]);
     for (const line of lines) {
       const all = words(line);
-      const to = all.indexOf('>');
-      if (all[2] !== 'via' && all[2] !== 'outcome') expect(all.slice(to), `${line}: the body goes to a file, posted once`).toEqual(['>', '/tmp/owner-ask.md']);
+      const to = all.indexOf('|');
+      if (all[2] !== 'via') expect(all.slice(to), `${line}: the body goes straight to gh, from one run`).toEqual(['|', 'gh', 'issue', 'comment', all[to + 4], '--body-file', '-']);
       const argv = (to < 0 ? all : all.slice(0, to)).slice(2);
       if (argv[0] === 'via') {
         // No transcripts here: the arguments are good if it looked and found no message (1), not refused them (2).

@@ -39,21 +39,21 @@ Post the answer the moment it comes.
 
 1. **Where:** `--ref` is the issue or PR the decision is about, `--repo` is `dashnash/stacks`. `--session`
    is the Morpheus slug (`~/Morpheus/<slug>`), else the Claude session id.
-2. **Run the helper.** Short options, `--rec` one of them, `--why` one clause:
+2. **Run the helper and post its body** in one command, as a comment on `--ref`, as `dashnash-agent` (the
+   ledger reads stacks markers only from that account). Short options, `--rec` one of them, `--why` one
+   clause, then `gh pr comment` on a PR or `gh issue comment` on an issue:
 
    ```bash
-   node scripts/owner-ask.mjs ask --repo dashnash/stacks --ref '#204' --session stacks-204-uploads --kind design-choice --q "Where do uploads live?" --option bucket --option table --rec bucket --why "photos never go in git or a table" > /tmp/owner-ask.md
+   node scripts/owner-ask.mjs ask --repo dashnash/stacks --ref '#204' --session stacks-204-uploads --kind design-choice --q "Where do uploads live?" --option bucket --option table --rec bucket --why "photos never go in git or a table" | gh issue comment 204 --body-file -
    ```
 
-   It writes the comment body to the file, and prints on stderr the ask's id and the second it was
-   asked: keep both. Run it once: each run makes a new id.
-3. **Post that file unchanged** as a comment on `--ref`, as `dashnash-agent` (the ledger reads stacks
-   markers only from that account): `gh issue comment 204 --body-file /tmp/owner-ask.md` (`gh pr comment`
-   on a PR). Never edit a posted marker: the ledger notices, and an edited record counts for nothing.
-4. **Ask in chat in the same words,** recommendation first. With `AskUserQuestion`, put the recommended
+   The body goes straight to the comment, unchanged; the ask's id and the second it was asked print on
+   stderr: keep both. Each run makes a new id, so never post a second run's body, and never edit a
+   posted marker: the ledger notices, and an edited record counts for nothing.
+3. **Ask in chat in the same words,** recommendation first. With `AskUserQuestion`, put the recommended
    option first, marked "(Recommended)", with the same question and options.
 
-- Several questions at once: one `ask` per question. Their bodies can share one comment.
+- Several questions at once: one `ask` per question, each posted as its own comment.
 - Asked in chat before you recorded it: add `--asked <UTC time>` (`2026-12-15T20:12Z`), at most a day back.
 
 ## Answer
@@ -80,10 +80,8 @@ The moment the answer comes, before any other work:
 3. **Record it** on the same issue or PR:
 
    ```bash
-   node scripts/owner-ask.mjs answer --id d-20261215T2012Z-1a03 --answer bucket --match yes --via chat:stacks-204-uploads/63b06834-9933-478c-a37f-7020191e6050 > /tmp/owner-ask.md
+   node scripts/owner-ask.mjs answer --id d-20261215T2012Z-1a03 --answer bucket --match yes --via chat:stacks-204-uploads/63b06834-9933-478c-a37f-7020191e6050 | gh issue comment 204 --body-file -
    ```
-
-   Post the file as in step 3 of Ask.
 
    `--answer` is the option chosen, or a few words of your own. Transcripts are private: never copy the
    owner's chat text into an issue.
@@ -94,7 +92,7 @@ When a bug is traced to a merged PR (the issue or its evidence names the PR; nev
 bug's issue:
 
 ```bash
-node scripts/owner-ask.mjs outcome --pr dashnash/stacks#204 --f F3 --ref dashnash/stacks#210
+node scripts/owner-ask.mjs outcome --pr dashnash/stacks#204 --f F3 --ref dashnash/stacks#210 | gh issue comment 210 --body-file -
 ```
 
 Every decision that PR carries then counts as failed. Only the owner can exclude one (`--exclude`,

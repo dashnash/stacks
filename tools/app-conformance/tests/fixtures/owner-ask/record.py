@@ -91,6 +91,7 @@ TREES = {
                    (MINE, "sess-b"): [typed("e-6", "2026-12-16T00:12:05Z", sid="sess-b")]},
     "resumed": {(MINE, "sess-a"): [typed("u-1", "2026-12-16T00:20:00Z")],
                 (MINE, "sess-f"): [typed("v-2", "2026-12-16T00:21:00Z", sid="sess-old")]},
+    "broken-link": {(MINE, "sess-a"): [typed("a-1", "2026-12-16T00:20:00Z")], ("broken", None): "/nonexistent-owner-ask"},
     "nosid": {(MINE, "sess-g"): [{k: v for k, v in typed("n-1", "2026-12-16T00:20:00Z").items() if k != "sessionId"}]},
     "junk": {(MINE, "sess-a"): ["not json", "[1, 2]", typed("a-1", "2026-12-16T00:20:00Z")]},
 }
@@ -198,11 +199,14 @@ for tree, extra, name in [
     ("resumed", ["--session", "sess-old"], "a session id is looked for in the file of that name"),
     ("nosid", ["--session", "sess-g"], "a line with no session id takes its file's"),
     ("junk", ["--session", SLUG], "lines that are not JSON objects are skipped"),
+    ("broken-link", ["--session", SLUG], "a broken link under the root is skipped"),
     ("typed", ["--session", SLUG, "--id", "d-2026-bad"], "a bad id"),
     ("typed", ["--session", SLUG, "--id", "d-20261216T0012Z-1a03"], "the id given twice: the last counts"),
 ]:
     CASES.append((f"via: {name}", VIA + extra, tree))
 CASES.append(("via: no session", VIA, "typed"))
+CASES.append(("via: --transcripts names a file", ["via", "--id", "d-20261216T0012Z-1a03", "--session", SLUG,
+              "--transcripts", f"$ROOT/{MINE}/sess-a.jsonl"], "typed"))
 
 
 def run(argv, tree):
@@ -210,10 +214,13 @@ def run(argv, tree):
     if tree is not None:
         root = tempfile.mkdtemp(prefix="owner-ask-")
         for (proj, name), lines in TREES[tree].items():
+            if name is None:   # a symlink to `lines`
+                os.symlink(lines, os.path.join(root, proj))
+                continue
             os.makedirs(os.path.join(root, proj), exist_ok=True)
             with open(os.path.join(root, proj, name + ".jsonl"), "w") as fh:
                 fh.write("".join((d if isinstance(d, str) else json.dumps(d)) + "\n" for d in lines))
-    real = [root if a == "$ROOT" else a for a in argv]
+    real = [a.replace("$ROOT", root) if root else a for a in argv]
     lm.now_utc = lambda: datetime.datetime.strptime(NOW, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
     lm.secrets.token_hex = lambda n: "1a03"
     out, err = io.StringIO(), io.StringIO()
@@ -233,7 +240,8 @@ def run(argv, tree):
 cases = []
 for name, argv, tree in CASES:
     cases.append({"name": name, "argv": argv, "tree": tree, **run(argv, tree)})
-trees = {k: [{"project": p, "file": f, "lines": [d if isinstance(d, str) else json.dumps(d) for d in lines]}
+trees = {k: [{"project": p, "link": lines} if f is None else
+             {"project": p, "file": f, "lines": [d if isinstance(d, str) else json.dumps(d) for d in lines]}
              for (p, f), lines in v.items()] for k, v in TREES.items()}
 json.dump({"now": NOW, "rand": "1a03", "trees": trees, "cases": cases}, sys.stdout, indent=1, ensure_ascii=False)
 sys.stdout.write("\n")
