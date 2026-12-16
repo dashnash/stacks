@@ -76,6 +76,19 @@ describe('LocalLinkHost refusals', () => {
   });
 });
 
+describe('LocalLinkHost: a pause between admit tries', () => {
+  it('a pause during a busy retry\'s wait is applied once seated: paused, the seat\'s grace running', () => {
+    const dropped: string[] = [];
+    const seat = (): AdmitResult => ({ ...seated(), connection: { input: () => {}, message: () => {}, dropped: () => dropped.push('dropped') } as unknown as PlayerConnection });
+    const t = rig([{ refused: 'busy' }, seat()]);
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    t.say({ pause: true });
+    t.pass(2000);
+    expect(t.host.status).toBe('paused');
+    expect(dropped).toEqual(['dropped']);
+  });
+});
+
 describe('LocalLinkHost: goodbye', () => {
   it('a long "game over" goes out whole before "bye" (control would otherwise overtake it), then the link closes', async () => {
     let link!: PlayerLink;

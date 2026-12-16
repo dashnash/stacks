@@ -358,12 +358,17 @@ export class LocalLinkHost {
       return;
     }
     if (paused) {
-      if (!a.connection) return;
+      // Not seated yet (between admit tries, or before the ticket hello): applied once it is.
+      if (!a.connection) {
+        a.pauseAsked = true;
+        return;
+      }
       a.connection.dropped();
       a.connection = null;
       this.setStatus('paused');
       return;
     }
+    a.pauseAsked = false;
     if (a.connection || a.admitting || !this.resume) return;
     // Back: take the seat again on this same connection (the phone gets `welcome` with rejoined).
     this.hello(a, { resume: this.resume });
