@@ -285,8 +285,14 @@ extension BleServer: CBPeripheralManagerDelegate {
     nonisolated func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral, didSubscribeTo characteristic: CBCharacteristic) {
         MainActor.assumeIsolated {
             guard let s = session, characteristic.uuid == CBUUID(string: BleWire.up) else { return }
-            // One desktop at a time: a second one gets nothing.
-            if let current = self.central, current.identifier != central.identifier { return }
+            // One desktop at a time: a second one hears it's busy (final: it doesn't reconnect) and
+            // nothing more. A peripheral can't disconnect a central; the screen hangs up on this.
+            if let current = self.central, current.identifier != central.identifier {
+                for f in BleWire.busyFrames(frameBytes: central.maximumUpdateValueLength) {
+                    if !peripheral.updateValue(Data(f), for: characteristic as! CBMutableCharacteristic, onSubscribedCentrals: [central]) { break }
+                }
+                return
+            }
             self.central = central
             heldFrame = nil
             peripheral.stopAdvertising()

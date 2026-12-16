@@ -79,6 +79,13 @@ public enum BleWire {
         return Header(ch: ch, first: flags & first != 0, last: flags & last != 0, seq: Int(frame[1]) | Int(frame[2]) << 8)
     }
 
+    /// What a phone already serving one desktop says to a second one that subscribes: the first
+    /// (and only) control message of that connection, `{"refused":"busy"}`. The screen takes it as
+    /// final and doesn't reconnect.
+    public static func busyFrames(frameBytes: Int) -> [[UInt8]] {
+        encodeFrames(.control, seq: 0, text: #"{"refused":"busy"}"#, frameBytes: clampFrameBytes(frameBytes))
+    }
+
     /// A control message as an object, or nil.
     public static func readControl(_ text: String) -> [String: JSONValue]? {
         guard let data = text.data(using: .utf8), case .object(let o)? = try? JSONDecoder().decode(JSONValue.self, from: data) else { return nil }
