@@ -328,7 +328,8 @@ export class DemoGames implements Games {
   /** Let phones join the room over the demo's Bluetooth: `useLocalPhones(roomId)` in this tab. */
   private async hostPhones(roomId: string, server: RoomServer<any, any, any>): Promise<void> {
     const meta = await this.opts.store.get<Item & { code?: string }>(roomKeys.meta(roomId).PK, roomKeys.meta(roomId).SK);
-    if (!meta?.code || this.closed) return;
+    // The room may have ended while we read it: then there is nothing to host (and no cleanup to come).
+    if (!meta?.code || this.closed || this.servers.get(roomId) !== server) return;
     const bluetooth = fakeBluetooth({ radio: demoRadio(this.opts.slug) });
     const host = new BleHost({ server, roomCode: meta.code, bluetooth, log: (m, d) => console.debug(`[demo bluetooth ${roomId}] ${m}`, d ?? '') });
     const off = registerLocalPhones(roomId, {

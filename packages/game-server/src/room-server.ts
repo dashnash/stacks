@@ -384,13 +384,18 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
       if (seated.refused !== undefined) return { refused: seated.refused };
       player = seated.player;
     }
+    // Signed first: from `connect` on, the game talks on the link (`welcome`), and the resume
+    // token must already be on its way (control goes ahead of events), so no drop leaves a
+    // seated phone without it.
+    const resume = await signHmacToken(RESUME_PREFIX, this.resumeKey, { r: this.opts.roomId, ...player });
+    if (this.host !== host || host.ended) return { refused: 'ended' };
     const result = host.connect(player, link);
     if ('refused' in result) {
       if (result.refused !== 'ended') this.forgetSeat(player);
       return { refused: result.refused };
     }
     this.direct.set(player.id, link);
-    return { connection: result, player, resume: await signHmacToken(RESUME_PREFIX, this.resumeKey, { r: this.opts.roomId, ...player }) };
+    return { connection: result, player, resume };
   }
 
   /** A link from `admit` closed (or was replaced): stop tracking it. */

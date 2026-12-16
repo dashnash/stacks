@@ -133,6 +133,11 @@ interface JoinResponse {
 
 /** While the server is starting, ask again this often (the room channel normally says so first). */
 export const STARTING_POLL_MS = 5000;
+/**
+ * A local room's phone that isn't live asks the API this often whether the room is still on: the
+ * screen can't tell a phone it can't reach (tab closed, the phone away past its grace).
+ */
+export const LOCAL_CHECK_MS = 15_000;
 /** How long one connection attempt may take, signaling to "welcome". */
 export const ATTEMPT_TIMEOUT_MS = 15_000;
 /** A "disconnected" peer gets this long to recover before the room reconnects. */
@@ -180,7 +185,8 @@ export class GameRoomClient {
   private meLive = false;
   private serverLive = false;
   private whenSignalingLive: (() => void) | null = null;
-  private timers: Record<'poll' | 'attempt' | 'retry' | 'ping' | 'grace', ReturnType<typeof setTimeout> | undefined> = {
+  private timers: Record<'poll' | 'attempt' | 'retry' | 'ping' | 'grace' | 'local', ReturnType<typeof setTimeout> | undefined> = {
+    local: undefined,
     poll: undefined,
     attempt: undefined,
     retry: undefined,
@@ -425,6 +431,16 @@ export class GameRoomClient {
       },
     });
     this.localLink = link;
+    this.watchLocal();
+  }
+
+  private watchLocal(): void {
+    this.clearTimer('local');
+    this.timers.local = setTimeout(() => {
+      if (this.stopped || !this.localLink || this.snapshot.status === 'ended' || this.snapshot.status === 'offline') return;
+      if (this.snapshot.status !== 'live') void this.check();
+      this.watchLocal();
+    }, LOCAL_CHECK_MS);
   }
 
   /** The ticket from `join`, fetched again when it is about to expire and the network allows. */

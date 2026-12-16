@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { encodeFrames, FrameReader, readControl, type BleChannel } from '@stacks/native';
-import { LocalLinkHost, type AdmitResult, type PlayerConnection } from '../src/index';
+import { LocalLinkHost, type AdmitResult, type PlayerConnection, type PlayerLink } from '../src/index';
 
 /** A LocalLinkHost with a hand-run clock and admit, and the phone's end done by hand. */
-function rig(answers: AdmitResult[]) {
+function rig(answers: (AdmitResult | ((link: PlayerLink) => Promise<AdmitResult>))[]) {
   let now = 0;
   const timers: { at: number; fn: () => void }[] = [];
   const hellos: unknown[] = [];
   const host = new LocalLinkHost({
-    admit: (hello) => {
+    admit: (hello, link) => {
       hellos.push(hello);
-      return answers.shift() ?? { refused: 'error' };
+      const a = answers.shift() ?? { refused: 'error' };
+      return typeof a === 'function' ? a(link) : a;
     },
     now: () => now,
     later: (ms, fn) => void timers.push({ at: now + ms, fn }),
@@ -30,7 +31,10 @@ function rig(answers: AdmitResult[]) {
     while (timers.length && timers[0]!.at <= now) timers.shift()!.fn();
     for (let f = host.nextFrame(); f; f = host.nextFrame()) reader.push(f);
   };
-  return { host, hellos, got, say, pass, closed: () => closed };
+  const drain = () => {
+    for (let f = host.nextFrame(); f; f = host.nextFrame()) reader.push(f);
+  };
+  return { host, hellos, got, say, pass, drain, closed: () => closed };
 }
 
 const seated = (): AdmitResult => ({
@@ -69,5 +73,46 @@ describe('LocalLinkHost refusals', () => {
     expect(t.host).toMatchObject({ status: 'refused', refusal: 'ticket' });
     t.pass(1000);
     expect(t.closed()).toBe(true);
+  });
+});
+
+describe('LocalLinkHost while a hello is being admitted', () => {
+  /** An admit that seats at once (the room says welcome) but answers later, as RoomServer's does. */
+  function slowAdmit() {
+    let answer!: () => void;
+    const dropped: string[] = [];
+    const fn = (link: PlayerLink) =>
+      new Promise<AdmitResult>((resolve) => {
+        link.event(JSON.stringify({ welcome: { rejoined: false } }));
+        answer = () => resolve({ ...seated(), connection: { input: () => {}, message: () => {}, dropped: () => void dropped.push('dropped') } as unknown as PlayerConnection });
+      });
+    return { fn, answer: () => answer(), dropped };
+  }
+
+  it('the resume token reaches the phone before welcome', async () => {
+    const slow = slowAdmit();
+    const t = rig([slow.fn]);
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    expect(t.got).toEqual([]);
+    slow.answer();
+    await Promise.resolve();
+    await Promise.resolve();
+    t.drain();
+    expect(t.got).toEqual([
+      ['control', { resume: 'sgr1.new' }],
+      ['event', { welcome: { rejoined: false } }],
+    ]);
+  });
+
+  it('a pause that arrives meanwhile is applied once seated: paused, and the grace runs', async () => {
+    const slow = slowAdmit();
+    const t = rig([slow.fn]);
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    t.say({ pause: true });
+    slow.answer();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(t.host.status).toBe('paused');
+    expect(slow.dropped).toEqual(['dropped']);
   });
 });

@@ -15,6 +15,7 @@ import {
 } from '@stacks/native';
 import {
   GameRoomClient,
+  LOCAL_CHECK_MS,
   nativeLocalLink,
   registerLocalPhones,
   useLocalPhones,
@@ -198,9 +199,10 @@ describe('GameRoomClient in a local room', () => {
     const changes: GameRoomSnapshot[] = [];
     const states: unknown[] = [];
     let joins = 0;
+    const roomStatus = { current: 'open' };
     const signaling: GameSignaling = { listen: () => () => {}, sender: () => ({ publish: async () => {}, close: () => {} }) };
     const api = {
-      get: vi.fn(async () => ({ room: { id: 'r1', status: 'open', code: 'K7RM', ...(opts.roomHost ? { host: opts.roomHost } : {}) } })),
+      get: vi.fn(async () => ({ room: { id: 'r1', status: roomStatus.current, code: 'K7RM', ...(opts.roomHost ? { host: opts.roomHost } : {}) } })),
       post: vi.fn(async (path: string) =>
         path.endsWith('/join')
           ? {
@@ -227,7 +229,7 @@ describe('GameRoomClient in a local room', () => {
       onEvent: () => {},
       onChange: (s) => changes.push(s),
     });
-    return { client, local, changes, states, api, createPeer, start: async () => (client.start(), await wait(0)) };
+    return { client, local, changes, states, api, createPeer, roomStatus, start: async () => (client.start(), await wait(0)) };
   }
 
   it('joins through the API once, then goes over the local link and never opens WebRTC', async () => {
@@ -276,6 +278,27 @@ describe('GameRoomClient in a local room', () => {
     expect(t.client.current).toMatchObject({ status: 'connecting', local: { status: 'away', detail: 'out of range' } });
     link.opts.events.onMessage('event', welcome(true));
     expect(t.client.current.status).toBe('live');
+  });
+
+  it('not live, it asks the API now and then: a room that ended while the screen was out of reach ends here too', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const gets = t.api.get.mock.calls.length;
+    await wait(LOCAL_CHECK_MS);
+    expect(t.api.get.mock.calls.length).toBe(gets + 1);
+    expect(t.client.current.status).toBe('connecting');
+    t.roomStatus.current = 'ended';
+    await wait(LOCAL_CHECK_MS);
+    expect(t.client.current.status).toBe('ended');
+  });
+
+  it('live, it leaves the API alone', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    t.local.made[0]!.opts.events.onMessage('event', JSON.stringify({ welcome: { you: { id: 'u_ann~gun', name: 'Ann' }, players: [], tickHz: 60, rejoined: false } }));
+    const gets = t.api.get.mock.calls.length;
+    await wait(LOCAL_CHECK_MS * 3);
+    expect(t.api.get.mock.calls.length).toBe(gets);
   });
 
   it('refusals: full and seats are offline, ended is ended', async () => {

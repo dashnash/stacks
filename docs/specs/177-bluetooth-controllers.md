@@ -396,13 +396,13 @@ already runs `RoomServer` in a tab) and in `@stacks/testing`.
   - Whether the chooser or GATT shows the phone's own name ("Dash's iPhone") is **[device] A3**. If it does, we can't change it (the GAP name belongs to iOS), and the spec says so in the UI copy.
 - **Before seating**, any nearby central can connect to a phone that is serving. What it can do:
   - Read `info`, which holds no personal data.
-  - Subscribe to `up` and receive the phone's `hello`, which carries **the ticket**. A rogue central can therefore take the ticket. It is signed for **this room, this user and this device, for 60 s** (5 minutes with D4). To use it, the thief must either be picked in the real screen's chooser, or join over WebRTC if the room allows it. Either way they get one seat in a room the person is already standing next to, and they can't act as anyone else in any other room.
+  - Subscribe to `up` and receive the phone's `hello`, which carries **the ticket**. A rogue central can therefore take the ticket. It is signed for **this room, this user and this device, for 60 s** (5 minutes with D4). To use it, the thief must either be picked in the real screen's chooser, or join over WebRTC if the room allows it. Either way they get **that person's own seat** (the ticket names the user and device): they play as that person in this room, and over WebRTC the real phone is pushed off its seat (a newer connection for a seat replaces the older one), which the person sees at once. They can't act as anyone in any other room, or as anyone else in this one. *(Corrected 2026-12-15 after code review of #210; earlier text said "one seat", which understated it.)*
   - The phone serves only one central. If a rogue one subscribes first, the real screen sees `busy`, and the phone shows "Connected to another computer. Stop?". That is denial of service, not access.
 - **After seating**, a rogue central can't inject anything into the real game. The game's input arrives only from the screen's own GATT connection to that phone, which a third device can't write into. A rogue *peripheral* (a fake phone) needs a valid ticket and has to be picked in the chooser.
 - **On the air:** without pairing, BLE traffic is not encrypted. Someone sniffing nearby could read motion, scores and the roster's **display names**. That is the same information a person standing behind the player sees on the screen.
 - **Why the ticket is enough** (decision D9):
   - Seating needs a ticket signed by the API for this user, room and device, checked by the host exactly as for WebRTC (tested).
-  - The remaining risks are a nearby rogue device taking one seat in a room the person is at, or reading on-screen information.
+  - The remaining risks are a nearby rogue device taking the person's own seat in a room they are at (for the ticket's life), or reading on-screen information.
   - Pairing (`.writeEncryptionRequired`, [`CBAttributePermissions`](https://developer.apple.com/documentation/corebluetooth/cbattributepermissions)) would encrypt the link. But it adds a system pairing dialog on both devices, and Windows and Linux "need to explicitly pair when a read/write fails due to an authentication error" (Chromium `content/browser/bluetooth/README.md`). Just Works pairing also doesn't stop an active attacker.
   - An alternative is a key from the QR (decision D9 option B). The screen's QR carries a one-time key `k` in the URL fragment (never sent to the server). The phone sends its ticket only after the central proves it knows `k`, and both sides could encrypt frames with it (AES-GCM: WebCrypto and CryptoKit). It stops ticket theft and sniffing, but typed room codes then lose Local.
 - **No personal data is stored.** Nothing about Bluetooth is saved on either side. The resume token lives in memory only.
@@ -500,7 +500,7 @@ here for the record.
    - (b) Not sensitive.
    - (c) Implied by `hosts: ['local']`, with no `native` entry.
 9. **D9 — Link security.**
-   - **(a, Rec.)** Ticket plus resume token, with no pairing or encryption. The risks are written down above: a rogue device nearby could take the ticket for one seat in this room, or read the on-screen information.
+   - **(a, Rec.)** Ticket plus resume token, with no pairing or encryption. The risks are written down above: a rogue device nearby could take the ticket and play as that person in this room (pushing their phone off its seat), or read the on-screen information.
    - (b) Add the QR key: mutual proof before the ticket is sent, and AES-GCM frames. Typed codes then lose Local.
    - (c) BLE pairing (encrypted characteristics), with a system dialog on each first connection.
 10. **D10 — Purpose string.** Approve *"Apps you use in DashyHQ can use Bluetooth to connect your phone to a game on a nearby computer."*, or give a new wording.

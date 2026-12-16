@@ -74,6 +74,8 @@ interface Attached {
   link: PlayerLink | null;
   connection: PlayerConnection | null;
   admitting: boolean;
+  /** `{ pause: true }` came while a hello was being admitted: apply it once seated. */
+  pauseAsked: boolean;
   lastSent: number;
   lastHeard: number;
   lastState: number;
@@ -118,6 +120,7 @@ export class LocalLinkHost {
       link: null,
       connection: null,
       admitting: false,
+      pauseAsked: false,
       lastSent: now,
       lastHeard: now,
       lastState: -Infinity,
@@ -150,7 +153,9 @@ export class LocalLinkHost {
   /** The next frame for the phone, or null. Call while the link has room (after `onReady`). */
   nextFrame(): Uint8Array | null {
     const a = this.current;
-    if (!a || a.gone) return null;
+    // Nothing while a hello is being admitted: the room says `welcome` as it seats the phone, and
+    // the resume token (queued once admit answers) must go first.
+    if (!a || a.gone || a.admitting) return null;
     const frame = a.outbox.next();
     if (frame) {
       a.lastSent = this.now();
@@ -308,11 +313,23 @@ export class LocalLinkHost {
     this.refusal = null;
     // Control frames go ahead of events, so the phone has its resume token before `welcome`.
     this.control(a, { resume: result.resume });
+    if (a.pauseAsked) {
+      // It went to the background while being seated: the grace starts now.
+      a.pauseAsked = false;
+      a.connection.dropped();
+      a.connection = null;
+      this.setStatus('paused');
+      return;
+    }
     this.setStatus('live');
   }
 
   /** The app went to the background (or came back) and said so: the seat's grace runs meanwhile. */
   private pause(a: Attached, paused: boolean): void {
+    if (a.admitting) {
+      a.pauseAsked = paused;
+      return;
+    }
     if (paused) {
       if (!a.connection) return;
       a.connection.dropped();
