@@ -417,18 +417,27 @@ export class LocalLinkHost {
       },
       event: (json) => {
         if (a.gone) return;
-        if (json.startsWith('{"over"')) a.saidOver = true;
+        const over = json.startsWith('{"over"');
         // Over LOCAL_EVENT_MAX_BYTES it isn't sent (logged), and the link stays: that leaves room in
         // the 64 KB queue for the rest, "game over" too (WebRTC carries it; keep events small).
         const bytes = encodeText(json).length;
         if (bytes > LOCAL_EVENT_MAX_BYTES) {
           this.log(`an event of ${bytes} bytes is too large for a Bluetooth phone: not sent`);
-          return;
+          if (!over) return;
+          // "game over" still goes, without its results (the phone's page can fetch those).
+          let reason = 'ended';
+          try {
+            reason = String((JSON.parse(json) as { over: { reason?: unknown } }).over.reason ?? 'ended');
+          } catch {
+            // keep 'ended'
+          }
+          json = JSON.stringify({ over: { reason } });
         }
         if (!a.outbox.push('event', json)) {
           this.log('local link backed up');
           return this.drop(a, 'backed up');
         }
+        if (over) a.saidOver = true;
         this.opts.onReady?.();
       },
       close: () => {

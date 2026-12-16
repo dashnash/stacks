@@ -145,6 +145,8 @@ export const LOCAL_SCREEN_GIVE_UP_MS = 120_000;
 /** While a local room's phone waits, its ticket is fetched again when less than this is left (spec: every 45 s of a 60 s ticket). */
 /** How long a hello waits for a new ticket before trying the one it has. */
 const TICKET_FETCH_WAIT_MS = 3000;
+/** How long a hello with no ticket in hand waits for one (under the screen's 10 s hello wait). */
+const TICKET_FETCH_ALONE_MS = 8000;
 const TICKET_REFRESH_LEFT_MS = 20_000;
 /** How long one connection attempt may take, signaling to "welcome". */
 export const ATTEMPT_TIMEOUT_MS = 15_000;
@@ -507,7 +509,9 @@ export class GameRoomClient {
         this.lastJoin = { ticket: join.ticket, expiresAt: join.expiresAt ? Date.parse(join.expiresAt) : Date.now() + 60_000 };
         return join;
       });
-      const join = await Promise.race([fetching, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), TICKET_FETCH_WAIT_MS))]);
+      // With one in hand, 3 s, then that one; with none, nearly the screen's 10 s hello wait.
+      const wait = last ? TICKET_FETCH_WAIT_MS : TICKET_FETCH_ALONE_MS;
+      const join = await Promise.race([fetching, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), wait))]);
       return join.ticket;
     } catch {
       // Offline: the old one may still do; the host says `ticket` if not.

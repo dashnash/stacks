@@ -136,6 +136,14 @@ describe('LocalLinkHost: the seat taken over', () => {
     expect(t.got).toEqual([['event', { over: { reason: 'replaced' } }], ['control', { bye: true }]]);
   });
 
+  it('a "game over" too large for the link still goes, without its results; no "replaced" after it', async () => {
+    const { t, link } = await seatedRig();
+    link().event(JSON.stringify({ over: { reason: 'time_limit', results: 'r'.repeat(20_000) } }));
+    link().close();
+    for (let i = 0; i < 40 && !t.closed(); i++) t.pass(20);
+    expect(t.got).toEqual([['event', { over: { reason: 'time_limit' } }], ['control', { bye: true }]]);
+  });
+
   it('closed after its own "game over" (left): just the one', async () => {
     const { t, link } = await seatedRig();
     link().event(JSON.stringify({ over: { reason: 'left' } }));
