@@ -287,14 +287,19 @@ export class GameRoomClient {
   // --- room status ----------------------------------------------------------------------------
 
   /** Ask the API where the room stands and act on it. */
-  private async check(): Promise<void> {
+  /**
+   * `background`: the local room's own check while it waits for the screen. Only "ended" counts:
+   * the Bluetooth link needs no network or session, so failures change nothing and it doesn't poll
+   * (its own 15 s watch is the pace).
+   */
+  private async check(background = false): Promise<void> {
     if (this.stopped || this.snapshot.status === 'ended') return;
-    this.clearTimer('poll');
+    if (!background) this.clearTimer('poll');
     let room: Room;
     try {
       room = (await this.opts.api.get<{ room: Room }>(`/rooms/${this.opts.roomId}`)).room;
     } catch (err) {
-      if (this.stopped) return;
+      if (this.stopped || background) return;
       if (err instanceof ApiError && err.status === 404) return this.offline('not_found');
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return this.offline('signed_out');
       this.timers.poll = setTimeout(() => void this.check(), STARTING_POLL_MS);
@@ -302,6 +307,7 @@ export class GameRoomClient {
     }
     if (this.stopped) return;
     if (room.status === 'ended') return this.ended({ reason: room.endedReason ?? 'ended', ...(room.results !== undefined ? { results: room.results } : {}) });
+    if (background) return;
     if (room.status === 'open') {
       if (this.snapshot.status === 'starting') void this.connect();
       return;
@@ -468,7 +474,7 @@ export class GameRoomClient {
     this.timers.local = setTimeout(() => {
       if (this.stopped || !this.localLink || this.snapshot.status === 'ended' || this.snapshot.status === 'offline') return;
       if (this.snapshot.status !== 'live') {
-        void this.check();
+        void this.check(true);
         // Keep a good ticket while waiting for the screen, so going offline later still leaves one.
         const last = this.lastJoin;
         if (last && last.expiresAt - Date.now() < TICKET_REFRESH_LEFT_MS) void this.freshTicket(true).catch(() => {});

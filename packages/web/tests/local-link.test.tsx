@@ -14,6 +14,7 @@ import {
   type BleChannel,
 } from '@stacks/native';
 import {
+  ApiError,
   GameRoomClient,
   LOCAL_CHECK_MS,
   LOCAL_SCREEN_GRACE_MS,
@@ -337,6 +338,25 @@ describe('GameRoomClient in a local room', () => {
     l2.opts.events.onMessage('event', welcome(true));
     await wait(LOCAL_SCREEN_GRACE_MS);
     expect(u.client.current.status).toBe('live');
+  });
+
+  it('with no network, the wait for the screen does not start polling, and a lapsed session later does not end a live game', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const link = t.local.made[0]!;
+    const gets = () => t.api.get.mock.calls.length;
+    t.api.get.mockRejectedValue(new Error('offline'));
+    const before = gets();
+    await wait(LOCAL_CHECK_MS);
+    expect(gets()).toBe(before + 1);
+    // No 5 s poll chain behind it: the next look is the next 15 s watch.
+    await wait(LOCAL_CHECK_MS - 1000);
+    expect(gets()).toBe(before + 1);
+    link.opts.events.onMessage('event', JSON.stringify({ welcome: { you: { id: 'u_ann~gun', name: 'Ann' }, players: [], tickHz: 60, rejoined: false } }));
+    expect(t.client.current.status).toBe('live');
+    t.api.get.mockRejectedValue(new ApiError(401, 'signed out', 'UNAUTHORIZED'));
+    await wait(LOCAL_CHECK_MS * 4);
+    expect(t.client.current.status).toBe('live');
   });
 
   it('while waiting for the screen, the ticket is fetched again before it runs out (spec: every 45 s of 60)', async () => {
