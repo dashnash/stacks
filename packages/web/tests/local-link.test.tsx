@@ -58,7 +58,7 @@ async function screenSide(bluetooth: ReturnType<typeof fakeBluetooth>, code: str
   return { device, server, got, send };
 }
 
-function phone(opts: { version?: string } = {}) {
+function phone(opts: { version?: string; ticket?: () => Promise<string> } = {}) {
   const radio = memoryRadio();
   const app = fakeBle({ radio });
   const page: Record<string, unknown> = {};
@@ -68,7 +68,7 @@ function phone(opts: { version?: string } = {}) {
   let tickets = 0;
   const link = nativeLocalLink(getNative(page as never))({
     roomCode: 'K7RM',
-    ticket: async () => `ticket-${++tickets}`,
+    ticket: opts.ticket ?? (async () => `ticket-${++tickets}`),
     events: { onMessage: (ch, d) => messages.push([ch, JSON.parse(d)]), onStatus: (s, d) => statuses.push([s, d]) },
   });
   return { radio, app, link, statuses, messages, bluetooth: fakeBluetooth({ radio }) };
@@ -116,6 +116,17 @@ describe('nativeLocalLink (the phone\'s end, #177)', () => {
     await wait(50);
     expect(s.got.at(-1)).toEqual(['control', { hello: { ticket: 'ticket-2' } }]);
     expect(p.statuses.some(([st]) => st === 'refused')).toBe(false);
+  });
+
+  it('no ticket to say hello with: refused, and the screen\'s hang-up after it is not "away"', async () => {
+    const p = phone({ ticket: async () => Promise.reject(new Error('offline')) });
+    await wait(500);
+    const s = await screenSide(p.bluetooth, 'K7RM');
+    await wait(50);
+    expect(p.statuses.at(-1)).toEqual(['refused', 'ticket']);
+    s.server.disconnect();
+    await wait(50);
+    expect(p.statuses.at(-1)).toEqual(['refused', 'ticket']);
   });
 
   it('a ticket refused, with no resume held, is final: told why, and the page still says so after the hang-up', async () => {

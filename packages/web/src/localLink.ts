@@ -72,7 +72,11 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
         connected = true;
         refused = false;
         events.onStatus('connected');
-        hello().catch(() => events.onStatus('refused', 'ticket'));
+        hello().catch(() => {
+          // No ticket to say hello with: the hang-up that follows is this, not "away".
+          refused = true;
+          events.onStatus('refused', 'ticket');
+        });
       } else if (e.type === 'disconnected') {
         connected = false;
         if (e.reason !== 'stopped' && !refused) events.onStatus('away', e.reason);
@@ -88,7 +92,11 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
           if (c.refused === 'ticket') resume = null;
           // The seat behind the resume token is gone: join again with the ticket, same connection.
           if (c.refused === 'ticket' && hadResume) {
-            hello().catch(() => events.onStatus('refused', 'ticket'));
+            hello().catch(() => {
+          // No ticket to say hello with: the hang-up that follows is this, not "away".
+          refused = true;
+          events.onStatus('refused', 'ticket');
+        });
             return;
           }
           refused = true;

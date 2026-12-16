@@ -140,6 +140,24 @@ describe('LocalLinkHost: a phone that never says hello', () => {
     expect(t.host).toMatchObject({ status: 'refused', refusal: 'hello' });
   });
 
+  it('a phone holding a seat that says nothing (its page asleep in the background) is hung up, but not refused: its grace runs on', async () => {
+    const t = rig([async () => seated()]);
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(t.host.status).toBe('live');
+    // The screen reconnects; the page can't say hello yet.
+    t.host.detach('disconnected');
+    t.host.attach(182, () => {});
+    for (let s = 0; s < HELLO_WAIT_MS / 1000 + 2; s++) {
+      t.pass(1000);
+      t.host.heardNow();
+      t.host.tick();
+    }
+    expect(t.host.status).not.toBe('refused');
+    expect(t.host.refusal).toBeNull();
+  });
+
   it('after a resume refused as `ticket`, the phone has the same while again for its ticket hello', () => {
     const t = rig([{ refused: 'ticket' }]);
     t.pass(HELLO_WAIT_MS - 1000);

@@ -24,7 +24,7 @@ import {
   readControl,
   type BleChannel,
 } from './ble-wire';
-import type { FakeContext, FakeHandlers } from './index';
+import { NativeError, type FakeContext, type FakeHandlers } from './index';
 
 /** CoreBluetooth's `CBManagerState`, by name. */
 export type BleState = 'unknown' | 'resetting' | 'unsupported' | 'unauthorized' | 'poweredOff' | 'poweredOn';
@@ -297,6 +297,8 @@ export function fakeBle(opts: FakeBleOptions) {
       return { permission: authorization === 'allowed' ? 'granted' : 'denied' };
     },
     'ble.serve': ({ name, channel }, ctx) => {
+      // As the app: no serving without Bluetooth permission (the page shows bluetooth_denied).
+      if (authorization !== 'allowed') throw new NativeError('forbidden', 'Bluetooth permission is not granted');
       stop();
       const s: Serving = {
         channel: typeof channel === 'string' && BLE_CHANNEL.test(channel) ? channel : `ble-${next++}`,

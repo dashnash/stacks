@@ -50,9 +50,6 @@
         "bye": true
       },
       {
-        "refused": "busy"
-      },
-      {
         "k": 1
       }
     ],
@@ -68,6 +65,9 @@
       },
       {
         "bye": true
+      },
+      {
+        "refused": "busy"
       }
     ]
   },

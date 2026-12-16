@@ -135,6 +135,11 @@ describe('native.ble', () => {
     expect(fake.log.map((l) => l.name)).toContain('ble.send');
   });
 
+  it('does not serve without Bluetooth permission: forbidden, as the app answers', async () => {
+    const { native } = rig({ authorization: 'denied' });
+    await expect(native.ble.serve({ name: 'DQK7RM', onEvent: () => {} }).ready).rejects.toMatchObject({ code: 'forbidden' });
+  });
+
   it('refuses a name that is not DQ and a room code', async () => {
     const { native } = rig();
     await expect(native.ble.serve({ name: 'Ann’s phone', onEvent: () => {} }).ready).rejects.toBeInstanceOf(NativeError);

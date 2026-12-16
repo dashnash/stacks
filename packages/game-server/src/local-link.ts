@@ -219,11 +219,16 @@ export class LocalLinkHost {
         this.log('local link silent');
         this.drop(a, 'silent');
       } else if (now > a.helloBy) {
-        // Final (no reconnecting every 10 s): it has nothing to say; added again once it can.
         this.log('local link: no hello');
-        this.refusal = 'hello';
-        this.setStatus('refused');
-        this.drop(a, 'no hello');
+        if (this.resume) {
+          // It holds a seat (its page asleep in the background, say): not final, within its grace.
+          this.drop(a, 'no hello');
+        } else {
+          // Never seated: final (no reconnecting every 10 s); added again once it can say hello.
+          this.refusal = 'hello';
+          this.setStatus('refused');
+          this.drop(a, 'no hello');
+        }
       } else if (now - a.lastSent >= KEEPALIVE_MS && (!a.outbox.pending || a.admitting)) this.control(a, { k: 1 });
     }
     if (now - this.statsAt >= 1000) {
