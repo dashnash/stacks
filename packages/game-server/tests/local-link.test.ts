@@ -112,6 +112,39 @@ describe('LocalLinkHost: goodbye', () => {
   });
 });
 
+describe('LocalLinkHost: the seat taken over', () => {
+  async function seatedRig() {
+    let link!: PlayerLink;
+    const t = rig([
+      async (l) => {
+        link = l;
+        return seated();
+      },
+    ]);
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    await Promise.resolve();
+    await Promise.resolve();
+    t.drain();
+    t.got.length = 0;
+    return { t, link: () => link };
+  }
+
+  it('closed by the game with no "game over" (another connection took the seat): the phone hears "replaced", then bye', async () => {
+    const { t, link } = await seatedRig();
+    link().close();
+    for (let i = 0; i < 40 && !t.closed(); i++) t.pass(20);
+    expect(t.got).toEqual([['event', { over: { reason: 'replaced' } }], ['control', { bye: true }]]);
+  });
+
+  it('closed after its own "game over" (left): just the one', async () => {
+    const { t, link } = await seatedRig();
+    link().event(JSON.stringify({ over: { reason: 'left' } }));
+    link().close();
+    for (let i = 0; i < 40 && !t.closed(); i++) t.pass(20);
+    expect(t.got).toEqual([['event', { over: { reason: 'left' } }], ['control', { bye: true }]]);
+  });
+});
+
 describe('LocalLinkHost: what a Bluetooth link does not carry', () => {
   it('an event over 48 KB is not sent (the phone would skip it), and the link stays up', async () => {
     let link!: PlayerLink;

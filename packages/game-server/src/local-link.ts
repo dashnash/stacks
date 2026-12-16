@@ -88,6 +88,8 @@ interface Attached {
   helloBy: number;
   /** Saying goodbye (bye after the events, then close). */
   closing: boolean;
+  /** "game over" went out on this link. */
+  saidOver: boolean;
   gone: boolean;
 }
 
@@ -135,6 +137,7 @@ export class LocalLinkHost {
       nextState: -Infinity,
       helloBy: now + HELLO_WAIT_MS,
       closing: false,
+      saidOver: false,
       gone: false,
     };
     a.reader = new FrameReader({
@@ -413,6 +416,7 @@ export class LocalLinkHost {
       },
       event: (json) => {
         if (a.gone) return;
+        if (json.startsWith('{"over"')) a.saidOver = true;
         // Over what a phone takes (MAX_MESSAGE_BYTES), it would be skipped there anyway: say so here,
         // and keep the link (WebRTC carries it; keep events under 48 KB for Bluetooth phones).
         const bytes = encodeText(json).length;
@@ -428,8 +432,13 @@ export class LocalLinkHost {
       },
       close: () => {
         if (a.gone) return;
-        // The room let this seat go, or another connection took it over.
+        // The room let this seat go (it sent "game over" first), or another connection took it over:
+        // then the phone hears that, rather than a bare goodbye it would take for "away".
         if (this.status !== 'refused') this.setStatus('closed');
+        if (!a.saidOver && this.status !== 'refused') {
+          a.saidOver = true;
+          a.outbox.push('event', JSON.stringify({ over: { reason: 'replaced' } }));
+        }
         this.goodbye(a);
       },
     };

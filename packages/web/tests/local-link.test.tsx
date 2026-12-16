@@ -19,6 +19,7 @@ import {
   GameRoomClient,
   LOCAL_CHECK_MS,
   LOCAL_PERMISSION_CHECK_MS,
+  LOCAL_SCREEN_GIVE_UP_MS,
   LOCAL_SCREEN_GRACE_MS,
   nativeLocalLink,
   registerLocalPhones,
@@ -355,16 +356,17 @@ describe('GameRoomClient in a local room', () => {
     expect(t.api.get.mock.calls.length).toBe(gets);
   });
 
-  it('the screen gone past its grace with no network: the game is over here ("screen_gone")', async () => {
+  it('the screen gone with no network: the phone keeps waiting through failed checks, then after 2 minutes the game is over here ("screen_gone")', async () => {
     const t = setup({ host: 'local' });
     await t.start();
     const link = t.local.made[0]!;
     link.opts.events.onMessage('event', JSON.stringify({ welcome: { you: { id: 'u_ann~gun', name: 'Ann' }, players: [], tickHz: 60, rejoined: false } }));
     t.api.get.mockRejectedValue(new Error('offline'));
     link.opts.events.onStatus('away', 'closed');
-    await wait(LOCAL_SCREEN_GRACE_MS - 1000);
+    await wait(LOCAL_SCREEN_GRACE_MS + 1000);
+    // One failed call is not proof.
     expect(t.client.current.status).toBe('connecting');
-    await wait(1000);
+    await wait(LOCAL_SCREEN_GIVE_UP_MS - LOCAL_SCREEN_GRACE_MS + LOCAL_CHECK_MS);
     expect(t.client.current).toMatchObject({ status: 'ended', over: { reason: 'screen_gone' } });
   });
 

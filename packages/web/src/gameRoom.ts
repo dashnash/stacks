@@ -140,6 +140,8 @@ export const STARTING_POLL_MS = 5000;
 export const LOCAL_CHECK_MS = 15_000;
 /** A local room's screen gone this long (the seat's 20 s grace and a little): the game is over, if the API can't say otherwise. */
 export const LOCAL_SCREEN_GRACE_MS = 25_000;
+/** With no answer from the API for this long after the screen went (no network), the game is over here. */
+export const LOCAL_SCREEN_GIVE_UP_MS = 120_000;
 /** While a local room's phone waits, its ticket is fetched again when less than this is left (spec: every 45 s of a 60 s ticket). */
 /** How long a hello waits for a new ticket before trying the one it has. */
 const TICKET_FETCH_WAIT_MS = 3000;
@@ -456,8 +458,10 @@ export class GameRoomClient {
    * The screen dropped. Its seat for us lasts the 20 s grace; past that, if the API can't say the
    * room is still on (offline, or it ended), the game is over here: the screen is gone.
    */
-  private screenAway(): void {
+  private screenAway(since?: number): void {
     if (this.timers.screen) return;
+    const first = since === undefined;
+    const from = since ?? Date.now();
     this.timers.screen = setTimeout(() => {
       this.timers.screen = undefined;
       if (this.stopped || this.snapshot.status === 'live' || this.snapshot.status === 'ended') return;
@@ -466,9 +470,15 @@ export class GameRoomClient {
           if (this.stopped) return;
           if (room.status === 'ended') this.ended({ reason: room.endedReason ?? 'ended', ...(room.results !== undefined ? { results: room.results } : {}) });
         },
-        () => !this.stopped && this.snapshot.status !== 'live' && this.ended({ reason: 'screen_gone' }),
+        (err) => {
+          if (this.stopped || this.snapshot.status === 'live' || this.snapshot.status === 'ended') return;
+          // Gone for sure (404), or no answer for long enough (no network, the screen tab closed):
+          // over here. One failed call (a 5xx, a slow network, a lapsed session) is not proof.
+          if ((err instanceof ApiError && err.status === 404) || Date.now() - from >= LOCAL_SCREEN_GIVE_UP_MS) return this.ended({ reason: 'screen_gone' });
+          this.screenAway(from);
+        },
       );
-    }, LOCAL_SCREEN_GRACE_MS);
+    }, first ? LOCAL_SCREEN_GRACE_MS : LOCAL_CHECK_MS);
   }
 
   private watchLocal(): void {
@@ -478,8 +488,9 @@ export class GameRoomClient {
       if (this.snapshot.status !== 'live') {
         void this.check(true);
         // Keep a good ticket while waiting for the screen, so going offline later still leaves one.
+        // None in hand (the last one was refused): fetch one now, while the network may still be there.
         const last = this.lastJoin;
-        if (last && last.expiresAt - Date.now() < TICKET_REFRESH_LEFT_MS) void this.freshTicket(true).catch(() => {});
+        if (!last || last.expiresAt - Date.now() < TICKET_REFRESH_LEFT_MS) void this.freshTicket(true).catch(() => {});
       }
       this.watchLocal();
     }, LOCAL_CHECK_MS);
@@ -491,9 +502,12 @@ export class GameRoomClient {
     if (last && last.expiresAt - Date.now() > (early ? TICKET_REFRESH_LEFT_MS : 5000)) return last.ticket;
     try {
       // With a ticket in hand, don't let a hung network hold the hello past the screen's wait.
-      const fetching = this.seatPost<JoinResponse>('join');
-      const join = last ? await Promise.race([fetching, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), TICKET_FETCH_WAIT_MS))]) : await fetching;
-      this.lastJoin = { ticket: join.ticket, expiresAt: join.expiresAt ? Date.parse(join.expiresAt) : Date.now() + 60_000 };
+      // With none in hand, the same cap: the screen's hello wait is 10 s. A late answer is still kept.
+      const fetching = this.seatPost<JoinResponse>('join').then((join) => {
+        this.lastJoin = { ticket: join.ticket, expiresAt: join.expiresAt ? Date.parse(join.expiresAt) : Date.now() + 60_000 };
+        return join;
+      });
+      const join = await Promise.race([fetching, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), TICKET_FETCH_WAIT_MS))]);
       return join.ticket;
     } catch {
       // Offline: the old one may still do; the host says `ticket` if not.
