@@ -103,7 +103,10 @@ describe('the rule, where agents read it', () => {
     expect(lines.map((l) => words(l)[2]).sort()).toEqual(['answer', 'ask', 'outcome', 'via']);
     const empty = root([]);
     for (const line of lines) {
-      const argv = words(line).slice(2);
+      const all = words(line);
+      const to = all.indexOf('>');
+      if (all[2] !== 'via' && all[2] !== 'outcome') expect(all.slice(to), `${line}: the body goes to a file, posted once`).toEqual(['>', '/tmp/owner-ask.md']);
+      const argv = (to < 0 ? all : all.slice(0, to)).slice(2);
       if (argv[0] === 'via') {
         // No transcripts here: the arguments are good if it looked and found no message (1), not refused them (2).
         expect(run([...argv, '--transcripts', empty]).code, line).toBe(1);
