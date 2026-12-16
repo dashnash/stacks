@@ -287,7 +287,9 @@ disables the service when the app is suspended, so every background ends in a re
 
 These are **additions to protocol 1**, as `native/protocol/README.md` requires: "New calls are
 additions to protocol 1. Changing a call's meaning needs protocol 2". Pages detect support with
-`native.has('ble.serve')`. The app version becomes **1.3.0**. The issue asks for a protocol bump;
+`native.ble.available`: `has('ble.serve')` **and** app 1.3.0 or later. `has` alone is not enough: a
+shell built before its handlers land (1.2.x) already lists the calls from the shared protocol table,
+and answers them `unsupported`. The app version becomes **1.3.0**. The issue asks for a protocol bump;
 decision **D7** explains why this spec recommends against one.
 
 | Call / event | Args → result | Notes |
@@ -310,7 +312,7 @@ decision **D7** explains why this spec recommends against one.
 | Situation | `native.ble` says | Page shows |
 |---|---|---|
 | Mobile Safari, or not in the app | `available: false` | "Local needs the DashyHQ app" |
-| App older than 1.3.0 | `has('ble.serve') === false` | "Update DashyHQ to play Local" |
+| App older than 1.3.0 | `native.ble.available === false` | "Update DashyHQ to play Local" |
 | `bluetooth` not declared by the app | `forbidden` | (a bug: hidden) |
 | Permission denied or restricted | `authorization: 'denied'` | "Allow Bluetooth for DashyHQ in Settings" |
 | Bluetooth off | `state: 'poweredOff'` | "Turn on Bluetooth" |
@@ -402,7 +404,7 @@ already runs `RoomServer` in a tab) and in `@stacks/testing`.
 - **On the air:** without pairing, BLE traffic is not encrypted. Someone sniffing nearby could read motion, scores and the roster's **display names**. That is the same information a person standing behind the player sees on the screen.
 - **Why the ticket is enough** (decision D9):
   - Seating needs a ticket signed by the API for this user, room and device, checked by the host exactly as for WebRTC (tested).
-  - The remaining risks are a nearby rogue device taking the person's own seat in a room they are at (for the ticket's life), or reading on-screen information.
+  - The remaining risks are a nearby rogue device taking the person's own seat in a room they are at (for the ticket's life, or with a **resume token** caught on a reconnect: that one works only until the phone's next successful resume, which rotates the seat's epoch, and never past the seat), or reading on-screen information.
   - Pairing (`.writeEncryptionRequired`, [`CBAttributePermissions`](https://developer.apple.com/documentation/corebluetooth/cbattributepermissions)) would encrypt the link. But it adds a system pairing dialog on both devices, and Windows and Linux "need to explicitly pair when a read/write fails due to an authentication error" (Chromium `content/browser/bluetooth/README.md`). Just Works pairing also doesn't stop an active attacker.
   - An alternative is a key from the QR (decision D9 option B). The screen's QR carries a one-time key `k` in the URL fragment (never sent to the server). The phone sends its ticket only after the central proves it knows `k`, and both sides could encrypt frames with it (AES-GCM: WebCrypto and CryptoKit). It stops ticket theft and sniffing, but typed room codes then lose Local.
 - **No personal data is stored.** Nothing about Bluetooth is saved on either side. The resume token lives in memory only.

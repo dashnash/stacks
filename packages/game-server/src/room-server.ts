@@ -397,10 +397,13 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     const sign = (e: string) => signHmacToken(RESUME_PREFIX, this.resumeKey, { r: this.opts.roomId, e, ...player });
     // The seat's epoch now: its current one while it is held, else a new one (a new occupancy).
     const current = () => (host.players.some((p) => p.id === seatId) ? this.seatEpochs.get(seatId) : undefined);
-    let epoch = current();
+    const held = current();
+    let epoch = held;
     // `fresh`: an epoch for a new occupancy (the seat wasn't held), not a held seat's.
     let fresh = epoch === undefined;
     epoch ??= randomToken('');
+    // A resume rotates the epoch: the token it used (which crossed the radio) is no good after it.
+    if ('resume' in hello) epoch = randomToken('');
     let resume = await sign(epoch);
     if (this.host !== host || host.ended) return { refused: 'ended' };
     // A ticket's seat may have been let go (or taken up) while signing: never carry an old epoch
@@ -414,7 +417,7 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
       if (this.host !== host || host.ended) return { refused: 'ended' };
     }
     // A resume only takes back a seat still held, in the same occupancy, after the await too.
-    if ('resume' in hello && (!host.players.some((p) => p.id === player.id) || this.seatEpochs.get(player.id) !== epoch)) return { refused: 'ticket' };
+    if ('resume' in hello && (!host.players.some((p) => p.id === player.id) || this.seatEpochs.get(player.id) !== held)) return { refused: 'ticket' };
     const result = host.connect(player, link);
     if ('refused' in result) {
       if (result.refused !== 'ended') this.forgetSeat(player);
