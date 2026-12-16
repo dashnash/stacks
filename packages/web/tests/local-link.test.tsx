@@ -354,6 +354,15 @@ describe('GameRoomClient in a local room', () => {
     expect(await t.local.made[0]!.opts.ticket()).toBe('ticket-2');
   });
 
+  it('a ticket the host refuses is not handed out again: the next hello fetches a new one', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const link = t.local.made[0]!;
+    expect(await link.opts.ticket()).toBe('ticket-1');
+    link.opts.events.onStatus('refused', 'ticket');
+    expect(await link.opts.ticket()).toBe('ticket-2');
+  });
+
   it('leaving while the screen check is in flight stays left, not "screen_gone"', async () => {
     const t = setup({ host: 'local' });
     await t.start();

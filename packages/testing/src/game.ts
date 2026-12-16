@@ -211,7 +211,11 @@ export function playGame<S, E, V>(game: GameDefinition<S, E, V>, opts: PlayGameO
             if (ch === 'event') return player.event(text);
             const c = readControl(text);
             if (c && 'resume' in c && typeof c.resume === 'string') resume = c.resume;
-            if (c && 'refused' in c && c.refused === 'ticket') resume = null;
+            if (c && 'refused' in c && c.refused === 'ticket' && resume) {
+              // As nativeLocalLink: the seat behind the resume is gone, so join again with the ticket.
+              resume = null;
+              up?.push('control', JSON.stringify({ hello: { ticket: `ticket:${person.id}` } }));
+            }
           },
           onBroken: () => disconnect(),
         });

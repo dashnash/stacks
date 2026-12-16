@@ -396,6 +396,8 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     const epoch = this.seatEpochs.get(player.id) ?? randomToken('');
     const resume = await signHmacToken(RESUME_PREFIX, this.resumeKey, { r: this.opts.roomId, e: epoch, ...player });
     if (this.host !== host || host.ended) return { refused: 'ended' };
+    // A resume only takes back a seat still held, in the same occupancy, after the await too.
+    if ('resume' in hello && (!host.players.some((p) => p.id === player.id) || this.seatEpochs.get(player.id) !== epoch)) return { refused: 'ticket' };
     const result = host.connect(player, link);
     if ('refused' in result) {
       if (result.refused !== 'ended') this.forgetSeat(player);

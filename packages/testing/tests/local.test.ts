@@ -124,6 +124,19 @@ describe('playGame with transport "local" (a phone over Bluetooth, #177)', () =>
     expect(ann.state!.log).toEqual(['join ann']);
   });
 
+  it('rejoining after the seat was let go joins afresh with the ticket (onJoin again), as over WebRTC', () => {
+    const g = playGame(game, { transport: 'local' });
+    const ann = g.join('ann@test.dev');
+    g.advance(100);
+    ann.drop();
+    g.advance(REJOIN_GRACE_MS + 1000);
+    ann.rejoin();
+    g.advance(100);
+    expect(ann.link!.status).toBe('live');
+    expect(ann.welcome!.rejoined).toBe(false);
+    expect(ann.state!.log).toEqual(['join ann', 'leave ann', 'join ann']);
+  });
+
   it('a full room refuses the phone at seating, as WebRTC does', () => {
     const g = playGame(defineGame({ ...game, maxPlayers: 1 }), { transport: 'local' });
     g.join('ann@test.dev');

@@ -430,6 +430,8 @@ export class GameRoomClient {
           if (status === 'away' && this.snapshot.status === 'live') this.set({ status: 'connecting', rttMs: null });
           else if (status === 'refused' && (detail === 'full' || detail === 'seats')) this.offline(detail);
           else if (status === 'refused' && detail === 'ended') this.ended({ reason: 'ended' });
+          // That ticket is no good (expired by the server's clock): the next hello needs a new one.
+          if (status === 'refused' && detail === 'ticket') this.lastJoin = null;
           else if (status === 'unsupported' || status === 'bluetooth_off' || status === 'bluetooth_denied') {
             if (this.snapshot.status !== 'live') this.set({ status: 'connecting' });
           }
