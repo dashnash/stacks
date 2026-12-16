@@ -421,7 +421,7 @@
       }
     },
     "ble.stop": {
-      "doc": "Says goodbye to the desktop ({\"bye\":true}), disconnects and stops advertising (no error if it already stopped). Apps that declare \"bluetooth\" (sensitive). App 1.3.0+ (#177, docs/specs/177-bluetooth-controllers.md).",
+      "doc": "Sends what is still queued (a leave, say), then says goodbye to the desktop ({\"bye\":true}), disconnects and stops advertising (no error if it already stopped). Apps that declare \"bluetooth\" (sensitive). App 1.3.0+ (#177, docs/specs/177-bluetooth-controllers.md).",
       "origins": "app",
       "capability": "bluetooth",
       "args": {

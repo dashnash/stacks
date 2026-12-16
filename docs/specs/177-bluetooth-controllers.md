@@ -299,7 +299,7 @@ decision **D7** explains why this spec recommends against one.
 | `ble.serve` | `{ name }` → `{ channel }` | Adds the service and advertises `name` (validated `^DQ[A-Z0-9]{4}$`). One per page. Stops when the page goes away |
 | event on `channel` | `{ type: 'state', state }`, `{ type: 'connected', mtu }`, `{ type: 'disconnected' }`, `{ type: 'message', ch: 'state' \| 'event' \| 'control', data }`, `{ type: 'stats', … }` | Delivered once per display frame, as motion is. A batch may hold several messages, in order |
 | `ble.send` | `{ ch, data }` → `{ queued: true }` | `state` replaces any waiting state message. `event` and `control` are queued in order (a cap of 64 KB, then `failed`) |
-| `ble.stop` | `{}` → `{}` | Sends `bye`, then disconnects and stops advertising |
+| `ble.stop` | `{}` → `{}` | Sends what is still queued (a `leave`, say), then `bye`, then disconnects and stops advertising |
 
 - **Origins: `app`, capability `bluetooth`.** The app answers only for apps whose manifest declares it (decision D8 covers whether it is "sensitive" for review).
 - **Purpose string** (Info.plist, one for every app). Proposed wording for the owner to approve: *"Apps you use in DashyHQ can use Bluetooth to connect your phone to a game on a nearby computer."*

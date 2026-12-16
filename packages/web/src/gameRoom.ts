@@ -473,8 +473,9 @@ export class GameRoomClient {
         ({ room }) => {
           if (this.stopped) return;
           if (room.status === 'ended') return this.ended({ reason: room.endedReason ?? 'ended', ...(room.results !== undefined ? { results: room.results } : {}) });
-          // Still on: keep looking, so losing the network later still reaches the give-up.
-          if (this.snapshot.status !== 'live') this.screenAway(from);
+          // Still on: keep looking, so losing the network later still reaches the give-up, which
+          // counts from this answer (time with no answer at all, not time away).
+          if (this.snapshot.status !== 'live') this.screenAway(Date.now());
         },
         (err) => {
           if (this.stopped || this.snapshot.status === 'live' || this.snapshot.status === 'ended') return;

@@ -464,6 +464,18 @@ describe('GameRoomClient in a local room', () => {
     expect(joins()).toBe(before);
   });
 
+  it('away for minutes with the API answering, then one failed call: still waiting (the give-up counts time with no answer)', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const link = t.local.made[0]!;
+    link.opts.events.onMessage('event', JSON.stringify({ welcome: { you: { id: 'u_ann~gun', name: 'Ann' }, players: [], tickHz: 60, rejoined: false } }));
+    link.opts.events.onStatus('away', 'closed');
+    await wait(180_000);
+    t.api.get.mockRejectedValueOnce(new Error('503'));
+    await wait(LOCAL_CHECK_MS + 100);
+    expect(t.client.current.status).toBe('connecting');
+  });
+
   it('the room still on at the first check, then no network: the phone still gives up in the end', async () => {
     const t = setup({ host: 'local' });
     await t.start();
