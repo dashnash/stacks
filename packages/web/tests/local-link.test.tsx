@@ -451,6 +451,32 @@ describe('GameRoomClient in a local room', () => {
     expect(await link.opts.ticket()).toBe('ticket-2');
   });
 
+  it('once seated, the wait for the screen fetches no more tickets (join would bring back a seat record the room let go)', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const link = t.local.made[0]!;
+    const joins = () => t.api.post.mock.calls.filter(([p]) => String(p).endsWith('/join')).length;
+    link.opts.events.onMessage('event', JSON.stringify({ welcome: { you: { id: 'u_ann~gun', name: 'Ann' }, players: [], tickHz: 60, rejoined: false } }));
+    link.opts.events.onStatus('away', 'closed');
+    const before = joins();
+    vi.setSystemTime(Date.now() + 290_000);
+    await wait(LOCAL_CHECK_MS * 4);
+    expect(joins()).toBe(before);
+  });
+
+  it('the room still on at the first check, then no network: the phone still gives up in the end', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const link = t.local.made[0]!;
+    link.opts.events.onMessage('event', JSON.stringify({ welcome: { you: { id: 'u_ann~gun', name: 'Ann' }, players: [], tickHz: 60, rejoined: false } }));
+    link.opts.events.onStatus('away', 'closed');
+    await wait(LOCAL_SCREEN_GRACE_MS + 100);
+    expect(t.client.current.status).toBe('connecting');
+    t.api.get.mockRejectedValue(new Error('offline'));
+    await wait(LOCAL_SCREEN_GIVE_UP_MS + LOCAL_CHECK_MS);
+    expect(t.client.current).toMatchObject({ status: 'ended', over: { reason: 'screen_gone' } });
+  });
+
   it('leaving while the screen check is in flight stays left, not "screen_gone"', async () => {
     const t = setup({ host: 'local' });
     await t.start();

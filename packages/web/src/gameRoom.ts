@@ -181,6 +181,8 @@ export class GameRoomClient {
   private snapshot: GameRoomSnapshot = { status: 'starting', players: [], you: null, rttMs: null, over: null, error: null, transport: 'webrtc', local: null };
   private localLink: LocalLink | null = null;
   private lastJoin: { ticket: string; expiresAt: number } | null = null;
+  /** Seated (a welcome) at least once: the local watch stops refreshing the ticket. */
+  private seatedOnce = false;
   private stopped = false;
   private attemptNo = 0;
   private retries = 0;
@@ -470,7 +472,9 @@ export class GameRoomClient {
       void this.opts.api.get<{ room: Room }>(`/rooms/${this.opts.roomId}`).then(
         ({ room }) => {
           if (this.stopped) return;
-          if (room.status === 'ended') this.ended({ reason: room.endedReason ?? 'ended', ...(room.results !== undefined ? { results: room.results } : {}) });
+          if (room.status === 'ended') return this.ended({ reason: room.endedReason ?? 'ended', ...(room.results !== undefined ? { results: room.results } : {}) });
+          // Still on: keep looking, so losing the network later still reaches the give-up.
+          if (this.snapshot.status !== 'live') this.screenAway(from);
         },
         (err) => {
           if (this.stopped || this.snapshot.status === 'live' || this.snapshot.status === 'ended') return;
@@ -490,9 +494,11 @@ export class GameRoomClient {
       if (this.snapshot.status !== 'live') {
         void this.check(true);
         // Keep a good ticket while waiting for the screen, so going offline later still leaves one.
+        // Only before it was first seated: `join` also (re)writes the seat's record, and once seated
+        // the resume token covers the grace; a seat let go after it gets a ticket at its next hello.
         // None in hand (the last one was refused): fetch one now, while the network may still be there.
         const last = this.lastJoin;
-        if (!last || last.expiresAt - Date.now() < TICKET_REFRESH_LEFT_MS) void this.freshTicket(true).catch(() => {});
+        if (!this.seatedOnce && (!last || last.expiresAt - Date.now() < TICKET_REFRESH_LEFT_MS)) void this.freshTicket(true).catch(() => {});
       }
       this.watchLocal();
     }, LOCAL_CHECK_MS);
@@ -582,6 +588,7 @@ export class GameRoomClient {
     }
     if (!msg || typeof msg !== 'object') return;
     if (msg.welcome) {
+      this.seatedOnce = true;
       this.clearTimer('screen');
       this.clearTimer('attempt');
       this.retries = 0;
