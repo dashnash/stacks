@@ -184,17 +184,22 @@ class Phone {
     // An attempt that timed out runs on: once a newer one has started, it changes nothing.
     const attempt = ++this.attempts;
     const stale = () => attempt !== this.attempts || this.closed;
+    const gone = () => new Error('A newer connect took over');
     const service = await server.getPrimaryService(STACKS_GAME_SERVICE);
+    if (stale()) throw gone();
     const [infoChar, up, down] = await Promise.all([
       service.getCharacteristic(BLE_INFO_CHARACTERISTIC),
       service.getCharacteristic(BLE_UP_CHARACTERISTIC),
       service.getCharacteristic(BLE_DOWN_CHARACTERISTIC),
     ]);
+    if (stale()) throw gone();
     const readInfoNow = async () => {
       const raw = await infoChar.readValue();
       return readInfo(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
     };
     const info = await readInfoNow();
+    // Nothing below may touch the phone's state for an attempt that a newer one replaced.
+    if (stale()) throw gone();
     if (!info) throw new Error('Not a Stacks game phone');
     // Reconnects go straight to the device, past the chooser's name filter: it must still be serving
     // this room (not another room since), in this version of `info`.
@@ -229,11 +234,11 @@ class Phone {
     // the phone that owns the device now may hang up.
     this.link.attach(limit, () => this.owns() && server.disconnect());
     try {
-      await this.subscribe(up, server, known.length > 0, readInfoNow);
+      await this.subscribe(up, server, known.length > 0, readInfoNow, stale);
     } finally {
       if (!stale()) this.opening = false;
     }
-    if (stale()) throw new Error('A newer connect took over');
+    if (stale()) throw gone();
     this.link.heardNow();
     // Dropped while subscribing: fail, so the reconnect that `disconnected` started (and found this
     // connect running) is tried again. A link refused as too small is done.
@@ -248,11 +253,12 @@ class Phone {
     this.host.changed();
   }
 
-  private async subscribe(up: BluetoothCharacteristicLike, server: BluetoothGattLike, sized: boolean, readInfoNow: () => Promise<ReturnType<typeof readInfo>>): Promise<void> {
+  private async subscribe(up: BluetoothCharacteristicLike, server: BluetoothGattLike, sized: boolean, readInfoNow: () => Promise<ReturnType<typeof readInfo>>, stale: () => boolean): Promise<void> {
     // Subscribing is what tells the phone a desktop is here: it says hello next.
     await up.startNotifications();
-    if (!sized) {
+    if (!sized && !stale()) {
       const after = await readInfoNow().catch(() => null);
+      if (stale()) return;
       if (after && after.mtu > 0 && after.mtu < MIN_FRAME_BYTES) {
         // Too small a link for the game (an ATT MTU under 67): say so rather than fail every write.
         this.link.refusal = 'link';
