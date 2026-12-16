@@ -111,11 +111,24 @@ describe('nativeLocalLink (the phone\'s end, #177)', () => {
     s.send('control', { refused: 'ticket' });
     await wait(50);
     expect(p.statuses.at(-1)).toEqual(['refused', 'ticket']);
+    // The screen hangs up after a refusal: the page still says why.
     s.server.disconnect();
     await wait(50);
+    expect(p.statuses.at(-1)).toEqual(['refused', 'ticket']);
     const again = await screenSide(p.bluetooth, 'K7RM');
     await wait(50);
     expect(again.got).toEqual([['control', { hello: { ticket: 'ticket-2' } }]]);
+  });
+
+  it('says the radio is off when it already was before serving began', async () => {
+    const radio = memoryRadio();
+    const app = fakeBle({ radio, state: 'poweredOff' });
+    const page: Record<string, unknown> = {};
+    installFakeNative(app.handlers, page as never, { version: '1.3.0' });
+    const statuses: LocalLinkStatus[] = [];
+    nativeLocalLink(getNative(page as never))({ roomCode: 'K7RM', ticket: async () => 't', events: { onMessage: () => {}, onStatus: (s) => statuses.push(s) } });
+    await wait(10);
+    expect(statuses).toEqual(['bluetooth_off']);
   });
 
   it('says what the radio is doing: off, and back on (waiting)', async () => {

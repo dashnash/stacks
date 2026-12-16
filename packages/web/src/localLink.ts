@@ -52,6 +52,8 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
     let resume: string | null = null;
     let connected = false;
     let stopped = false;
+    /** Turned away on this connection: the screen's hang-up that follows isn't news. */
+    let refused = false;
     const hello = async () => {
       const msg = resume ? { hello: { resume } } : { hello: { ticket: await ticket() } };
       if (connected && !stopped) server.send('control', JSON.stringify(msg));
@@ -65,11 +67,12 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
         else if (e.state === 'poweredOn' && !connected) events.onStatus('waiting');
       } else if (e.type === 'connected') {
         connected = true;
+        refused = false;
         events.onStatus('connected');
         hello().catch(() => events.onStatus('refused', 'ticket'));
       } else if (e.type === 'disconnected') {
         connected = false;
-        if (e.reason !== 'stopped') events.onStatus('away', e.reason);
+        if (e.reason !== 'stopped' && !refused) events.onStatus('away', e.reason);
       } else if (e.type === 'message') {
         if (e.ch !== 'control') return events.onMessage(e.ch, e.data);
         const c = readControl(e.data);
@@ -78,6 +81,7 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
         else if ('refused' in c) {
           // A resume the host no longer honours (the seat was let go, or a new host): next time, a ticket.
           if (c.refused === 'ticket') resume = null;
+          refused = true;
           events.onStatus('refused', String(c.refused));
         }
       }

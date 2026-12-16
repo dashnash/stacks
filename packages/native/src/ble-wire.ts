@@ -107,17 +107,27 @@ export interface FrameReaderOptions {
   onMessage(ch: BleChannel, text: string): void;
   /**
    * The link can't be trusted any more: a control or event message went missing or arrived out of
-   * order, a frame wasn't one, or a message was too long. Close the link (the seat's grace starts).
+   * order, or a frame wasn't one. Close the link (the seat's grace starts).
    */
   onBroken(reason: string): void;
-  /** The longest message accepted, in bytes. Default 16 KB (`SNAPSHOT_MAX_BYTES`). */
+  /**
+   * The longest message accepted, in UTF-8 bytes. Default `MAX_MESSAGE_BYTES` (a 16 000-character
+   * snapshot, which `GameHost` allows, can take three bytes a character).
+   */
   maxMessageBytes?: number;
+  /** A message over `maxMessageBytes` was skipped (the link carries on, as WebRTC ignores one). */
+  onOversize?(ch: BleChannel, bytes: number): void;
 }
+
+/** `FrameReader`'s default longest message: `GameHost`'s 16 000-character cap, in UTF-8 at worst. */
+export const MAX_MESSAGE_BYTES = 48_000;
 
 interface Building {
   seq: number;
   parts: Uint8Array[];
   bytes: number;
+  /** Over the limit: the rest of its frames are read past, not kept. */
+  skip?: boolean;
 }
 
 /**
@@ -135,7 +145,7 @@ export class FrameReader {
     if (this.broken) return;
     const h = readHeader(frame);
     if (!h) return this.break('not a frame');
-    const max = this.opts.maxMessageBytes ?? 16_000;
+    const max = this.opts.maxMessageBytes ?? MAX_MESSAGE_BYTES;
     const data = frame.subarray(FRAME_HEADER_BYTES);
     let p = this.partial[h.ch];
     if (h.ch !== 'state') {
@@ -147,16 +157,20 @@ export class FrameReader {
       } else if (!p || p.seq !== h.seq) return this.break(`${ordered} frame out of place`);
     } else if (h.first) p = this.partial.state = { seq: h.seq, parts: [], bytes: 0 };
     else if (!p || p.seq !== h.seq) return; // the rest of a state message we gave up on
-    p.parts.push(data.slice());
     p.bytes += data.length;
-    if (p.bytes > max) {
-      this.partial[h.ch] = null;
+    if (!p.skip) p.parts.push(data.slice());
+    if (!p.skip && p.bytes > max) {
+      // Too long: skip it. Ordered channels keep their place (its frames are read past to LAST).
+      p.skip = true;
+      p.parts = [];
+      if (h.ch === 'state') this.partial.state = null;
+      this.opts.onOversize?.(h.ch, p.bytes);
       if (h.ch === 'state') return;
-      return this.break(`${h.ch} message over ${max} bytes`);
     }
     if (!h.last) return;
     this.partial[h.ch] = null;
     if (h.ch !== 'state') this.expect[h.ch] = (h.seq + 1) & 0xffff;
+    if (p.skip) return;
     const whole = new Uint8Array(p.bytes);
     let at = 0;
     for (const part of p.parts) {

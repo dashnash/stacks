@@ -80,13 +80,28 @@ describe('frames', () => {
     }
   });
 
-  it('a message longer than the reader takes: a state one is dropped, an event one breaks the link', () => {
-    const { r, got, broken } = reader(100);
+  it('a message longer than the reader takes is skipped, said so, and the link carries on in order', () => {
+    const got: [BleChannel, string][] = [];
+    const broken: string[] = [];
+    const over: [BleChannel, number][] = [];
+    const r = new FrameReader({ onMessage: (ch, t) => got.push([ch, t]), onBroken: (w) => broken.push(w), onOversize: (ch, n) => over.push([ch, n]), maxMessageBytes: 100 });
     for (const f of encodeFrames('state', 0, 's'.repeat(200), 64)) r.push(f);
     for (const f of encodeFrames('state', 1, '{"ok":1}', 64)) r.push(f);
-    expect(got).toEqual([['state', '{"ok":1}']]);
     for (const f of encodeFrames('event', 0, 'e'.repeat(200), 64)) r.push(f);
-    expect(broken).toHaveLength(1);
+    for (const f of encodeFrames('event', 1, '{"next":1}', 64)) r.push(f);
+    expect(got).toEqual([
+      ['state', '{"ok":1}'],
+      ['event', '{"next":1}'],
+    ]);
+    expect(over.map(([ch]) => ch)).toEqual(['state', 'event']);
+    expect(broken).toEqual([]);
+  });
+
+  it('takes a 16 000-character snapshot of three-byte characters (GameHost\'s cap, in UTF-8)', () => {
+    const { r, got } = reader();
+    const text = JSON.stringify({ s: '€'.repeat(15_990) });
+    for (const f of encodeFrames('state', 0, text, MAX_FRAME_BYTES)) r.push(f);
+    expect(got).toEqual([['state', text]]);
   });
 
   it('a broken reader stays broken', () => {

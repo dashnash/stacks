@@ -66,7 +66,8 @@ export type RadioMessage =
   | { t: 'ad'; id: string; name: string; services: string[] }
   | { t: 'gone'; id: string }
   | { t: 'connect'; id: string; conn: string; frameBytes: number }
-  | { t: 'accept'; conn: string; info: string; frameBytes: number }
+  /** `info` as read before a subscription (iOS: `mtu` 0), `infoSubscribed` after. */
+  | { t: 'accept'; conn: string; info: string; infoSubscribed: string; frameBytes: number }
   | { t: 'reject'; conn: string; reason: string }
   | { t: 'sub'; conn: string }
   | { t: 'down'; conn: string; frame: Uint8Array }
@@ -234,8 +235,9 @@ export function fakeBle(opts: FakeBleOptions) {
         },
         onBroken: (why) => s.conn === conn && drop(s, `broken: ${why}`, true),
       });
-      const info = JSON.stringify({ v: BLE_INFO_VERSION, app: opts.appVersion ?? '1.3.0', mtu: s.frameBytes, code: s.name.slice(2) });
-      post({ t: 'accept', conn: m.conn, info, frameBytes: s.frameBytes });
+      // As on iOS: the central's frame size is known (`maximumUpdateValueLength`) once it subscribes.
+      const info = (mtu: number) => JSON.stringify({ v: BLE_INFO_VERSION, app: opts.appVersion ?? '1.3.0', mtu, code: s.name.slice(2) });
+      post({ t: 'accept', conn: m.conn, info: info(0), infoSubscribed: info(s.frameBytes), frameBytes: s.frameBytes });
       return;
     }
     if (!('conn' in m) || m.conn !== s.conn) return;
@@ -320,11 +322,9 @@ export function fakeBle(opts: FakeBleOptions) {
             emit(s, { type: 'stats', mtu: s.frameBytes, sentFrames: s.outbox.sentFrames, sentBytes: s.outbox.sentBytes, receivedFrames: s.received.frames, receivedBytes: s.received.bytes, dropped: s.outbox.dropped });
         }, 1000),
       );
-      queueMicrotask(() => {
-        emit(s, { type: 'state', state });
-        tick(s);
-      });
-      return { channel: s.channel };
+      // The state goes in the answer: the page listens to the channel only once it has it.
+      queueMicrotask(() => tick(s));
+      return { channel: s.channel, state };
     },
     'ble.send': ({ channel, ch, data }) => {
       const s = serving;
@@ -435,6 +435,8 @@ export interface FakeBluetoothOptions {
   choose?: (devices: { id: string; name: string }[]) => string | null | Promise<string | null>;
   /** Whether there is an adapter (`getAvailability`). Default true. */
   available?: boolean;
+  /** Whether `gatt.maxWriteWithoutResponseSize` exists (Chrome 160+). Default true. */
+  knowsWriteSize?: boolean;
 }
 
 interface RequestFilter {
@@ -452,7 +454,8 @@ class FakeCharacteristic extends Events {
     super();
   }
   async readValue(): Promise<DataView> {
-    const info = this.gatt.requireConnected().info;
+    const link = this.gatt.requireConnected();
+    const info = this.gatt.subscribed ? link.infoSubscribed : link.info;
     if (this.uuid !== BLE_INFO_CHARACTERISTIC) throw domError('NotSupportedError', 'Not readable');
     const bytes = encodeText(info);
     this.value = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -496,7 +499,7 @@ class FakeService {
 class FakeGattServer {
   connected = false;
   maxWriteWithoutResponseSize: number | undefined;
-  private link: { conn: string; info: string; frameBytes: number } | null = null;
+  private link: { conn: string; info: string; infoSubscribed: string; frameBytes: number } | null = null;
   private service: FakeService | null = null;
   private subscriber: FakeCharacteristic | null = null;
   private writeAt = 0;
@@ -517,7 +520,7 @@ class FakeGattServer {
     if (this.connected) return this;
     await this.bt.seen(this.device.id, 3000);
     const conn = randomId();
-    const accepted = await new Promise<{ info: string; frameBytes: number }>((resolve, reject) => {
+    const accepted = await new Promise<{ info: string; infoSubscribed: string; frameBytes: number }>((resolve, reject) => {
       const timer = setTimeout(() => {
         off();
         reject(domError('NetworkError', 'Connection attempt failed'));
@@ -527,7 +530,7 @@ class FakeGattServer {
         if (m.t === 'accept') {
           clearTimeout(timer);
           off();
-          resolve({ info: m.info, frameBytes: m.frameBytes });
+          resolve({ info: m.info, infoSubscribed: m.infoSubscribed, frameBytes: m.frameBytes });
         } else if (m.t === 'reject') {
           clearTimeout(timer);
           off();
@@ -537,7 +540,7 @@ class FakeGattServer {
       this.radio.post({ t: 'connect', id: this.device.id, conn, frameBytes: this.bt.frameBytes });
     });
     this.link = { conn, ...accepted };
-    this.maxWriteWithoutResponseSize = accepted.frameBytes;
+    this.maxWriteWithoutResponseSize = this.bt.knowsWriteSize ? accepted.frameBytes : undefined;
     this.connected = true;
     this.unlisten = this.radio.listen((m) => {
       if (!('conn' in m) || m.conn !== conn) return;
@@ -571,6 +574,11 @@ class FakeGattServer {
   }
 
   /** @internal */
+  /** @internal Whether `up` is subscribed (the phone then knows this desktop's frame size). */
+  get subscribed(): boolean {
+    return this.subscriber !== null;
+  }
+
   subscribe(c: FakeCharacteristic, conn: string): void {
     this.subscriber = c;
     this.radio.post({ t: 'sub', conn });
@@ -605,6 +613,7 @@ class FakeDevice extends Events {
 
 interface FakeBluetoothState {
   frameBytes: number;
+  knowsWriteSize: boolean;
   intervalMs: number;
   framesPerInterval: number;
   seen(id: string, waitMs: number): Promise<void>;
@@ -644,6 +653,7 @@ export function fakeBluetooth(opts: FakeBluetoothOptions) {
     });
   const state: FakeBluetoothState = {
     frameBytes: Math.max(MIN_FRAME_BYTES, Math.min(MAX_FRAME_BYTES, opts.frameBytes ?? 244)),
+    knowsWriteSize: opts.knowsWriteSize ?? true,
     intervalMs: opts.intervalMs ?? 15,
     framesPerInterval: opts.framesPerInterval ?? 4,
     async seen(id, waitMs) {

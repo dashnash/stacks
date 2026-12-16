@@ -38,7 +38,10 @@ async function connectDesktop(desktop: ReturnType<typeof fakeBluetooth>, namePre
   const device = await desktop.requestDevice({ filters: [{ services: [STACKS_GAME_SERVICE], namePrefix }] });
   const server = await device.gatt.connect();
   const service = await server.getPrimaryService(STACKS_GAME_SERVICE);
-  const info = readInfo(new Uint8Array((await (await service.getCharacteristic(BLE_INFO_CHARACTERISTIC)).readValue()).buffer));
+  const infoChar = await service.getCharacteristic(BLE_INFO_CHARACTERISTIC);
+  const readNow = async () => readInfo(new Uint8Array((await infoChar.readValue()).buffer));
+  // As on iOS: 0 until this desktop subscribes, then the phone's notify size.
+  const before = await readNow();
   const up = await service.getCharacteristic(BLE_UP_CHARACTERISTIC);
   const down = await service.getCharacteristic(BLE_DOWN_CHARACTERISTIC);
   const got: [BleChannel, string][] = [];
@@ -48,6 +51,8 @@ async function connectDesktop(desktop: ReturnType<typeof fakeBluetooth>, namePre
     reader.push(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
   });
   await up.startNotifications();
+  const info = await readNow();
+  expect(before).toEqual({ ...info, mtu: 0 });
   const seq: Record<string, number> = { control: 0, state: 0, event: 0 };
   // Writes go out one at a time, at the link's pace (advance the clock to let them).
   let chain = Promise.resolve();

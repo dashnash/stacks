@@ -133,7 +133,7 @@ class Phone {
     return {
       id: this.device.id,
       name: this.device.name ?? 'Phone',
-      status: this.lost && this.link.status === 'away' ? 'lost' : this.link.status,
+      status: this.lost ? 'lost' : this.link.status,
       refusal: this.link.refusal,
       player: this.link.player,
       stats: this.link.stats,
@@ -167,10 +167,17 @@ class Phone {
       service.getCharacteristic(BLE_UP_CHARACTERISTIC),
       service.getCharacteristic(BLE_DOWN_CHARACTERISTIC),
     ]);
-    const raw = await infoChar.readValue();
-    const info = readInfo(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
+    const readInfoNow = async () => {
+      const raw = await infoChar.readValue();
+      return readInfo(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
+    };
+    const info = await readInfoNow();
     if (!info) throw new Error('Not a Stacks game phone');
-    const limit = Math.min(info.mtu || MAX_FRAME_BYTES, server.maxWriteWithoutResponseSize ?? info.mtu ?? MAX_FRAME_BYTES, MAX_FRAME_BYTES);
+    // The frame size: what Chrome says it can write (160+), else what the phone says it can notify
+    // (the ATT MTU is the same both ways). The phone only knows that once we subscribe (it answers
+    // 0 before): until then, the smallest frame, and the real size after subscribing.
+    const known = [server.maxWriteWithoutResponseSize, info.mtu > 0 ? info.mtu : undefined].filter((n): n is number => typeof n === 'number' && n > 0);
+    const limit = known.length ? Math.min(MAX_FRAME_BYTES, ...known) : MIN_FRAME_BYTES;
     if (limit < MIN_FRAME_BYTES) {
       this.link.refusal = 'link';
       this.link.status = 'refused';
@@ -193,6 +200,10 @@ class Phone {
     this.droppedAt = null;
     // Subscribing is what tells the phone a desktop is here: it says hello next.
     await up.startNotifications();
+    if (!known.length) {
+      const after = await readInfoNow().catch(() => null);
+      if (after && after.mtu > 0) this.link.setFrameBytes(Math.min(after.mtu, MAX_FRAME_BYTES));
+    }
     this.host.changed();
   }
 
@@ -247,6 +258,11 @@ class Phone {
         this.scheduleReconnect(Math.min(2000, delay * 2));
       });
     }, delay);
+  }
+
+  /** Connected (or connecting) right now: picking it again in the chooser changes nothing. */
+  get active(): boolean {
+    return this.connecting || (this.gatt !== null && !this.lost);
   }
 
   /** Picked again in the chooser after it was lost: start over. */
@@ -310,16 +326,30 @@ export class BleHost {
       throw err;
     }
     let phone = this.phonesById.get(device.id);
+    // Already here and connected: picking it again must not disturb its seat.
+    if (phone?.active) return phone.view;
     if (phone && (phone.link.status === 'refused' || phone.link.status === 'closed')) {
       phone.close();
+      this.phonesById.delete(device.id);
       phone = undefined;
     }
+    const added = !phone;
     if (!phone) {
       phone = new Phone(device, this, this.opts);
       this.phonesById.set(device.id, phone);
     } else phone.revive();
     this.changed();
-    await phone.connect();
+    try {
+      await phone.connect();
+    } catch (err) {
+      // A phone that never connected isn't listed (one that had, stays: it may come back).
+      if (added && this.phonesById.get(device.id) === phone) {
+        phone.close();
+        this.phonesById.delete(device.id);
+        this.changed();
+      }
+      throw err;
+    }
     return phone.view;
   }
 

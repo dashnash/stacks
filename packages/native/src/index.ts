@@ -91,7 +91,7 @@ export interface Calls {
   /** Apps that declare `bluetooth`: shows iOS's prompt the first time (call it from a tap). */
   'ble.requestPermission': { args: Record<string, never>; result: { permission: 'granted' | 'denied' } };
   /** Apps that declare `bluetooth`: advertise the game service as `name` and stream link events on `channel` (use `native.ble.serve`). */
-  'ble.serve': { args: { name: string }; result: { channel: string } };
+  'ble.serve': { args: { name: string }; result: { channel: string; state?: BleState } };
   /** Send one whole message on the link `channel` serves: `state` replaces a waiting one, `event` and `control` queue in order. */
   'ble.send': { args: { channel: string; ch: BleChannel; data: string }; result: { queued: boolean } };
   'ble.stop': { args: { channel: string }; result: Record<string, never> };
@@ -503,6 +503,8 @@ export function getNative(g: Global = globalThis as Global): Native {
             if (stopped) return;
             for (const e of (p as BleBatch).events ?? []) opts.onEvent(e);
           });
+          // The radio's state when serving began (changes come on the channel).
+          if (started.state) opts.onEvent({ type: 'state', state: started.state });
         })();
         ready.catch(() => {}); // the caller may never look
         return {

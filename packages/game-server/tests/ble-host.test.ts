@@ -131,6 +131,29 @@ describe('BleHost: Bluetooth phones for a room hosted in this tab (#177)', () =>
     expect(p.seen.events.at(-1)).toMatchObject({ over: { reason: 'finished' } });
   });
 
+  it('on a Chrome without maxWriteWithoutResponseSize (before 160), learns the frame size from the phone after subscribing', async () => {
+    const t = await setup();
+    await t.server.start();
+    const radio = memoryRadio();
+    const host = new BleHost({ server: { admit: (...a) => track(t.server.admit(...a)), forgetLink: t.server.forgetLink.bind(t.server) }, roomCode: 'K7RM', bluetooth: fakeBluetooth({ radio, knowsWriteSize: false }) });
+    const p = phone(radio, () => track(t.ticket(ANN, 'Ann', { device: 'gun' })));
+    for (let i = 0; i < 10; i++) {
+      t.advance(50);
+      await vi.advanceTimersByTimeAsync(50);
+      await settleCrypto();
+    }
+    const added = host.addPhone();
+    for (let i = 0; i < 20; i++) {
+      t.advance(50);
+      await vi.advanceTimersByTimeAsync(50);
+      await settleCrypto();
+    }
+    await added;
+    expect(host.phones).toMatchObject([{ status: 'live', stats: { mtu: 182 } }]);
+    expect(p.seen.events[0]).toHaveProperty('welcome');
+    host.close();
+  });
+
   it('refuses a phone without a valid ticket at seating: a forged one hears nothing, an expired one hears why', async () => {
     const r = await rig();
     const forger = phone(r.radio, () => r.ticket(ANN, 'Ann', { key: 'not-the-room-key' }));
@@ -224,6 +247,34 @@ describe('BleHost: Bluetooth phones for a room hosted in this tab (#177)', () =>
     await r.pass(REJOIN_GRACE_MS + 3000);
     expect(r.host.phones[0]!.status).toBe('lost');
     expect(r.t.server.host!.players).toEqual([]);
+  });
+
+  it('picking a phone that is already playing changes nothing: same seat, no reconnect', async () => {
+    const r = await rig();
+    const p = phone(r.radio, () => r.ticket(ANN, 'Ann', { device: 'gun' }));
+    await r.pass(500);
+    await r.add();
+    await r.pass(300);
+    const statuses: string[] = [];
+    r.host.subscribe(() => statuses.push(r.host.phones[0]!.status));
+    const again = r.host.addPhone();
+    await r.pass(2000);
+    expect(await again).toMatchObject({ status: 'live' });
+    expect(statuses.every((s) => s === 'live')).toBe(true);
+    expect(p.seen.link).toEqual(['connected']);
+    expect(p.seen.events.filter((e) => 'welcome' in e)).toHaveLength(1);
+  });
+
+  it('a phone that never connects (gone while the chooser was open) is not left in the list', async () => {
+    const r = await rig();
+    const p = phone(r.radio, () => r.ticket(ANN, 'Ann'));
+    await r.pass(500);
+    p.app.outOfRange(30_000);
+    const added = r.host.addPhone();
+    const failed = expect(added).rejects.toMatchObject({ name: 'NetworkError' });
+    await r.pass(6000);
+    await failed;
+    expect(r.host.phones).toEqual([]);
   });
 
   it('two phones at once, each in its own seat', async () => {

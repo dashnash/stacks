@@ -126,7 +126,9 @@ export class LocalLinkHost {
         this.log(`local link broken: ${why}`);
         this.drop(a, 'broken');
       },
+      // Over the limit is ignored, as GameHost ignores it from WebRTC; the link carries on.
       maxMessageBytes: CLIENT_MESSAGE_MAX_BYTES,
+      onOversize: (ch, bytes) => this.log(`ignored a ${ch} message of ${bytes}+ bytes`),
     });
     this.current = a;
     this.stats = { ...this.stats, mtu: frameBytes };
@@ -170,6 +172,16 @@ export class LocalLinkHost {
     if (a.link && this.player) this.opts.forget?.(this.player.id, a.link);
     this.log(`local link detached: ${reason}`);
     if (this.status === 'live' || this.status === 'paused') this.setStatus('away');
+  }
+
+  /** The link's frame size changed (learnt after attaching). */
+  setFrameBytes(frameBytes: number): void {
+    const a = this.current;
+    if (!a || a.gone) return;
+    a.frameBytes = frameBytes;
+    a.outbox.setFrameBytes(frameBytes);
+    this.stats = { ...this.stats, mtu: a.outbox.maxFrameBytes };
+    this.opts.onChange?.();
   }
 
   /** Call a few times a second: keepalive, silence, stats. */
