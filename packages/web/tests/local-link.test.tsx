@@ -374,6 +374,20 @@ describe('GameRoomClient in a local room', () => {
     expect(await t.local.made[0]!.opts.ticket()).toBe('ticket-2');
   });
 
+  it('a hung network does not hold the hello: after 3 s the ticket in hand is used', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const link = t.local.made[0]!;
+    vi.setSystemTime(Date.now() + 297_000);
+    t.api.post.mockImplementation(() => new Promise(() => {}));
+    let got: string | undefined;
+    void link.opts.ticket().then((x) => (got = x));
+    await wait(2900);
+    expect(got).toBeUndefined();
+    await wait(200);
+    expect(got).toBe('ticket-1');
+  });
+
   it('a ticket the host refuses is not handed out again: the next hello fetches a new one', async () => {
     const t = setup({ host: 'local' });
     await t.start();

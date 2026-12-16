@@ -265,6 +265,12 @@ export class LocalLinkHost {
     if ('hello' in c) this.hello(a, c.hello);
     else if ('pause' in c) this.pause(a, c.pause === true);
     else if ('bye' in c) this.drop(a, 'bye');
+    else if ('refused' in c && c.refused === 'busy') {
+      // The phone is playing on another computer: say so, and don't keep reconnecting.
+      this.refusal = 'busy';
+      this.setStatus('refused');
+      this.drop(a, 'busy');
+    }
   }
 
   private hello(a: Attached, hello: unknown): void {

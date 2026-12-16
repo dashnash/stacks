@@ -198,7 +198,10 @@ class Phone {
     // The frame size: what Chrome says it can write (160+), else what the phone says it can notify
     // (the ATT MTU is the same both ways). The phone only knows that once we subscribe (it answers
     // 0 before): until then, the smallest frame, and the real size after subscribing.
-    const known = [server.maxWriteWithoutResponseSize, info.mtu > 0 ? info.mtu : undefined].filter((n): n is number => typeof n === 'number' && n > 0);
+    // Chrome's figure can still be the default MTU's 20 just after connecting: under the floor it
+    // counts as not known yet (learnt again after subscribing).
+    const write = server.maxWriteWithoutResponseSize;
+    const known = [write !== undefined && write >= MIN_FRAME_BYTES ? write : undefined, info.mtu > 0 ? info.mtu : undefined].filter((n): n is number => typeof n === 'number' && n > 0);
     const limit = known.length ? Math.min(MAX_FRAME_BYTES, ...known) : MIN_FRAME_BYTES;
     if (limit < MIN_FRAME_BYTES) {
       this.link.refusal = 'link';
@@ -253,7 +256,10 @@ class Phone {
         this.host.changed();
         return;
       }
-      if (after && after.mtu > 0) this.link.setFrameBytes(Math.min(after.mtu, MAX_FRAME_BYTES));
+      // Both sides know the exchanged MTU by now: the phone's figure, and Chrome's (160+) again.
+      const write = server.maxWriteWithoutResponseSize;
+      const sizes = [after && after.mtu > 0 ? after.mtu : undefined, write !== undefined && write >= MIN_FRAME_BYTES ? write : undefined].filter((n): n is number => n !== undefined);
+      if (sizes.length) this.link.setFrameBytes(Math.min(MAX_FRAME_BYTES, ...sizes));
     }
   }
 

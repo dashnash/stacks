@@ -76,6 +76,15 @@ describe('LocalLinkHost refusals', () => {
   });
 });
 
+describe('LocalLinkHost: a phone that is busy with another computer', () => {
+  it('says `busy`: refused, hung up, and not to be reconnected', () => {
+    const t = rig([]);
+    t.say({ refused: 'busy' });
+    expect(t.host).toMatchObject({ status: 'refused', refusal: 'busy' });
+    expect(t.closed()).toBe(true);
+  });
+});
+
 describe('LocalLinkHost: a phone that never says hello', () => {
   it('keepalives alone (a phone with no ticket to send) do not hold the link: hung up after the wait', () => {
     const t = rig([]);

@@ -141,6 +141,8 @@ export const LOCAL_CHECK_MS = 15_000;
 /** A local room's screen gone this long (the seat's 20 s grace and a little): the game is over, if the API can't say otherwise. */
 export const LOCAL_SCREEN_GRACE_MS = 25_000;
 /** While a local room's phone waits, its ticket is fetched again when less than this is left (spec: every 45 s of a 60 s ticket). */
+/** How long a hello waits for a new ticket before trying the one it has. */
+const TICKET_FETCH_WAIT_MS = 3000;
 const TICKET_REFRESH_LEFT_MS = 20_000;
 /** How long one connection attempt may take, signaling to "welcome". */
 export const ATTEMPT_TIMEOUT_MS = 15_000;
@@ -488,7 +490,9 @@ export class GameRoomClient {
     const last = this.lastJoin;
     if (last && last.expiresAt - Date.now() > (early ? TICKET_REFRESH_LEFT_MS : 5000)) return last.ticket;
     try {
-      const join = await this.seatPost<JoinResponse>('join');
+      // With a ticket in hand, don't let a hung network hold the hello past the screen's wait.
+      const fetching = this.seatPost<JoinResponse>('join');
+      const join = last ? await Promise.race([fetching, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), TICKET_FETCH_WAIT_MS))]) : await fetching;
       this.lastJoin = { ticket: join.ticket, expiresAt: join.expiresAt ? Date.parse(join.expiresAt) : Date.now() + 60_000 };
       return join.ticket;
     } catch {

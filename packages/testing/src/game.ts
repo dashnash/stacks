@@ -283,7 +283,8 @@ export function playGame<S, E, V>(game: GameDefinition<S, E, V>, opts: PlayGameO
     const connect = () => {
       seen.closed = false;
       if (local) {
-        localPhone ??= localLink(person, link, () => (seen.closed = true));
+        // A link the room closed (left, or the seat let go) is done: a new one, as BleHost.addPhone does.
+        if (!localPhone || localPhone.host.status === 'closed' || localPhone.host.status === 'refused') localPhone = localLink(person, link, () => (seen.closed = true));
         localPhone.connect();
         // On an unthrottled link the answer is already in; a throttled one says so in `link`.
         if (!throttled && localPhone.host.status === 'refused') throw new Error(`join refused: ${localPhone.host.refusal}`);
