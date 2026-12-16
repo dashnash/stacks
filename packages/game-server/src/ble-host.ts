@@ -296,10 +296,12 @@ class Phone {
     this.writing = true;
     const began = this.generation;
     try {
-      for (let frame = this.link.nextFrame(); frame && this.down; frame = this.link.nextFrame()) {
-        const down = this.down;
+      // A reconnect meanwhile (opening, or a new generation) has its own pump after it opens.
+      const mine = () => !!this.down && !this.opening && this.generation === began;
+      for (let frame = mine() ? this.link.nextFrame() : null; frame; frame = mine() ? this.link.nextFrame() : null) {
+        const down = this.down!;
         const gatt = this.gatt;
-        const gen = this.generation;
+        const gen = began;
         try {
           await down.writeValueWithoutResponse(frame);
         } catch (err) {
