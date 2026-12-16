@@ -76,6 +76,29 @@ describe('LocalLinkHost refusals', () => {
   });
 });
 
+describe('LocalLinkHost: goodbye', () => {
+  it('a long "game over" goes out whole before "bye" (control would otherwise overtake it), then the link closes', async () => {
+    let link!: PlayerLink;
+    const t = rig([
+      async (l) => {
+        link = l;
+        return seated();
+      },
+    ]);
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    await Promise.resolve();
+    await Promise.resolve();
+    t.drain();
+    t.got.length = 0;
+    link.event(JSON.stringify({ over: { reason: 'time_limit', results: 'r'.repeat(2000) } }));
+    t.host.close();
+    // A frame or two at a time, as a real link takes them.
+    for (let i = 0; i < 40 && !t.closed(); i++) t.pass(20);
+    expect(t.got.map(([ch, m]) => (ch === 'event' ? 'over' : JSON.stringify(m)))).toEqual(['over', '{"bye":true}']);
+    expect(t.closed()).toBe(true);
+  });
+});
+
 describe('LocalLinkHost: a phone that is busy with another computer', () => {
   it('says `busy`: refused, hung up, and not to be reconnected', () => {
     const t = rig([]);

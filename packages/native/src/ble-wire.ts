@@ -253,6 +253,11 @@ export class Outbox {
     this.waitingState = text;
   }
 
+  /** Are events (game over, say) still to go? */
+  get eventsPending(): boolean {
+    return this.ordered.event.length > 0;
+  }
+
   /** Is there anything to send? */
   get pending(): boolean {
     return this.ordered.control.length > 0 || this.ordered.event.length > 0 || this.state !== null || this.waitingState !== null;

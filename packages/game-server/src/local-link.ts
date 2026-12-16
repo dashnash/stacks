@@ -84,6 +84,8 @@ interface Attached {
   nextState: number;
   /** The phone must say hello by then (Infinity once it has). */
   helloBy: number;
+  /** Saying goodbye (bye after the events, then close). */
+  closing: boolean;
   gone: boolean;
 }
 
@@ -130,6 +132,7 @@ export class LocalLinkHost {
       lastHeard: now,
       nextState: -Infinity,
       helloBy: now + HELLO_WAIT_MS,
+      closing: false,
       gone: false,
     };
     a.reader = new FrameReader({
@@ -240,10 +243,7 @@ export class LocalLinkHost {
   /** Done with this phone: say goodbye and close. */
   close(): void {
     const a = this.current;
-    if (a && !a.gone) {
-      this.control(a, { bye: true });
-      this.flushThenClose(a);
-    }
+    if (a && !a.gone) this.goodbye(a);
     this.setStatus('closed');
   }
 
@@ -396,8 +396,7 @@ export class LocalLinkHost {
         if (a.gone) return;
         // The room let this seat go, or another connection took it over.
         if (this.status !== 'refused') this.setStatus('closed');
-        this.control(a, { bye: true });
-        this.flushThenClose(a);
+        this.goodbye(a);
       },
     };
   }
@@ -408,13 +407,30 @@ export class LocalLinkHost {
     this.opts.onReady?.();
   }
 
-  /** Give queued frames a moment to go (game over, bye), then close. */
+  /**
+   * "bye" after the events still queued (control goes first, so it would overtake a game over that
+   * is several frames long), then a moment for the frames to go, then close.
+   */
+  private goodbye(a: Attached): void {
+    if (a.closing) return;
+    a.closing = true;
+    const started = this.now();
+    const wait = () => {
+      if (a.gone) return;
+      if (a.outbox.eventsPending && this.now() - started < 500) return this.later(20, wait);
+      this.control(a, { bye: true });
+      this.flushThenClose(a);
+    };
+    wait();
+  }
+
+  /** Give queued frames a moment to go (bye), then close: a little after, for the frame being written. */
   private flushThenClose(a: Attached): void {
     const started = this.now();
     const wait = () => {
       if (a.gone) return;
       if (a.outbox.pending && this.now() - started < 500) return this.later(20, wait);
-      this.drop(a, 'closed');
+      this.later(100, () => this.drop(a, 'closed'));
     };
     wait();
   }

@@ -267,21 +267,28 @@ class Phone {
   private async pump(): Promise<void> {
     if (this.writing || this.opening) return;
     this.writing = true;
+    const began = this.down;
     try {
       for (let frame = this.link.nextFrame(); frame && this.down; frame = this.link.nextFrame()) {
         const down = this.down;
+        const gatt = this.gatt;
         try {
           await down.writeValueWithoutResponse(frame);
         } catch (err) {
           this.log('write failed', err);
-          this.gatt?.disconnect();
-          this.disconnected();
+          // Only if it is still this connection: a reconnect meanwhile has its own.
+          if (this.down === down) {
+            gatt?.disconnect();
+            this.disconnected();
+          }
           break;
         }
       }
     } finally {
       this.writing = false;
     }
+    // A reconnect while the last write hung found us busy: its frames go now.
+    if (this.down && this.down !== began) void this.pump();
   }
 
   tick(): void {
