@@ -202,7 +202,7 @@ bytes 3..  a slice of the message's UTF-8 JSON
   - Web Bluetooth can't set or read the MTU or the connection interval. The spec only says the UA uses "the Exchange MTU procedure to negotiate the largest supported MTU". **[device] B2** reports the real values.
 - **Reassembly:** each channel has one buffer per direction. A FIRST frame with a new seq throws away any half-built **state** message, since newest wins. A gap in **event** or **control** frames is a broken link. Messages keep the existing limits: 4 KB from the client (`CLIENT_MESSAGE_MAX_BYTES`), and snapshots warn at 1200 B and are never sent over 16 KB.
 - **Interleaving:** frames of different channels may interleave. Within one channel, a message's frames go back to back. The sender sends event frames before state frames, and finishes a state message once it has started (so it can't starve).
-- **Floor:** if the MTU stays at the default 23 (a 20-byte frame), the link can't carry a game. The host refuses it with `refused: 'link'`, and the page says "Bluetooth link too slow here; use Peer".
+- **Floor:** if the MTU stays at the default 23 (a 20-byte frame), the link can't carry a game. The host refuses it: the **screen** shows the phone as refused with `link` ("Bluetooth link too slow here; use Peer"), and hangs up. A link that small can't carry the message, so the phone only sees the screen hang up (`away`). iOS negotiates far larger links, so this is not expected in practice.
 - **Keepalive:** each side sends a control `{ k: 1 }` when it has sent nothing for 1 s. Silence for 3 s counts as a drop. This catches a suspended phone app even if iOS keeps the radio link up.
 - **Fixtures:** `native/protocol/ble-v1.json` holds frame test vectors, run by both the Vitest and XCTest suites, as `v1.json` is today.
 
@@ -212,7 +212,7 @@ bytes 3..  a slice of the message's UTF-8 JSON
 |---|---|---|
 | `{ hello: { ticket } }` or `{ hello: { resume } }` | phone → desktop | first message on `up` after subscribing |
 | `{ resume: '<token>' }` | desktop → phone | sent with `welcome`; the phone keeps it in memory |
-| `{ refused: 'ticket' \| 'full' \| 'seats' \| 'ended' \| 'busy' \| 'link' }` | desktop → phone | then the host disconnects |
+| `{ refused: 'ticket' \| 'full' \| 'seats' \| 'ended' }` | desktop → phone | final ones then the host disconnects; `ticket` after a resume hello is not final (the phone says hello again with its ticket); `busy` and faults are retried by the host, not sent |
 | `{ pause: true }` / `{ pause: false }` | phone → desktop | the app went to the background / came back ([Lifecycle](#lifecycle)) |
 | `{ k: 1 }` | both | keepalive |
 | `{ bye: true }` | both | a clean close, before disconnecting |

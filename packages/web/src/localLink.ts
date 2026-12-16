@@ -14,7 +14,7 @@ export type LocalLinkStatus =
   | 'connected'
   /** The screen dropped (out of range, it reloaded): waiting for it to come back. */
   | 'away'
-  /** The host turned the phone away (`detail`: `full`, `seats`, `ended`, `busy`, `link`, `ticket`, `error`). */
+  /** The host turned the phone away (`detail`: `full`, `seats`, `ended`, `ticket`; a link too small for the game is refused on the screen only). */
   | 'refused'
   /** No link here: a browser, or an app before 1.3.0. */
   | 'unsupported'

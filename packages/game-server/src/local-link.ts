@@ -183,6 +183,12 @@ export class LocalLinkHost {
     if (this.status === 'live' || this.status === 'paused') this.setStatus('away');
   }
 
+  /** The link is open now (the phone can only talk once subscribed): its silence counts from here. */
+  heardNow(): void {
+    const a = this.current;
+    if (a && !a.gone) a.lastHeard = this.now();
+  }
+
   /** The link's frame size changed (learnt after attaching). */
   setFrameBytes(frameBytes: number): void {
     const a = this.current;
@@ -278,7 +284,8 @@ export class LocalLinkHost {
 
   private admitted(a: Attached, link: PlayerLink, result: AdmitResult, msg?: LinkHello): void {
     a.admitting = false;
-    if (a.gone) {
+    // Gone, or closed meanwhile (the room is over): don't seat it.
+    if (a.gone || this.status === 'closed') {
       if ('connection' in result) result.connection.dropped();
       return;
     }

@@ -222,6 +222,7 @@ class Phone {
     } finally {
       this.opening = false;
     }
+    this.link.heardNow();
     // Dropped while subscribing: `disconnected` has it in hand (and its grace clock is running).
     if (this.gatt !== server) return;
     // Usable now: the grace clock starts again from the next drop (not from a failed half-open).
@@ -270,6 +271,8 @@ class Phone {
   }
 
   tick(): void {
+    // Opening (subscribing, reading info) can take a while: the phone can't talk yet, so no silence.
+    if (this.opening) return;
     this.link.tick();
   }
 

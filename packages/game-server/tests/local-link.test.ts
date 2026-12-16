@@ -117,6 +117,18 @@ describe('LocalLinkHost while a hello is being admitted', () => {
     expect(t.got.every(([ch, m]) => ch === 'control' && (m as { k?: number }).k === 1)).toBe(true);
   });
 
+  it('closed while a hello is being admitted (the room is over): not seated, the seat let go', async () => {
+    const slow = slowAdmit();
+    const t = rig([slow.fn]);
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    t.host.close();
+    slow.answer();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(t.host.status).toBe('closed');
+    expect(slow.dropped).toEqual(['dropped']);
+  });
+
   it('a pause that arrives meanwhile is applied once seated: paused, and the grace runs', async () => {
     const slow = slowAdmit();
     const t = rig([slow.fn]);
