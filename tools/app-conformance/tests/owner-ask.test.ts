@@ -136,12 +136,14 @@ describe('the rule, where agents read it', () => {
     }
   });
 
-  it('is in CLAUDE.md, and the merge train records its stops and F3', () => {
+  it('is in CLAUDE.md; the merge train records its stops and F3, refine-backlog its questions', () => {
     const claude = readFileSync(join(repo, 'CLAUDE.md'), 'utf8');
     expect(claude.includes('every question to the owner goes through `owner-ask`'), 'CLAUDE.md states the rule').toBe(true);
     expect(claude.includes('recommendation first, answerable in one word'), 'CLAUDE.md: recommendation first').toBe(true);
     const train = readFileSync(join(repo, '.claude/skills/merge-train/SKILL.md'), 'utf8');
     expect(/Record each stop that asks the owner to decide or act with `\/owner-ask`/.test(train), 'the train records its stops').toBe(true);
     expect(/traced\s+to a merged PR gets the F3 outcome marker/.test(train), 'the train names F3').toBe(true);
+    const refine = readFileSync(join(repo, '.claude/skills/refine-backlog/SKILL.md'), 'utf8');
+    expect(/Record every question with `\/owner-ask`\*\* on the item's issue/.test(refine), 'refine-backlog records its questions').toBe(true);
   });
 });
