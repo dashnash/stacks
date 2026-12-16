@@ -219,8 +219,11 @@ export class LocalLinkHost {
         this.log('local link silent');
         this.drop(a, 'silent');
       } else if (now > a.helloBy) {
+        // Final (no reconnecting every 10 s): it has nothing to say; added again once it can.
         this.log('local link: no hello');
-        this.drop(a, 'silent');
+        this.refusal = 'hello';
+        this.setStatus('refused');
+        this.drop(a, 'no hello');
       } else if (now - a.lastSent >= KEEPALIVE_MS && (!a.outbox.pending || a.admitting)) this.control(a, { k: 1 });
     }
     if (now - this.statsAt >= 1000) {

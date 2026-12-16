@@ -136,6 +136,8 @@ describe('LocalLinkHost: a phone that never says hello', () => {
       t.host.tick();
     }
     expect(t.closed()).toBe(true);
+    // Final, so the screen doesn't reconnect it every 10 s: it is added again once it can say hello.
+    expect(t.host).toMatchObject({ status: 'refused', refusal: 'hello' });
   });
 
   it('after a resume refused as `ticket`, the phone has the same while again for its ticket hello', () => {

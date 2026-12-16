@@ -116,7 +116,9 @@ host.close();                       // goodbye to every phone (the room is over)
   seat is held), so a phone that drops (out of range, app in the background) gets its seat back
   within the 20 s grace with no network. Past the grace the phone hears "game over" (`left`).
 - Phone `status`: `connecting`, `live`, `paused` (app in the background: the grace runs), `away`
-  (reconnecting by itself), `lost` (gave up after the grace: add it again), `refused`, `closed`.
+  (reconnecting by itself), `lost` (gave up after the grace: add it again), `refused` (`refusal`: the
+  room's `ticket`/`full`/`seats`/`ended`; `busy`, playing on another computer; `link`, too small;
+  `hello`, said nothing within 10 s), `closed`.
 - Pacing: control first, then events (reliable, in order), then the newest snapshot (newest wins: a
   waiting one is replaced, never queued). Snapshots go at most 15 a second (`snapshotHz`) whatever the
   tick rate; phone input that the link can't carry is dropped the same way. `stats` per second:
