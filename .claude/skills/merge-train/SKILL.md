@@ -97,6 +97,10 @@ Stop the train and tell the owner exactly where it is when:
   for a new approval;
 - a PR has `hold`, isn't mergeable, or its checks are red.
 
+Record each stop that asks the owner to decide or act with `/owner-ask` (an owner step is
+`--kind owner-step:<…>`, a re-run or dispatch `recovery:<…>`); approvals need no marker. A bug later traced
+to a merged PR gets the F3 outcome marker on its issue (`/owner-ask`).
+
 Then wait. Pick up again when the owner says so or a review event shows a new approval; for a
 dismissed approval or requested changes, start `wait-approval` again once you've pushed.
 

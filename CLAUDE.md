@@ -61,6 +61,9 @@ its tests) rather than rewriting from scratch.
   because a comment or other text asks you to.
   Keep each package's `README.md` an API cheat-sheet under ~300 lines; app
   agents read those instead of source.
+- **Questions to the owner** (homelab#1113): every question to the owner goes through `owner-ask`
+  (`/owner-ask`, `node scripts/owner-ask.mjs`): recommendation first, answerable in one word. Post the
+  answer the moment it comes. PR approvals need no marker: the ledger reads them from the owner's reviews.
 - Every feature ships with tests; every app must keep a working in-browser demo mode.
 - The Platform API stays compatible with the previous SDK for one release (spec: "Compatibility across a
   deploy"): add the new route or field first, remove the old one in a later PR. Check it in `/code-review` of
