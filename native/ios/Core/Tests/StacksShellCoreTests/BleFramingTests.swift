@@ -113,13 +113,9 @@ final class BleFramingTests: XCTestCase {
         let r = Collected()
         for f in BleWire.busyFrames(frameBytes: 23) { r.reader.push(f) }
         XCTAssertEqual(r.messages.map { "\($0.0.rawValue) \($0.1)" }, [#"control {"refused":"busy"}"#])
-        // The wire file lists it among the control messages.
-        guard case .object(let control)? = try wire()["control"] else { return XCTFail("no control") }
-        let listed = control.values.contains { v in
-            if case .array(let a) = v { return a.contains(.object(["refused": .string("busy")])) }
-            return false
-        }
-        XCTAssertTrue(listed)
+        // The wire file lists it among what the phone may send.
+        guard case .object(let control)? = try wire()["control"], case .array(let fromPhone)? = control["fromPhone"] else { return XCTFail("no control.fromPhone") }
+        XCTAssertTrue(fromPhone.contains(.object(["refused": .string("busy")])))
     }
 
     func testNames() {

@@ -105,9 +105,9 @@ final class BleServer: NSObject {
     /// `channel`: the page's own (it listens before calling), or nil to name one here.
     func serve(name: String, channel wanted: String?) async throws -> JSONValue {
         stop()
-        if Self.authorization == "notDetermined" { _ = await requestPermission() }
+        // Never prompts: the page asks first with ble.requestPermission (from a tap).
         guard Self.authorization == "allowed" else {
-            throw BridgeError(.forbidden, "Bluetooth is off for DashyHQ: turn it on in Settings")
+            throw BridgeError(.forbidden, "Bluetooth permission is not granted for DashyHQ")
         }
         let m = await readyManager()
         if m.state == .unsupported { throw BridgeError(.unsupported, "This device can't serve Bluetooth LE") }
