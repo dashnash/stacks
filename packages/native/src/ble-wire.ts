@@ -259,8 +259,9 @@ export class Outbox {
   }
 
   /** The next frame to send, or null when there is nothing. */
-  next(): Uint8Array | null {
-    for (const ch of ['control', 'event'] as const) {
+  /** The next frame to send; `controlOnly`: only control frames (keepalives) for now. */
+  next(controlOnly = false): Uint8Array | null {
+    for (const ch of controlOnly ? (['control'] as const) : (['control', 'event'] as const)) {
       const q = this.ordered[ch][0];
       if (!q) continue;
       const frame = q.frames[q.next++]!;
@@ -270,6 +271,7 @@ export class Outbox {
       }
       return this.count(frame);
     }
+    if (controlOnly) return null;
     if (!this.state && this.waitingState !== null) {
       this.state = { frames: encodeFrames('state', this.seq.state, this.waitingState, this.frameBytes), next: 0, bytes: 0 };
       this.seq.state = (this.seq.state + 1) & 0xffff;

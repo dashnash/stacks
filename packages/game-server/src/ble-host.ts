@@ -106,6 +106,8 @@ class Phone {
   private gatt: BluetoothGattLike | null = null;
   private down: BluetoothCharacteristicLike | null = null;
   private writing = false;
+  /** Opening (subscribe, then maybe read info again): no writes yet, GATT operations go one at a time. */
+  private opening = false;
   private connecting = false;
   private closed = false;
   private droppedAt: number | null = null;
@@ -195,12 +197,23 @@ class Phone {
     };
     up.addEventListener('characteristicvaluechanged', onValue);
     this.unlistenUp = () => up.removeEventListener('characteristicvaluechanged', onValue);
+    this.opening = true;
     this.link.attach(limit, () => server.disconnect());
     this.lost = false;
     this.droppedAt = null;
+    try {
+      await this.subscribe(up, server, known.length > 0, readInfoNow);
+    } finally {
+      this.opening = false;
+    }
+    if (this.link.status !== 'refused') void this.pump();
+    this.host.changed();
+  }
+
+  private async subscribe(up: BluetoothCharacteristicLike, server: BluetoothGattLike, sized: boolean, readInfoNow: () => Promise<ReturnType<typeof readInfo>>): Promise<void> {
     // Subscribing is what tells the phone a desktop is here: it says hello next.
     await up.startNotifications();
-    if (!known.length) {
+    if (!sized) {
       const after = await readInfoNow().catch(() => null);
       if (after && after.mtu > 0 && after.mtu < MIN_FRAME_BYTES) {
         // Too small a link for the game (an ATT MTU under 67): say so rather than fail every write.
@@ -212,12 +225,11 @@ class Phone {
       }
       if (after && after.mtu > 0) this.link.setFrameBytes(Math.min(after.mtu, MAX_FRAME_BYTES));
     }
-    this.host.changed();
   }
 
   /** Send queued frames one at a time (Chrome wants GATT operations serialized). */
   private async pump(): Promise<void> {
-    if (this.writing) return;
+    if (this.writing || this.opening) return;
     this.writing = true;
     try {
       for (let frame = this.link.nextFrame(); frame && this.down; frame = this.link.nextFrame()) {

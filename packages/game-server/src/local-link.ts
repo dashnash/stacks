@@ -153,10 +153,10 @@ export class LocalLinkHost {
   /** The next frame for the phone, or null. Call while the link has room (after `onReady`). */
   nextFrame(): Uint8Array | null {
     const a = this.current;
-    // Nothing while a hello is being admitted: the room says `welcome` as it seats the phone, and
-    // the resume token (queued once admit answers) must go first.
-    if (!a || a.gone || a.admitting) return null;
-    const frame = a.outbox.next();
+    // Only control (keepalives) while a hello is being admitted: the room says `welcome` as it
+    // seats the phone, and the resume token (queued once admit answers) must go first.
+    if (!a || a.gone) return null;
+    const frame = a.outbox.next(a.admitting);
     if (frame) {
       a.lastSent = this.now();
       this.counts.down += frame.length;
@@ -200,7 +200,7 @@ export class LocalLinkHost {
       if (now - a.lastHeard > SILENCE_MS) {
         this.log('local link silent');
         this.drop(a, 'silent');
-      } else if (now - a.lastSent >= KEEPALIVE_MS && !a.outbox.pending) this.control(a, { k: 1 });
+      } else if (now - a.lastSent >= KEEPALIVE_MS && (!a.outbox.pending || a.admitting)) this.control(a, { k: 1 });
     }
     if (now - this.statsAt >= 1000) {
       const secs = (now - this.statsAt) / 1000;

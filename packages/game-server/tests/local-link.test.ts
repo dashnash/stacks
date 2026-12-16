@@ -104,6 +104,19 @@ describe('LocalLinkHost while a hello is being admitted', () => {
     ]);
   });
 
+  it('keepalives still go out while a slow admit runs (the phone would drop a silent screen after 3 s)', () => {
+    const slow = slowAdmit();
+    const t = rig([slow.fn]);
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    for (let i = 0; i < 4; i++) {
+      t.pass(1000);
+      t.host.tick();
+      t.drain();
+    }
+    expect(t.got.length).toBeGreaterThanOrEqual(3);
+    expect(t.got.every(([ch, m]) => ch === 'control' && (m as { k?: number }).k === 1)).toBe(true);
+  });
+
   it('a pause that arrives meanwhile is applied once seated: paused, and the grace runs', async () => {
     const slow = slowAdmit();
     const t = rig([slow.fn]);

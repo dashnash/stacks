@@ -18,7 +18,7 @@ export type { ChannelStatus, Subscription } from './realtime';
 export { useGameRoom } from './useGameRoom';
 export type { GameRoomHandle, UseGameRoomOptions } from './useGameRoom';
 export { PREWARM_POLL_MS, PREWARM_RETRY_MS, usePrewarmRoom, type PrewarmRoom, type PrewarmStatus } from './usePrewarmRoom';
-export { createStateBuffer, GAME_DEVICE_LABEL, GameRoomClient, hubSignaling, interpolate, LOCAL_CHECK_MS } from './gameRoom';
+export { createStateBuffer, GAME_DEVICE_LABEL, GameRoomClient, hubSignaling, interpolate, LOCAL_CHECK_MS, LOCAL_SCREEN_GRACE_MS } from './gameRoom';
 export type { ChannelLike, GamePlayerInfo, GameRoomClientOptions, GameRoomSnapshot, GameRoomStatus, GameSignaling, PeerLike, StateMeta } from './gameRoom';
 export { nativeLocalLink } from './localLink';
 export type { LocalLink, LocalLinkEvents, LocalLinkFactory, LocalLinkOptions, LocalLinkStatus } from './localLink';

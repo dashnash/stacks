@@ -16,6 +16,7 @@ import {
 import {
   GameRoomClient,
   LOCAL_CHECK_MS,
+  LOCAL_SCREEN_GRACE_MS,
   nativeLocalLink,
   registerLocalPhones,
   useLocalPhones,
@@ -299,6 +300,43 @@ describe('GameRoomClient in a local room', () => {
     const gets = t.api.get.mock.calls.length;
     await wait(LOCAL_CHECK_MS * 3);
     expect(t.api.get.mock.calls.length).toBe(gets);
+  });
+
+  it('the screen gone past its grace with no network: the game is over here ("screen_gone")', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const link = t.local.made[0]!;
+    link.opts.events.onMessage('event', JSON.stringify({ welcome: { you: { id: 'u_ann~gun', name: 'Ann' }, players: [], tickHz: 60, rejoined: false } }));
+    t.api.get.mockRejectedValue(new Error('offline'));
+    link.opts.events.onStatus('away', 'closed');
+    await wait(LOCAL_SCREEN_GRACE_MS - 1000);
+    expect(t.client.current.status).toBe('connecting');
+    await wait(1000);
+    expect(t.client.current).toMatchObject({ status: 'ended', over: { reason: 'screen_gone' } });
+  });
+
+  it('the screen gone past its grace but the room still on: keeps waiting (the screen can add it again); back in time: live', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const link = t.local.made[0]!;
+    const welcome = (rejoined: boolean) => JSON.stringify({ welcome: { you: { id: 'u_ann~gun', name: 'Ann' }, players: [], tickHz: 60, rejoined } });
+    link.opts.events.onMessage('event', welcome(false));
+    link.opts.events.onStatus('away', 'out of range');
+    await wait(LOCAL_SCREEN_GRACE_MS + 100);
+    expect(t.client.current.status).toBe('connecting');
+    link.opts.events.onMessage('event', welcome(false));
+    expect(t.client.current.status).toBe('live');
+
+    const u = setup({ host: 'local' });
+    await u.start();
+    const l2 = u.local.made[0]!;
+    l2.opts.events.onMessage('event', welcome(false));
+    u.api.get.mockRejectedValue(new Error('offline'));
+    l2.opts.events.onStatus('away', 'out of range');
+    await wait(5000);
+    l2.opts.events.onMessage('event', welcome(true));
+    await wait(LOCAL_SCREEN_GRACE_MS);
+    expect(u.client.current.status).toBe('live');
   });
 
   it('refusals: full and seats are offline, ended is ended', async () => {

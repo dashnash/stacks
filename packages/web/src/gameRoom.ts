@@ -138,6 +138,8 @@ export const STARTING_POLL_MS = 5000;
  * screen can't tell a phone it can't reach (tab closed, the phone away past its grace).
  */
 export const LOCAL_CHECK_MS = 15_000;
+/** A local room's screen gone this long (the seat's 20 s grace and a little): the game is over, if the API can't say otherwise. */
+export const LOCAL_SCREEN_GRACE_MS = 25_000;
 /** How long one connection attempt may take, signaling to "welcome". */
 export const ATTEMPT_TIMEOUT_MS = 15_000;
 /** A "disconnected" peer gets this long to recover before the room reconnects. */
@@ -185,8 +187,9 @@ export class GameRoomClient {
   private meLive = false;
   private serverLive = false;
   private whenSignalingLive: (() => void) | null = null;
-  private timers: Record<'poll' | 'attempt' | 'retry' | 'ping' | 'grace' | 'local', ReturnType<typeof setTimeout> | undefined> = {
+  private timers: Record<'poll' | 'attempt' | 'retry' | 'ping' | 'grace' | 'local' | 'screen', ReturnType<typeof setTimeout> | undefined> = {
     local: undefined,
+    screen: undefined,
     poll: undefined,
     attempt: undefined,
     retry: undefined,
@@ -421,6 +424,7 @@ export class GameRoomClient {
         onStatus: (status, detail) => {
           if (!mine()) return;
           this.set({ local: { name: bleName(code), status, detail: detail ?? null } });
+          if (status === 'away') this.screenAway();
           if (status === 'away' && this.snapshot.status === 'live') this.set({ status: 'connecting', rttMs: null });
           else if (status === 'refused' && (detail === 'full' || detail === 'seats')) this.offline(detail);
           else if (status === 'refused' && detail === 'ended') this.ended({ reason: 'ended' });
@@ -432,6 +436,24 @@ export class GameRoomClient {
     });
     this.localLink = link;
     this.watchLocal();
+  }
+
+  /**
+   * The screen dropped. Its seat for us lasts the 20 s grace; past that, if the API can't say the
+   * room is still on (offline, or it ended), the game is over here: the screen is gone.
+   */
+  private screenAway(): void {
+    if (this.timers.screen) return;
+    this.timers.screen = setTimeout(() => {
+      this.timers.screen = undefined;
+      if (this.stopped || this.snapshot.status === 'live' || this.snapshot.status === 'ended') return;
+      void this.opts.api.get<{ room: Room }>(`/rooms/${this.opts.roomId}`).then(
+        ({ room }) => {
+          if (room.status === 'ended') this.ended({ reason: room.endedReason ?? 'ended', ...(room.results !== undefined ? { results: room.results } : {}) });
+        },
+        () => this.snapshot.status !== 'live' && this.ended({ reason: 'screen_gone' }),
+      );
+    }, LOCAL_SCREEN_GRACE_MS);
   }
 
   private watchLocal(): void {
@@ -520,6 +542,7 @@ export class GameRoomClient {
     }
     if (!msg || typeof msg !== 'object') return;
     if (msg.welcome) {
+      this.clearTimer('screen');
       this.clearTimer('attempt');
       this.retries = 0;
       this.set({ status: 'live', you: this.withDevice(msg.welcome.you), players: msg.welcome.players });

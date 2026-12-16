@@ -476,15 +476,26 @@ export function getNative(g: Global = globalThis as Global): Native {
     ble: {
       get available() {
         const b = h();
-        return !!b && b.calls.includes('ble.serve') && typeof b.listen === 'function';
+        // 1.3.0 too: a build between the SDK and the shell's handlers lists the calls but can't serve.
+        return !!b && b.calls.includes('ble.serve') && typeof b.listen === 'function' && versionAtLeast(b.version, BLE_MIN_APP_VERSION);
       },
       async status() {
         if (!native.ble.available) return { state: 'unavailable', authorization: 'denied' };
-        return native.call('ble.status', {});
+        try {
+          return await native.call('ble.status', {});
+        } catch (err) {
+          if (err instanceof NativeError && err.code === 'unsupported') return { state: 'unavailable', authorization: 'denied' };
+          throw err;
+        }
       },
       async requestPermission() {
         if (!native.ble.available) return 'unsupported';
-        return (await native.call('ble.requestPermission', {})).permission;
+        try {
+          return (await native.call('ble.requestPermission', {})).permission;
+        } catch (err) {
+          if (err instanceof NativeError && err.code === 'unsupported') return 'unsupported';
+          throw err;
+        }
       },
       serve(opts) {
         let stopped = false;
@@ -592,6 +603,9 @@ const wakeLocks = new WeakMap<object, { release(): Promise<void> }>();
 export const native: Native = getNative();
 
 /** Is version `a` at least `b`? ("1.2.0" vs "1.10.0" compare as numbers.) */
+/** The first app version with Bluetooth game links (#177). */
+export const BLE_MIN_APP_VERSION = '1.3.0';
+
 export function versionAtLeast(a: string, b: string): boolean {
   const pa = a.split('.').map((n) => parseInt(n, 10) || 0);
   const pb = b.split('.').map((n) => parseInt(n, 10) || 0);

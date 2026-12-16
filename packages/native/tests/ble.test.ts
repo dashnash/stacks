@@ -77,6 +77,30 @@ describe('native.ble', () => {
     s.stop();
   });
 
+  it('an app that lists the calls but is older than 1.3.0 (built between the SDK and the shell) is unavailable', async () => {
+    const radio = memoryRadio();
+    const app = fakeBle({ radio });
+    const page: Record<string, unknown> = {};
+    installFakeNative(app.handlers, page as never, { version: '1.2.0' });
+    const native = getNative(page as never);
+    expect(native.ble.available).toBe(false);
+    expect(await native.ble.status()).toEqual({ state: 'unavailable', authorization: 'denied' });
+    expect(await native.ble.requestPermission()).toBe('unsupported');
+  });
+
+  it('a call the app lists but has no handler for answers as unsupported, not an error', async () => {
+    const page: Record<string, unknown> = {};
+    // The shell's router answers a listed call it has no handler for with `unsupported`.
+    const none = () => {
+      throw new NativeError('unsupported', 'not something this app does');
+    };
+    installFakeNative({ 'ble.serve': none, 'ble.status': none, 'ble.requestPermission': none } as never, page as never, { version: '1.3.0' });
+    const native = getNative(page as never);
+    expect(native.ble.available).toBe(true);
+    expect(await native.ble.status()).toEqual({ state: 'unavailable', authorization: 'denied' });
+    expect(await native.ble.requestPermission()).toBe('unsupported');
+  });
+
   it('refuses a name that is not DQ and a room code', async () => {
     const { native } = rig();
     await expect(native.ble.serve({ name: 'Ann’s phone', onEvent: () => {} }).ready).rejects.toBeInstanceOf(NativeError);

@@ -1,5 +1,5 @@
 {
-  "$comment": "The Bluetooth game link's frames (#177, docs/specs/177-bluetooth-controllers.md): packages/native (ble-wire.ts) and native/ios (BleFraming.swift) both test against these. Frames are hex. A frame: byte 0 flags (bits 0-1 channel: 0 control, 1 state, 2 event; bit 2 FIRST; bit 3 LAST; bits 4-7 version 0), bytes 1-2 the message's sequence number (u16 little-endian, per channel and direction, from 0), then a slice of the message's UTF-8 JSON. `frameBytes` includes the 3-byte header.",
+  "$comment": "The Bluetooth game link's frames (#177, docs/specs/177-bluetooth-controllers.md): packages/native (ble-wire.ts) tests against these, and so will native/ios (BleFraming.swift, #177 PR 3). Frames are hex. A frame: byte 0 flags (bits 0-1 channel: 0 control, 1 state, 2 event; bit 2 FIRST; bit 3 LAST; bits 4-7 version 0), bytes 1-2 the message's sequence number (u16 little-endian, per channel and direction, from 0), then a slice of the message's UTF-8 JSON. `frameBytes` includes the 3-byte header.",
   "version": 0,
   "gatt": {
     "service": "00239a39-136a-4471-a570-af41429ff6f4",
