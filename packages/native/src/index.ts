@@ -506,6 +506,8 @@ export function getNative(g: Global = globalThis as Global): Native {
           if (!BLE_NAME.test(opts.name)) throw new NativeError('failed', `"${opts.name}" is not a game link name (DQ and a room code)`);
           // Listen before asking: the app may report the link (a desktop connecting) before its answer arrives.
           const mine = `ble-${Math.random().toString(36).slice(2, 12)}`;
+          // Sends go to it at once too: the page may answer `connected` (hello) before the reply.
+          channel = mine;
           let sawState = false;
           unlisten = h()!.listen!(mine, (p) => {
             if (stopped) return;
@@ -519,6 +521,7 @@ export function getNative(g: Global = globalThis as Global): Native {
             started = await native.call('ble.serve', { name: opts.name, channel: mine });
           } catch (err) {
             unlisten();
+            channel = null;
             throw err;
           }
           if (stopped) {

@@ -214,7 +214,9 @@ class Phone {
     up.addEventListener('characteristicvaluechanged', onValue);
     this.unlistenUp = () => up.removeEventListener('characteristicvaluechanged', onValue);
     this.opening = true;
-    this.link.attach(limit, () => server.disconnect());
+    // Chrome has one GATT server per device: a phone closed and added again shares it, so only
+    // the phone that owns the device now may hang up.
+    this.link.attach(limit, () => this.owns() && server.disconnect());
     try {
       await this.subscribe(up, server, known.length > 0, readInfoNow);
     } finally {
@@ -297,6 +299,11 @@ class Phone {
     }, delay);
   }
 
+  /** Whether this is (still) the host's phone for its device. */
+  private owns(): boolean {
+    return this.host.phoneFor(this.device.id) === this;
+  }
+
   /** Connected (or connecting) right now: picking it again in the chooser changes nothing. */
   get active(): boolean {
     return this.connecting || (this.gatt !== null && !this.lost);
@@ -324,7 +331,7 @@ class Phone {
     this.device.removeEventListener('gattserverdisconnected', this.onDisconnect);
     // The link flushes ("game over", "bye") and then closes the connection itself; this is the
     // backstop, after its 500 ms flush window.
-    setTimeout(() => this.gatt?.disconnect(), 1500);
+    setTimeout(() => this.owns() && this.gatt?.disconnect(), 1500);
   }
 
   private log(message: string, detail?: unknown): void {
@@ -405,6 +412,11 @@ export class BleHost {
     clearInterval(this.timer);
     for (const p of this.phonesById.values()) p.close();
     this.changed();
+  }
+
+  /** @internal */
+  phoneFor(deviceId: string): Phone | undefined {
+    return this.phonesById.get(deviceId);
   }
 
   /** @internal */

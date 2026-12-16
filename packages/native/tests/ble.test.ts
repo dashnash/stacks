@@ -101,6 +101,40 @@ describe('native.ble', () => {
     expect(await native.ble.requestPermission()).toBe('unsupported');
   });
 
+  it('a desktop that connects before the app answers ble.serve is heard, and the page can answer it at once', async () => {
+    const sent: unknown[] = [];
+    const events: BleServeEvent[] = [];
+    const page: Record<string, unknown> = {};
+    const fake = installFakeNative(
+      {
+        'ble.serve': async (args: { channel: string }, ctx: { emit(channel: string, payload: unknown): void }) => {
+          // The link comes up before the answer goes back (a bridge message, so a later task).
+          await new Promise((r) => setTimeout(r, 0));
+          ctx.emit(args.channel, { events: [{ type: 'connected', mtu: 182 }] });
+          await new Promise((r) => setTimeout(r, 50));
+          return { channel: args.channel, state: 'poweredOn' };
+        },
+        'ble.send': (args: unknown) => (sent.push(args), { queued: true }),
+        'ble.stop': () => ({}),
+      } as never,
+      page as never,
+      { version: '1.3.0' },
+    );
+    const native = getNative(page as never);
+    const server = native.ble.serve({
+      name: 'DQK7RM',
+      onEvent: (e) => {
+        events.push(e);
+        if (e.type === 'connected') server.send('control', '{"hello":{"ticket":"t"}}');
+      },
+    });
+    await wait(100);
+    await server.ready;
+    expect(events[0]).toEqual({ type: 'connected', mtu: 182 });
+    expect(sent).toEqual([{ channel: expect.stringMatching(/^ble-/), ch: 'control', data: '{"hello":{"ticket":"t"}}' }]);
+    expect(fake.log.map((l) => l.name)).toContain('ble.send');
+  });
+
   it('refuses a name that is not DQ and a room code', async () => {
     const { native } = rig();
     await expect(native.ble.serve({ name: 'Ann’s phone', onEvent: () => {} }).ready).rejects.toBeInstanceOf(NativeError);
