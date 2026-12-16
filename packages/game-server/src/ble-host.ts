@@ -130,6 +130,8 @@ class Phone {
   private retry: ReturnType<typeof setTimeout> | undefined;
   private unlistenUp: (() => void) | null = null;
   private attempts = 0;
+  /** The attempt that set `opening`. */
+  private openingBy = 0;
   private readonly onDisconnect = () => this.disconnected();
 
   constructor(
@@ -240,13 +242,15 @@ class Phone {
     up.addEventListener('characteristicvaluechanged', onValue);
     this.unlistenUp = () => up.removeEventListener('characteristicvaluechanged', onValue);
     this.opening = true;
+    this.openingBy = attempt;
     // Chrome has one GATT server per device: a phone closed and added again shares it, so only
     // the phone that owns the device now may hang up.
     this.link.attach(limit, () => this.owns() && server.disconnect());
     try {
       await this.subscribe(up, server, known.length > 0, readInfoNow, stale);
     } finally {
-      if (!stale()) this.opening = false;
+      // Whoever set it clears it, stale or not (a stuck flag would hold every frame back).
+      if (this.openingBy === attempt) this.opening = false;
     }
     if (stale()) throw gone();
     this.link.heardNow();

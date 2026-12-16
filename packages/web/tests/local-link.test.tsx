@@ -10,6 +10,7 @@ import {
   getNative,
   installFakeNative,
   memoryRadio,
+  NativeError,
   STACKS_GAME_SERVICE,
   type BleChannel,
 } from '@stacks/native';
@@ -141,6 +142,24 @@ describe('nativeLocalLink (the phone\'s end, #177)', () => {
     await wait(LOCAL_PERMISSION_CHECK_MS + 100);
     expect(p.app.serving).toMatchObject({ name: 'DQK7RM' });
     p.link.stop();
+  });
+
+  it('an app that does not declare `bluetooth` (every ble call forbidden) is unsupported, not "allow it in Settings", and does not poll', async () => {
+    const page: Record<string, unknown> = {};
+    let calls = 0;
+    const no = () => {
+      calls++;
+      throw new NativeError('forbidden', 'This app did not declare bluetooth');
+    };
+    installFakeNative({ 'ble.serve': no, 'ble.status': no } as never, page as never, { version: '1.3.0' });
+    const statuses: [LocalLinkStatus, string | undefined][] = [];
+    const link = nativeLocalLink(getNative(page as never))({ roomCode: 'K7RM', ticket: async () => 't', events: { onMessage: () => {}, onStatus: (s, d) => statuses.push([s, d]) } });
+    await wait(100);
+    expect(statuses.at(-1)).toEqual(['unsupported', 'forbidden']);
+    const before = calls;
+    await wait(LOCAL_PERMISSION_CHECK_MS * 3);
+    expect(calls).toBe(before);
+    link.stop();
   });
 
   it('a ticket refused, with no resume held, is final: told why, and the page still says so after the hang-up', async () => {

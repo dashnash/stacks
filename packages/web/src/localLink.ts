@@ -113,24 +113,35 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
       server = n.ble.serve({ name, onEvent });
       server.ready.catch((err: { code?: string }) => {
         if (stopped) return;
-        const denied = err?.code === 'forbidden';
-        events.onStatus(denied ? 'bluetooth_denied' : 'unsupported', err?.code);
-        // Not allowed yet (the person may allow it in Settings and come back): look again every few
-        // seconds, and serve once it is. An app without Bluetooth (`unsupported`) won't change.
-        if (!denied || retry) return;
-        retry = setInterval(() => {
-          if (stopped) return clearInterval(retry);
-          void n.ble.status().then(
-            (s) => {
-              if (stopped || s.authorization !== 'allowed') return;
-              clearInterval(retry);
-              retry = undefined;
-              serve();
-            },
-            () => {},
-          );
-        }, LOCAL_PERMISSION_CHECK_MS);
+        if (err?.code !== 'forbidden') return events.onStatus('unsupported', err?.code);
+        // `forbidden` is the person's permission, or the app not declaring `bluetooth` (a bug, and
+        // nothing the person can fix): only the permission shows in `ble.status`.
+        void n.ble.status().then(
+          (s) => {
+            if (stopped) return;
+            if (s.authorization === 'allowed') return events.onStatus('unsupported', 'forbidden');
+            events.onStatus('bluetooth_denied', 'forbidden');
+            watchPermission();
+          },
+          () => !stopped && events.onStatus('unsupported', 'forbidden'),
+        );
       });
+    };
+    /** Not allowed yet (the person may allow it in Settings and come back): look again every few seconds, and serve once it is. */
+    const watchPermission = () => {
+      if (retry) return;
+      retry = setInterval(() => {
+        if (stopped) return clearInterval(retry);
+        void n.ble.status().then(
+          (s) => {
+            if (stopped || s.authorization !== 'allowed') return;
+            clearInterval(retry);
+            retry = undefined;
+            serve();
+          },
+          () => {},
+        );
+      }, LOCAL_PERMISSION_CHECK_MS);
     };
     serve();
     return {
