@@ -38,7 +38,8 @@ Post the answer the moment it comes.
 ## Ask
 
 1. **Where:** `--ref` is the issue or PR the decision is about, `--repo` is `dashnash/stacks`. `--session`
-   is the Morpheus slug (`~/Morpheus/<slug>`), else the Claude session id.
+   is the Morpheus slug when the session runs at `~/Morpheus/<slug>` itself; anywhere else (a repo
+   subfolder included), the Claude session id.
 2. **Run the helper and post its body** in one command, as a comment on `--ref`, as `dashnash-agent` (the
    ledger reads stacks markers only from that account). Short options, `--rec` one of them, `--why` one
    clause, then `gh pr comment` on a PR or `gh issue comment` on an issue:

@@ -405,6 +405,34 @@
    "code": 0
   },
   {
+   "name": "ask: text beyond ASCII",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Use the café table? Ünïcode — 😀   x",
+    "--option",
+    "café",
+    "--option",
+    "thé",
+    "--rec",
+    "café",
+    "--why",
+    "naïve　reason"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T3, design-choice):** Use the café table? Ünïcode — 😀 x\n\nRecommended: **café** (naïve reason).\nOptions: **café**, **thé**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T3\",\"kind\":\"design-choice\",\"q\":\"Use the café table? Ünïcode — 😀 x\",\"options\":[\"café\",\"thé\"],\"rec\":\"café\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
    "name": "ask: approve-pr takes an area",
    "argv": [
     "ask",
@@ -1113,6 +1141,26 @@
    ],
    "tree": null,
    "stdout": "**Owner answer** to `d-20261215T2012Z-1a03`: **auri - but later** (match: partial).\n\n<!-- owner-answer v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"answer\":\"auri - but later\",\"match\":\"partial\",\"via\":\"github:https://github.com/dashnash/stacks/pull/204#issuecomment-1\",\"note\":\"said 'later'\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "answer: text beyond ASCII",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261215T2012Z-1a03",
+    "--answer",
+    "café 😀",
+    "--match",
+    "yes",
+    "--via",
+    "chat:stacks-204-ledger/65633c2e-909c-4930-b594-230dad5e7ab0",
+    "--note",
+    "über"
+   ],
+   "tree": null,
+   "stdout": "**Owner answer** to `d-20261215T2012Z-1a03`: **café 😀** (match: yes).\n\n<!-- owner-answer v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"answer\":\"café 😀\",\"match\":\"yes\",\"via\":\"chat:stacks-204-ledger/65633c2e-909c-4930-b594-230dad5e7ab0\",\"note\":\"über\"} -->\n",
    "stderr": "",
    "code": 0
   },
