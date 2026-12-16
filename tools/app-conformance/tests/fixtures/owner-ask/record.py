@@ -154,6 +154,8 @@ CASES = [
     ("outcome: F1 with a reason", ["outcome", "--pr", "dashnash/stacks#204", "--f", "F1", "--reason", "red -- smoke"], None),
     ("outcome: an exclusion", ["outcome", "--pr", "dashnash/stacks#204", "--f", "F1", "--exclude",
                                "--ref", "https://github.com/dashnash/stacks/actions/runs/1", "--reason", "flaky"], None),
+    ("outcome: a flag given a value", ["outcome", "--pr", "dashnash/stacks#204", "--f", "F1", "--exclude=false", "--ref", "x"], None),
+    ("outcome: a value given with =", ["outcome", "--pr=dashnash/stacks#204", "--f=F3"], None),
     ("outcome: an exclusion with no ref", ["outcome", "--pr", "dashnash/stacks#204", "--f", "F1", "--exclude"], None),
     ("outcome: F4 with no P0 issue", ["outcome", "--pr", "dashnash/stacks#204", "--f", "F4"], None),
     ("outcome: F4 with its P0 issue", ["outcome", "--pr", "dashnash/stacks#204", "--f", "F4", "--ref", "dashnash/stacks#9"], None),

@@ -307,6 +307,7 @@ export function parseArgs(argv) {
     const name = flag.startsWith('--') ? flag.slice(2) : null;
     if (!name || !names.includes(name)) throw new UsageError(`unrecognized argument ${flag}`);
     if ((spec.flags ?? []).includes(name)) {
+      if (value !== undefined) throw new UsageError(`${flag} takes no value`); // argparse: "ignored explicit argument"
       a[name] = true;
       continue;
     }

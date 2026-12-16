@@ -1281,6 +1281,35 @@
    "code": 0
   },
   {
+   "name": "outcome: a flag given a value",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F1",
+    "--exclude=false",
+    "--ref",
+    "x"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": null,
+   "code": 2
+  },
+  {
+   "name": "outcome: a value given with =",
+   "argv": [
+    "outcome",
+    "--pr=dashnash/stacks#204",
+    "--f=F3"
+   ],
+   "tree": null,
+   "stdout": "Records failure F3 for dashnash/stacks#204 in the decision ledger.\n\n<!-- owner-outcome v1 {\"pr\":\"dashnash/stacks#204\",\"f\":\"F3\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
    "name": "outcome: an exclusion with no ref",
    "argv": [
     "outcome",
