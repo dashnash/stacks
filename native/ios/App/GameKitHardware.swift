@@ -23,6 +23,15 @@ final class GameKitHardware {
     private var locating = false
     /// `body.*`: body tracking with the front camera (#179).
     private let body: BodyTracker
+    /// `ble.*`: the phone as a Bluetooth game controller (#177); made on first use, since making
+    /// its manager is what asks for Bluetooth.
+    private var bleServer: BleServer?
+    var ble: BleServer {
+        if let bleServer { return bleServer }
+        let made = BleServer(shell: shell)
+        bleServer = made
+        return made
+    }
 
     init(shell: Shell) {
         self.shell = shell
@@ -200,6 +209,7 @@ final class GameKitHardware {
         locator?.cancel("The page went away")
         locator = nil
         body.stop()
+        bleServer?.reset()
         if channel != nil { stopMotion() }
         if shell?.immersive == true { immersive(false) }
         if shell?.orientationMask != shell?.defaultOrientationMask { lockOrientation("any") }

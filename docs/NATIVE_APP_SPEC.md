@@ -533,7 +533,7 @@ Gate: a new person with a hidden email signs in with Apple on iPhone and on a la
 - [ ] Camera kit, audio, location; a camera/scan demo once `uploads` lands; `flippy-work-table` flick-to-flip (an app task)
 - [x] **#179 Body tracking** (`docs/specs/179-body-tracking.md`): the sensitive `body` capability (`native.body`: Vision 2D pose and outline, front camera, 30/s, degrading when hot, `fakeBody`), shell 1.2.0
 - [ ] #179: Gyro Gym's Body panel, then the device gate on a real iPhone
-- [ ] **#177 Bluetooth controllers** (`docs/specs/177-bluetooth-controllers.md`): the sensitive `bluetooth` capability; SDK transport (`native.ble`, `fakeBle`/`fakeBluetooth`, `RoomServer.admit`, `BleHost`, the local link, the demo); then the shell's peripheral (1.3.0); then Whee's Local mode and the device gate
+- [ ] **#177 Bluetooth controllers** (`docs/specs/177-bluetooth-controllers.md`): the sensitive `bluetooth` capability; SDK transport (`native.ble`, `fakeBle`/`fakeBluetooth`, `RoomServer.admit`, `BleHost`, the local link, the demo); then the shell's peripheral (shell 1.3.0: `BleServer`, with `BleFraming`/`BleSession` in Core tested against `ble-v1.json`; the Bluetooth purpose string and the `bluetooth-peripheral` background mode); then Whee's Local mode and the device gate
 
 Gate (Game kit): Gyro Gym's lab at ~100 Hz from CoreMotion on a real iPhone, every Kit call felt or seen, keyboard/drag emulation in demo mode, and an undeclared call refused (passed 2026-11-15 on a real iPhone, DashyHQ Test).
 
