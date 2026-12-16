@@ -37,6 +37,11 @@ function phone(radio: FakeRadio, ticket: () => Promise<string>, code = 'K7RM') {
           const c = readControl(e.data) as Record<string, unknown>;
           seen.control.push(c);
           if (typeof c.resume === 'string') resume = c.resume;
+          // As nativeLocalLink: a resume whose seat is gone, so join again with the ticket.
+          if (c.refused === 'ticket' && resume) {
+            resume = null;
+            void (async () => server.send('control', JSON.stringify({ hello: { ticket: await ticket() } })))();
+          }
         }
       }
     },
@@ -275,6 +280,39 @@ describe('BleHost: Bluetooth phones for a room hosted in this tab (#177)', () =>
     await r.pass(6000);
     await failed;
     expect(r.host.phones).toEqual([]);
+  });
+
+  it('a lost phone added again is seated on the first try: its stale resume is refused, it joins with its ticket', async () => {
+    const r = await rig();
+    const p = phone(r.radio, () => r.ticket(ANN, 'Ann', { device: 'gun' }));
+    await r.pass(500);
+    await r.add();
+    await r.pass(300);
+    p.app.outOfRange(REJOIN_GRACE_MS + 4000);
+    await r.pass(REJOIN_GRACE_MS + 5000);
+    expect(r.host.phones[0]!.status).toBe('lost');
+    await r.add();
+    await r.pass(1000);
+    expect(r.host.phones).toMatchObject([{ status: 'live', refusal: null }]);
+    expect(p.seen.control.some((c) => c.refused === 'ticket')).toBe(true);
+    expect(p.seen.events.filter((e) => 'welcome' in e).map((e) => (e.welcome as { rejoined: boolean }).rejoined)).toEqual([false, false]);
+  });
+
+  it('an away phone picked again while still out of reach keeps trying by itself, then is lost', async () => {
+    const r = await rig();
+    const p = phone(r.radio, () => r.ticket(ANN, 'Ann', { device: 'gun' }));
+    await r.pass(500);
+    await r.add();
+    await r.pass(300);
+    p.app.outOfRange(60_000);
+    await r.pass(100);
+    expect(r.host.phones[0]!.status).toBe('away');
+    const again = r.host.addPhone();
+    const failed = expect(again).rejects.toBeTruthy();
+    await r.pass(6000);
+    await failed;
+    await r.pass(REJOIN_GRACE_MS);
+    expect(r.host.phones[0]!.status).toBe('lost');
   });
 
   it('two phones at once, each in its own seat', async () => {

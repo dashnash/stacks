@@ -120,6 +120,24 @@ describe('nativeLocalLink (the phone\'s end, #177)', () => {
     expect(again.got).toEqual([['control', { hello: { ticket: 'ticket-2' } }]]);
   });
 
+  it('a resume refused because its seat is gone: says hello again with a ticket on the same connection', async () => {
+    const p = phone();
+    await wait(500);
+    const s = await screenSide(p.bluetooth, 'K7RM');
+    await wait(50);
+    s.send('control', { resume: 'sgr1.abc' });
+    await wait(50);
+    s.server.disconnect();
+    await wait(50);
+    const again = await screenSide(p.bluetooth, 'K7RM');
+    await wait(50);
+    expect(again.got).toEqual([['control', { hello: { resume: 'sgr1.abc' } }]]);
+    again.send('control', { refused: 'ticket' });
+    await wait(50);
+    expect(again.got.at(-1)).toEqual(['control', { hello: { ticket: 'ticket-2' } }]);
+    expect(p.statuses.some(([st]) => st === 'refused')).toBe(false);
+  });
+
   it('says the radio is off when it already was before serving began', async () => {
     const radio = memoryRadio();
     const app = fakeBle({ radio, state: 'poweredOff' });

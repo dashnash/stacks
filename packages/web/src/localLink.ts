@@ -54,7 +54,10 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
     let stopped = false;
     /** Turned away on this connection: the screen's hang-up that follows isn't news. */
     let refused = false;
+    /** Whether the last hello on this connection carried the resume token. */
+    let saidResume = false;
     const hello = async () => {
+      saidResume = !!resume;
       const msg = resume ? { hello: { resume } } : { hello: { ticket: await ticket() } };
       if (connected && !stopped) server.send('control', JSON.stringify(msg));
     };
@@ -81,6 +84,11 @@ export function nativeLocalLink(n: Native = defaultNative): LocalLinkFactory {
         else if ('refused' in c) {
           // A resume the host no longer honours (the seat was let go, or a new host): next time, a ticket.
           if (c.refused === 'ticket') resume = null;
+          // The seat behind the resume token is gone: join again with the ticket, same connection.
+          if (c.refused === 'ticket' && saidResume) {
+            hello().catch(() => events.onStatus('refused', 'ticket'));
+            return;
+          }
           refused = true;
           events.onStatus('refused', String(c.refused));
         }

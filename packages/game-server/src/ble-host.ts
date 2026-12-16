@@ -202,6 +202,14 @@ class Phone {
     await up.startNotifications();
     if (!known.length) {
       const after = await readInfoNow().catch(() => null);
+      if (after && after.mtu > 0 && after.mtu < MIN_FRAME_BYTES) {
+        // Too small a link for the game (an ATT MTU under 67): say so rather than fail every write.
+        this.link.refusal = 'link';
+        this.link.status = 'refused';
+        server.disconnect();
+        this.host.changed();
+        return;
+      }
       if (after && after.mtu > 0) this.link.setFrameBytes(Math.min(after.mtu, MAX_FRAME_BYTES));
     }
     this.host.changed();
@@ -265,10 +273,17 @@ class Phone {
     return this.connecting || (this.gatt !== null && !this.lost);
   }
 
+  /** Picked again but couldn't connect: keep trying by itself, as before the pick. */
+  retryLater(): void {
+    if (this.closed) return;
+    this.droppedAt ??= Date.now();
+    this.scheduleReconnect(500);
+  }
+
   /** Picked again in the chooser after it was lost: start over. */
   revive(): void {
+    // The grace keeps counting from the drop (a successful connect resets it).
     this.lost = false;
-    this.droppedAt = null;
     clearTimeout(this.retry);
   }
 
@@ -347,7 +362,7 @@ export class BleHost {
         phone.close();
         this.phonesById.delete(device.id);
         this.changed();
-      }
+      } else if (!added) phone.retryLater();
       throw err;
     }
     return phone.view;

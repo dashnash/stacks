@@ -21,6 +21,9 @@ import type { GamePlayer, PlayerConnection, PlayerLink } from './game';
 import { CLIENT_MESSAGE_MAX_BYTES } from './protocol';
 import type { AdmitResult, LinkHello } from './room-server';
 
+/** After a `busy` or `error` refusal, the hello is tried again after this long. */
+const TRANSIENT_RETRY_MS = 2000;
+
 /** Snapshots per second to a phone on a local link, unless the host says otherwise (D3). */
 export const DEFAULT_LOCAL_SNAPSHOT_HZ = 15;
 /** How long a refused phone gets to hear why before the link closes. */
@@ -258,22 +261,39 @@ export class LocalLinkHost {
     }
     if (answer instanceof Promise)
       answer.then(
-        (result) => this.admitted(a, link, result),
+        (result) => this.admitted(a, link, result, msg),
         (err) => {
           this.log('admit failed', err);
-          this.admitted(a, link, { refused: 'error' });
+          this.admitted(a, link, { refused: 'error' }, msg);
         },
       );
-    else this.admitted(a, link, answer);
+    else this.admitted(a, link, answer, msg);
   }
 
-  private admitted(a: Attached, link: PlayerLink, result: AdmitResult): void {
+  private admitted(a: Attached, link: PlayerLink, result: AdmitResult, msg?: LinkHello): void {
     a.admitting = false;
     if (a.gone) {
       if ('connection' in result) result.connection.dropped();
       return;
     }
     if ('refused' in result) {
+      // A seat let go (lost, or a new host): the resume is no good. Not final: the phone hears
+      // `ticket`, forgets it and says hello again with its join ticket, on this connection.
+      if (msg && 'resume' in msg && result.refused === 'ticket') {
+        this.resume = null;
+        this.player = null;
+        this.setStatus('connecting');
+        this.control(a, { refused: 'ticket' });
+        return;
+      }
+      // Busy (rate limits) or a fault: try again shortly, as a WebRTC client would. The seat is still held.
+      if (msg && (result.refused === 'busy' || result.refused === 'error')) {
+        this.log(`admit ${result.refused}: trying again`);
+        this.later(TRANSIENT_RETRY_MS, () => {
+          if (this.current === a && !a.gone && !a.connection) this.hello(a, msg);
+        });
+        return;
+      }
       this.refusal = result.refused;
       this.setStatus('refused');
       // Forged tickets get no answer, as a forged WebRTC offer gets none.

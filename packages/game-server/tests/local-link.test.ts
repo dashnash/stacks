@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { encodeFrames, FrameReader, readControl, type BleChannel } from '@stacks/native';
+import { LocalLinkHost, type AdmitResult, type PlayerConnection } from '../src/index';
+
+/** A LocalLinkHost with a hand-run clock and admit, and the phone's end done by hand. */
+function rig(answers: AdmitResult[]) {
+  let now = 0;
+  const timers: { at: number; fn: () => void }[] = [];
+  const hellos: unknown[] = [];
+  const host = new LocalLinkHost({
+    admit: (hello) => {
+      hellos.push(hello);
+      return answers.shift() ?? { refused: 'error' };
+    },
+    now: () => now,
+    later: (ms, fn) => void timers.push({ at: now + ms, fn }),
+  });
+  const got: [BleChannel, unknown][] = [];
+  const reader = new FrameReader({ onMessage: (ch, t) => got.push([ch, ch === 'control' ? readControl(t) : JSON.parse(t)]), onBroken: () => got.push(['control', 'BROKEN']) });
+  let closed = false;
+  host.attach(182, () => void (closed = true));
+  let seq = 0;
+  const say = (msg: unknown) => {
+    for (const f of encodeFrames('control', seq++, JSON.stringify(msg), 182)) host.onFrame(f);
+    for (let f = host.nextFrame(); f; f = host.nextFrame()) reader.push(f);
+  };
+  const pass = (ms: number) => {
+    now += ms;
+    timers.sort((a, b) => a.at - b.at);
+    while (timers.length && timers[0]!.at <= now) timers.shift()!.fn();
+    for (let f = host.nextFrame(); f; f = host.nextFrame()) reader.push(f);
+  };
+  return { host, hellos, got, say, pass, closed: () => closed };
+}
+
+const seated = (): AdmitResult => ({
+  connection: { input: () => {}, message: () => {}, dropped: () => {} } as unknown as PlayerConnection,
+  player: { id: 'u_ann~gun', userId: 'u_ann', device: 'gun', name: 'Ann' },
+  resume: 'sgr1.new',
+});
+
+describe('LocalLinkHost refusals', () => {
+  it('busy (rate limits) is not final: the hello is tried again a moment later, on the same link', () => {
+    const t = rig([{ refused: 'busy' }, seated()]);
+    t.say({ hello: { resume: 'sgr1.old' } });
+    expect(t.host.status).not.toBe('refused');
+    expect(t.got).toEqual([]);
+    t.pass(2000);
+    expect(t.hellos).toEqual([{ resume: 'sgr1.old' }, { resume: 'sgr1.old' }]);
+    expect(t.host.status).toBe('live');
+    expect(t.got).toEqual([['control', { resume: 'sgr1.new' }]]);
+    expect(t.closed()).toBe(false);
+  });
+
+  it('a resume whose seat is gone: told `ticket`, then a ticket hello on the same link seats it', () => {
+    const t = rig([{ refused: 'ticket' }, seated()]);
+    t.say({ hello: { resume: 'sgr1.stale' } });
+    expect(t.got).toEqual([['control', { refused: 'ticket' }]]);
+    expect(t.host.status).toBe('connecting');
+    t.pass(1000);
+    expect(t.closed()).toBe(false);
+    t.say({ hello: { ticket: 'sgt1.fresh' } });
+    expect(t.host.status).toBe('live');
+  });
+
+  it('a ticket that is no good is final: told why, then the link is closed', () => {
+    const t = rig([{ refused: 'ticket' }]);
+    t.say({ hello: { ticket: 'sgt1.expired' } });
+    expect(t.host).toMatchObject({ status: 'refused', refusal: 'ticket' });
+    t.pass(1000);
+    expect(t.closed()).toBe(true);
+  });
+});
