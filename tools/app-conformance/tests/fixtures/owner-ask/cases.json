@@ -1,0 +1,2103 @@
+{
+ "now": "2026-12-15T20:12:40Z",
+ "rand": "1a03",
+ "trees": {
+  "noise": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"x-01\", \"timestamp\": \"2026-12-16T00:13:01Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-02\", \"timestamp\": \"2026-12-16T00:13:02Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isSidechain\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-03\", \"timestamp\": \"2026-12-16T00:13:03Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isMeta\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-04\", \"timestamp\": \"2026-12-16T00:13:04Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isCompactSummary\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-05\", \"timestamp\": \"2026-12-16T00:13:05Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"task-notification\"}, \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-06\", \"timestamp\": \"2026-12-16T00:13:06Z\", \"sessionId\": \"sess-a\", \"origin\": null, \"message\": {\"content\": \"<task-notification> done\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-07\", \"timestamp\": \"2026-12-16T00:13:07Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"[Request interrupted by user]\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-08\", \"timestamp\": \"2026-12-16T00:13:08Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<command-message>sudo</command-message>\\n<command-name>/sudo</command-name>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-09\", \"timestamp\": \"2026-12-16T00:13:09Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<bash-input>ls</bash-input>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-10\", \"timestamp\": \"2026-12-16T00:13:10Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"   \"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-11\", \"timestamp\": \"2026-12-16T00:13:11Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"toolUseResult\": {\"stdout\": \"x\"}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-12\", \"timestamp\": \"2026-12-16T00:13:12Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"peer\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-13\", \"timestamp\": \"2026-12-16T00:13:13Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"ls\", \"commandMode\": \"bash\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-14\", \"timestamp\": \"2026-12-16T00:13:14Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"/compact\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-15\", \"timestamp\": \"2026-12-16T00:13:15Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \" ! ls\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-16\", \"timestamp\": \"2026-12-16T00:13:16Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"<task-notification>x</task-notification>\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-17\", \"timestamp\": \"2026-12-16T00:13:17Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"  \", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"assistant\", \"uuid\": \"x-18\", \"timestamp\": \"2026-12-16T00:13:18Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"go\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"\", \"timestamp\": \"2026-12-16T00:13:19Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-20\", \"timestamp\": \"2026-12-16T00:13:20Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"image\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-21\", \"timestamp\": \"2026-12-16T00:13:21Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"a\"}, {\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-22\", \"timestamp\": \"2026-12-16T00:13:22Z\", \"isSidechain\": true, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-23\", \"timestamp\": \"2026-12-16T00:13:23Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"file\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"progress\", \"uuid\": \"x-24\", \"timestamp\": \"2026-12-16T00:13:24Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"user\", \"uuid\": \"x-25\", \"timestamp\": \"2026-12-16T00:13:25Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"<command-name>/x</command-name>\"}]}}"
+    ]
+   }
+  ],
+  "typed": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"x-01\", \"timestamp\": \"2026-12-16T00:13:01Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-02\", \"timestamp\": \"2026-12-16T00:13:02Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isSidechain\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-03\", \"timestamp\": \"2026-12-16T00:13:03Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isMeta\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-04\", \"timestamp\": \"2026-12-16T00:13:04Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isCompactSummary\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-05\", \"timestamp\": \"2026-12-16T00:13:05Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"task-notification\"}, \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-06\", \"timestamp\": \"2026-12-16T00:13:06Z\", \"sessionId\": \"sess-a\", \"origin\": null, \"message\": {\"content\": \"<task-notification> done\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-07\", \"timestamp\": \"2026-12-16T00:13:07Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"[Request interrupted by user]\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-08\", \"timestamp\": \"2026-12-16T00:13:08Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<command-message>sudo</command-message>\\n<command-name>/sudo</command-name>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-09\", \"timestamp\": \"2026-12-16T00:13:09Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<bash-input>ls</bash-input>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-10\", \"timestamp\": \"2026-12-16T00:13:10Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"   \"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-11\", \"timestamp\": \"2026-12-16T00:13:11Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"toolUseResult\": {\"stdout\": \"x\"}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-12\", \"timestamp\": \"2026-12-16T00:13:12Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"peer\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-13\", \"timestamp\": \"2026-12-16T00:13:13Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"ls\", \"commandMode\": \"bash\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-14\", \"timestamp\": \"2026-12-16T00:13:14Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"/compact\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-15\", \"timestamp\": \"2026-12-16T00:13:15Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \" ! ls\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-16\", \"timestamp\": \"2026-12-16T00:13:16Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"<task-notification>x</task-notification>\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-17\", \"timestamp\": \"2026-12-16T00:13:17Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"  \", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"assistant\", \"uuid\": \"x-18\", \"timestamp\": \"2026-12-16T00:13:18Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"go\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"\", \"timestamp\": \"2026-12-16T00:13:19Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-20\", \"timestamp\": \"2026-12-16T00:13:20Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"image\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-21\", \"timestamp\": \"2026-12-16T00:13:21Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"a\"}, {\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-22\", \"timestamp\": \"2026-12-16T00:13:22Z\", \"isSidechain\": true, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-23\", \"timestamp\": \"2026-12-16T00:13:23Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"file\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"progress\", \"uuid\": \"x-24\", \"timestamp\": \"2026-12-16T00:13:24Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"user\", \"uuid\": \"x-25\", \"timestamp\": \"2026-12-16T00:13:25Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"<command-name>/x</command-name>\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"a-1\", \"timestamp\": \"2026-12-16T00:20:00.250Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ],
+  "old-typed": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"x-01\", \"timestamp\": \"2026-12-16T00:13:01Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-02\", \"timestamp\": \"2026-12-16T00:13:02Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isSidechain\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-03\", \"timestamp\": \"2026-12-16T00:13:03Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isMeta\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-04\", \"timestamp\": \"2026-12-16T00:13:04Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isCompactSummary\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-05\", \"timestamp\": \"2026-12-16T00:13:05Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"task-notification\"}, \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-06\", \"timestamp\": \"2026-12-16T00:13:06Z\", \"sessionId\": \"sess-a\", \"origin\": null, \"message\": {\"content\": \"<task-notification> done\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-07\", \"timestamp\": \"2026-12-16T00:13:07Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"[Request interrupted by user]\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-08\", \"timestamp\": \"2026-12-16T00:13:08Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<command-message>sudo</command-message>\\n<command-name>/sudo</command-name>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-09\", \"timestamp\": \"2026-12-16T00:13:09Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<bash-input>ls</bash-input>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-10\", \"timestamp\": \"2026-12-16T00:13:10Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"   \"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-11\", \"timestamp\": \"2026-12-16T00:13:11Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"toolUseResult\": {\"stdout\": \"x\"}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-12\", \"timestamp\": \"2026-12-16T00:13:12Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"peer\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-13\", \"timestamp\": \"2026-12-16T00:13:13Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"ls\", \"commandMode\": \"bash\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-14\", \"timestamp\": \"2026-12-16T00:13:14Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"/compact\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-15\", \"timestamp\": \"2026-12-16T00:13:15Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \" ! ls\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-16\", \"timestamp\": \"2026-12-16T00:13:16Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"<task-notification>x</task-notification>\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-17\", \"timestamp\": \"2026-12-16T00:13:17Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"  \", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"assistant\", \"uuid\": \"x-18\", \"timestamp\": \"2026-12-16T00:13:18Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"go\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"\", \"timestamp\": \"2026-12-16T00:13:19Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-20\", \"timestamp\": \"2026-12-16T00:13:20Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"image\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-21\", \"timestamp\": \"2026-12-16T00:13:21Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"a\"}, {\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-22\", \"timestamp\": \"2026-12-16T00:13:22Z\", \"isSidechain\": true, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-23\", \"timestamp\": \"2026-12-16T00:13:23Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"file\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"progress\", \"uuid\": \"x-24\", \"timestamp\": \"2026-12-16T00:13:24Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"user\", \"uuid\": \"x-25\", \"timestamp\": \"2026-12-16T00:13:25Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"<command-name>/x</command-name>\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"a-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": null, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ],
+  "picked": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"x-01\", \"timestamp\": \"2026-12-16T00:13:01Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-02\", \"timestamp\": \"2026-12-16T00:13:02Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isSidechain\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-03\", \"timestamp\": \"2026-12-16T00:13:03Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isMeta\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-04\", \"timestamp\": \"2026-12-16T00:13:04Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isCompactSummary\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-05\", \"timestamp\": \"2026-12-16T00:13:05Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"task-notification\"}, \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-06\", \"timestamp\": \"2026-12-16T00:13:06Z\", \"sessionId\": \"sess-a\", \"origin\": null, \"message\": {\"content\": \"<task-notification> done\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-07\", \"timestamp\": \"2026-12-16T00:13:07Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"[Request interrupted by user]\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-08\", \"timestamp\": \"2026-12-16T00:13:08Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<command-message>sudo</command-message>\\n<command-name>/sudo</command-name>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-09\", \"timestamp\": \"2026-12-16T00:13:09Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<bash-input>ls</bash-input>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-10\", \"timestamp\": \"2026-12-16T00:13:10Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"   \"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-11\", \"timestamp\": \"2026-12-16T00:13:11Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"toolUseResult\": {\"stdout\": \"x\"}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-12\", \"timestamp\": \"2026-12-16T00:13:12Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"peer\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-13\", \"timestamp\": \"2026-12-16T00:13:13Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"ls\", \"commandMode\": \"bash\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-14\", \"timestamp\": \"2026-12-16T00:13:14Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"/compact\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-15\", \"timestamp\": \"2026-12-16T00:13:15Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \" ! ls\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-16\", \"timestamp\": \"2026-12-16T00:13:16Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"<task-notification>x</task-notification>\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-17\", \"timestamp\": \"2026-12-16T00:13:17Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"  \", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"assistant\", \"uuid\": \"x-18\", \"timestamp\": \"2026-12-16T00:13:18Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"go\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"\", \"timestamp\": \"2026-12-16T00:13:19Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-20\", \"timestamp\": \"2026-12-16T00:13:20Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"image\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-21\", \"timestamp\": \"2026-12-16T00:13:21Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"a\"}, {\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-22\", \"timestamp\": \"2026-12-16T00:13:22Z\", \"isSidechain\": true, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-23\", \"timestamp\": \"2026-12-16T00:13:23Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"file\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"progress\", \"uuid\": \"x-24\", \"timestamp\": \"2026-12-16T00:13:24Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"user\", \"uuid\": \"x-25\", \"timestamp\": \"2026-12-16T00:13:25Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"<command-name>/x</command-name>\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"a-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"x\"}, \"toolUseResult\": {\"questions\": [], \"answers\": {\"q\": \"a\"}}}"
+    ]
+   }
+  ],
+  "list": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"x-01\", \"timestamp\": \"2026-12-16T00:13:01Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-02\", \"timestamp\": \"2026-12-16T00:13:02Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isSidechain\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-03\", \"timestamp\": \"2026-12-16T00:13:03Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isMeta\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-04\", \"timestamp\": \"2026-12-16T00:13:04Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isCompactSummary\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-05\", \"timestamp\": \"2026-12-16T00:13:05Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"task-notification\"}, \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-06\", \"timestamp\": \"2026-12-16T00:13:06Z\", \"sessionId\": \"sess-a\", \"origin\": null, \"message\": {\"content\": \"<task-notification> done\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-07\", \"timestamp\": \"2026-12-16T00:13:07Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"[Request interrupted by user]\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-08\", \"timestamp\": \"2026-12-16T00:13:08Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<command-message>sudo</command-message>\\n<command-name>/sudo</command-name>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-09\", \"timestamp\": \"2026-12-16T00:13:09Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<bash-input>ls</bash-input>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-10\", \"timestamp\": \"2026-12-16T00:13:10Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"   \"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-11\", \"timestamp\": \"2026-12-16T00:13:11Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"toolUseResult\": {\"stdout\": \"x\"}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-12\", \"timestamp\": \"2026-12-16T00:13:12Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"peer\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-13\", \"timestamp\": \"2026-12-16T00:13:13Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"ls\", \"commandMode\": \"bash\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-14\", \"timestamp\": \"2026-12-16T00:13:14Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"/compact\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-15\", \"timestamp\": \"2026-12-16T00:13:15Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \" ! ls\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-16\", \"timestamp\": \"2026-12-16T00:13:16Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"<task-notification>x</task-notification>\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-17\", \"timestamp\": \"2026-12-16T00:13:17Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"  \", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"assistant\", \"uuid\": \"x-18\", \"timestamp\": \"2026-12-16T00:13:18Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"go\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"\", \"timestamp\": \"2026-12-16T00:13:19Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-20\", \"timestamp\": \"2026-12-16T00:13:20Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"image\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-21\", \"timestamp\": \"2026-12-16T00:13:21Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"a\"}, {\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-22\", \"timestamp\": \"2026-12-16T00:13:22Z\", \"isSidechain\": true, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-23\", \"timestamp\": \"2026-12-16T00:13:23Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"file\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"progress\", \"uuid\": \"x-24\", \"timestamp\": \"2026-12-16T00:13:24Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"user\", \"uuid\": \"x-25\", \"timestamp\": \"2026-12-16T00:13:25Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"<command-name>/x</command-name>\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"a-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"ok\"}]}}"
+    ]
+   }
+  ],
+  "queued": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"x-01\", \"timestamp\": \"2026-12-16T00:13:01Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-02\", \"timestamp\": \"2026-12-16T00:13:02Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isSidechain\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-03\", \"timestamp\": \"2026-12-16T00:13:03Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isMeta\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-04\", \"timestamp\": \"2026-12-16T00:13:04Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"isCompactSummary\": true}",
+     "{\"type\": \"user\", \"uuid\": \"x-05\", \"timestamp\": \"2026-12-16T00:13:05Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"task-notification\"}, \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-06\", \"timestamp\": \"2026-12-16T00:13:06Z\", \"sessionId\": \"sess-a\", \"origin\": null, \"message\": {\"content\": \"<task-notification> done\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-07\", \"timestamp\": \"2026-12-16T00:13:07Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"[Request interrupted by user]\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-08\", \"timestamp\": \"2026-12-16T00:13:08Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<command-message>sudo</command-message>\\n<command-name>/sudo</command-name>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-09\", \"timestamp\": \"2026-12-16T00:13:09Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"<bash-input>ls</bash-input>\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-10\", \"timestamp\": \"2026-12-16T00:13:10Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"   \"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-11\", \"timestamp\": \"2026-12-16T00:13:11Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}, \"toolUseResult\": {\"stdout\": \"x\"}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-12\", \"timestamp\": \"2026-12-16T00:13:12Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"peer\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-13\", \"timestamp\": \"2026-12-16T00:13:13Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"ls\", \"commandMode\": \"bash\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-14\", \"timestamp\": \"2026-12-16T00:13:14Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"/compact\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-15\", \"timestamp\": \"2026-12-16T00:13:15Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \" ! ls\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-16\", \"timestamp\": \"2026-12-16T00:13:16Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"<task-notification>x</task-notification>\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-17\", \"timestamp\": \"2026-12-16T00:13:17Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"  \", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"assistant\", \"uuid\": \"x-18\", \"timestamp\": \"2026-12-16T00:13:18Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"go\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"\", \"timestamp\": \"2026-12-16T00:13:19Z\", \"sessionId\": \"sess-a\", \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"x-20\", \"timestamp\": \"2026-12-16T00:13:20Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"image\"}]}}",
+     "{\"type\": \"user\", \"uuid\": \"x-21\", \"timestamp\": \"2026-12-16T00:13:21Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"a\"}, {\"type\": \"tool_result\", \"content\": \"x\"}]}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-22\", \"timestamp\": \"2026-12-16T00:13:22Z\", \"isSidechain\": true, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"attachment\", \"uuid\": \"x-23\", \"timestamp\": \"2026-12-16T00:13:23Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"file\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"progress\", \"uuid\": \"x-24\", \"timestamp\": \"2026-12-16T00:13:24Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": \"list\", \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"user\", \"uuid\": \"x-25\", \"timestamp\": \"2026-12-16T00:13:25Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"<command-name>/x</command-name>\"}]}}",
+     "{\"type\": \"attachment\", \"uuid\": \"q-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"isSidechain\": false, \"sessionId\": \"sess-a\", \"attachment\": {\"type\": \"queued_command\", \"prompt\": [{\"type\": \"text\", \"text\": \"yes\"}], \"commandMode\": \"prompt\", \"origin\": {\"kind\": \"human\"}}}",
+     "{\"type\": \"user\", \"uuid\": \"a-2\", \"timestamp\": \"2026-12-16T00:25:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ],
+  "order": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"a-2\", \"timestamp\": \"2026-12-16T00:30:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"a-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"a-0\", \"timestamp\": \"2026-12-16T00:10:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ],
+  "minute": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"e-1\", \"timestamp\": \"2026-12-16T00:12:05Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}",
+     "{\"type\": \"user\", \"uuid\": \"a-4\", \"timestamp\": \"2026-12-16T00:14:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ],
+  "two": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"q-5\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   },
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-b",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"u-7\", \"timestamp\": \"2026-12-16T00:30:00Z\", \"sessionId\": \"sess-b\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   },
+   {
+    "project": "-home-dash-Morpheus-other",
+    "file": "sess-c",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"u-8\", \"timestamp\": \"2026-12-16T00:15:00Z\", \"sessionId\": \"sess-c\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   },
+   {
+    "project": "-home-dash-Projects-stacks",
+    "file": "sess-d",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"u-9\", \"timestamp\": \"2026-12-16T00:50:00Z\", \"sessionId\": \"sess-d\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ],
+  "two-minute": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"q-5\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   },
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-b",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"e-6\", \"timestamp\": \"2026-12-16T00:12:05Z\", \"sessionId\": \"sess-b\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ],
+  "resumed": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"u-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   },
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-f",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"v-2\", \"timestamp\": \"2026-12-16T00:21:00Z\", \"sessionId\": \"sess-old\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ],
+  "broken-link": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"a-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   },
+   {
+    "project": "broken",
+    "link": "/nonexistent-owner-ask"
+   }
+  ],
+  "nosid": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-g",
+    "lines": [
+     "{\"type\": \"user\", \"uuid\": \"n-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ],
+  "junk": [
+   {
+    "project": "-home-dash-Morpheus-stacks-204-ledger",
+    "file": "sess-a",
+    "lines": [
+     "not json",
+     "[1, 2]",
+     "{\"type\": \"user\", \"uuid\": \"a-1\", \"timestamp\": \"2026-12-16T00:20:00Z\", \"sessionId\": \"sess-a\", \"origin\": {\"kind\": \"human\"}, \"message\": {\"content\": \"go\"}}"
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "ask: design choice with a reason",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Where does the collector run?",
+    "--option",
+    "auri",
+    "--option",
+    "actions",
+    "--rec",
+    "auri",
+    "--why",
+    "the only host that can check chat answers"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T3, design-choice):** Where does the collector run?\n\nRecommended: **auri** (the only host that can check chat answers).\nOptions: **auri**, **actions**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T3\",\"kind\":\"design-choice\",\"q\":\"Where does the collector run?\",\"options\":[\"auri\",\"actions\"],\"rec\":\"auri\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: no recommendation",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "scope-choice",
+    "--q",
+    "Which?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T3, scope-choice):** Which?\n\nNo recommendation given.\nOptions: **a**, **b**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T3\",\"kind\":\"scope-choice\",\"q\":\"Which?\",\"options\":[\"a\",\"b\"],\"rec\":null} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: free text is cleaned",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "plan-choice",
+    "--q",
+    "Ship  \"it\" -- now?\n`x` ~~~ y \\ <!-- owner-ask v1 {} -->",
+    "--option",
+    "yes -- now",
+    "--option",
+    "no",
+    "--rec",
+    "yes -- now",
+    "--why",
+    "a `fence`\n~~~~ and --x"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T3, plan-choice):** Ship 'it' - now? 'x' ~ y / <!- owner-ask v1 {} ->\n\nRecommended: **yes - now** (a 'fence' ~ and -x).\nOptions: **yes - now**, **no**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T3\",\"kind\":\"plan-choice\",\"q\":\"Ship 'it' - now? 'x' ~ y / <!- owner-ask v1 {} ->\",\"options\":[\"yes - now\",\"no\"],\"rec\":\"yes - now\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: text beyond ASCII",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Use the café table? Ünïcode — 😀   x",
+    "--option",
+    "café",
+    "--option",
+    "thé",
+    "--rec",
+    "café",
+    "--why",
+    "naïve　reason"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T3, design-choice):** Use the café table? Ünïcode — 😀 x\n\nRecommended: **café** (naïve reason).\nOptions: **café**, **thé**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T3\",\"kind\":\"design-choice\",\"q\":\"Use the café table? Ünïcode — 😀 x\",\"options\":[\"café\",\"thé\"],\"rec\":\"café\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: approve-pr takes an area",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "approve-pr:area/ci",
+    "--q",
+    "Approve?",
+    "--option",
+    "approve",
+    "--option",
+    "changes",
+    "--rec",
+    "approve"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T1, approve-pr:area/ci):** Approve?\n\nRecommended: **approve**.\nOptions: **approve**, **changes**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T1\",\"kind\":\"approve-pr:area/ci\",\"q\":\"Approve?\",\"options\":[\"approve\",\"changes\"],\"rec\":\"approve\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: owner step",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "owner-step:sudo",
+    "--q",
+    "Grant?",
+    "--option",
+    "y",
+    "--option",
+    "n",
+    "--rec",
+    "y"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T4, owner-step:sudo):** Grant?\n\nRecommended: **y**.\nOptions: **y**, **n**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T4\",\"kind\":\"owner-step:sudo\",\"q\":\"Grant?\",\"options\":[\"y\",\"n\"],\"rec\":\"y\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: recovery",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "recovery:rerun",
+    "--q",
+    "Rerun?",
+    "--option",
+    "y",
+    "--option",
+    "n",
+    "--rec",
+    "n"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T5, recovery:rerun):** Rerun?\n\nRecommended: **n**.\nOptions: **y**, **n**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T5\",\"kind\":\"recovery:rerun\",\"q\":\"Rerun?\",\"options\":[\"y\",\"n\"],\"rec\":\"n\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: session",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "session:next-issue",
+    "--q",
+    "Next?",
+    "--option",
+    "a",
+    "--option",
+    "b",
+    "--rec",
+    "a"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T7, session:next-issue):** Next?\n\nRecommended: **a**.\nOptions: **a**, **b**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T7\",\"kind\":\"session:next-issue\",\"q\":\"Next?\",\"options\":[\"a\",\"b\"],\"rec\":\"a\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: physical",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "physical:device",
+    "--q",
+    "Plug?",
+    "--option",
+    "a",
+    "--option",
+    "b",
+    "--rec",
+    "a"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T8, physical:device):** Plug?\n\nRecommended: **a**.\nOptions: **a**, **b**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T8\",\"kind\":\"physical:device\",\"q\":\"Plug?\",\"options\":[\"a\",\"b\"],\"rec\":\"a\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: hold",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "coordination:hold",
+    "--q",
+    "Hold?",
+    "--option",
+    "a",
+    "--option",
+    "b",
+    "--rec",
+    "a"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T6, coordination:hold):** Hold?\n\nRecommended: **a**.\nOptions: **a**, **b**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T6\",\"kind\":\"coordination:hold\",\"q\":\"Hold?\",\"options\":[\"a\",\"b\"],\"rec\":\"a\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: reapprove",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "reapprove-pr",
+    "--q",
+    "Again?",
+    "--option",
+    "a",
+    "--option",
+    "b",
+    "--rec",
+    "a"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T2, reapprove-pr):** Again?\n\nRecommended: **a**.\nOptions: **a**, **b**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T2\",\"kind\":\"reapprove-pr\",\"q\":\"Again?\",\"options\":[\"a\",\"b\"],\"rec\":\"a\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: label",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "label-choice",
+    "--q",
+    "Label?",
+    "--option",
+    "a",
+    "--option",
+    "b",
+    "--rec",
+    "a"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T3, label-choice):** Label?\n\nRecommended: **a**.\nOptions: **a**, **b**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T3\",\"kind\":\"label-choice\",\"q\":\"Label?\",\"options\":[\"a\",\"b\"],\"rec\":\"a\"} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: its class given",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--class",
+    "T3",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T3, design-choice):** Q?\n\nNo recommendation given.\nOptions: **a**, **b**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T3\",\"kind\":\"design-choice\",\"q\":\"Q?\",\"options\":[\"a\",\"b\"],\"rec\":null} -->\n",
+   "stderr": "d-20261215T2012Z-1a03\nasked 2026-12-15T20:12:40Z\n",
+   "code": 0
+  },
+  {
+   "name": "ask: asked earlier, to the minute",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b",
+    "--rec",
+    "a",
+    "--asked",
+    "2026-12-15T19:58Z"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T3, design-choice):** Q?\n\nRecommended: **a**.\nOptions: **a**, **b**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T1958Z-1a03\",\"t\":\"2026-12-15T19:58Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T3\",\"kind\":\"design-choice\",\"q\":\"Q?\",\"options\":[\"a\",\"b\"],\"rec\":\"a\"} -->\n",
+   "stderr": "d-20261215T1958Z-1a03\n",
+   "code": 0
+  },
+  {
+   "name": "ask: asked earlier, to the second",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b",
+    "--rec",
+    "a",
+    "--asked",
+    "2026-12-15T19:58:30Z"
+   ],
+   "tree": null,
+   "stdout": "**Owner ask (T3, design-choice):** Q?\n\nRecommended: **a**.\nOptions: **a**, **b**.\n\n<!-- owner-ask v1 {\"id\":\"d-20261215T1958Z-1a03\",\"t\":\"2026-12-15T19:58Z\",\"repo\":\"dashnash/stacks\",\"ref\":\"#204\",\"session\":\"stacks-204-ledger\",\"class\":\"T3\",\"kind\":\"design-choice\",\"q\":\"Q?\",\"options\":[\"a\",\"b\"],\"rec\":\"a\"} -->\n",
+   "stderr": "d-20261215T1958Z-1a03\n",
+   "code": 0
+  },
+  {
+   "name": "ask: a bad --asked",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b",
+    "--asked",
+    "2026-13-15T19:58Z"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: --asked '2026-13-15T19:58Z': give a UTC time like 2026-12-15T20:12Z\n",
+   "code": 2
+  },
+  {
+   "name": "ask: a kind outside the vocabulary",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: kind 'design' is not in the vocabulary (spec §1)\n",
+   "code": 2
+  },
+  {
+   "name": "ask: approve-pr without an area",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "approve-pr:ci",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: kind 'approve-pr:ci': approve-pr takes an area label, e.g. approve-pr:area/ci\n",
+   "code": 2
+  },
+  {
+   "name": "ask: a prefix with no suffix",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "owner-step",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: kind 'owner-step' is not in the vocabulary (spec §1)\n",
+   "code": 2
+  },
+  {
+   "name": "ask: a prefix's unknown suffix",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "owner-step:coffee",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: kind 'owner-step:coffee': owner-step takes one of bootstrap, secret, gitea-setting, dispatch, aws, sudo\n",
+   "code": 2
+  },
+  {
+   "name": "ask: a class that is not the kind's",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--class",
+    "T4",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-ask: kind 'design-choice' belongs to T3, not T4\n",
+   "code": 2
+  },
+  {
+   "name": "ask: a class outside T1-T8",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--class",
+    "T9",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-ask: class 'T9' is not T1-T8\n",
+   "code": 2
+  },
+  {
+   "name": "ask: a recommendation not among the options",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b",
+    "--rec",
+    "c"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-ask: rec 'c' is not one of the options\n",
+   "code": 2
+  },
+  {
+   "name": "ask: one option",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?",
+    "--option",
+    "a"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-ask: options is a list of at least two distinct options\n",
+   "code": 2
+  },
+  {
+   "name": "ask: the same option twice",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "a"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-ask: options is a list of at least two distinct options\n",
+   "code": 2
+  },
+  {
+   "name": "ask: options the same once cleaned",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?",
+    "--option",
+    "a--b",
+    "--option",
+    "a-b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-ask: options is a list of at least two distinct options\n",
+   "code": 2
+  },
+  {
+   "name": "ask: an empty question",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "  ",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: q must be a non-empty string\n",
+   "code": 2
+  },
+  {
+   "name": "ask: a bad repo",
+   "argv": [
+    "ask",
+    "--repo",
+    "stacks",
+    "--ref",
+    "#1",
+    "--session",
+    "s",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-ask: repo is owner/name and ref is #<n>\n",
+   "code": 2
+  },
+  {
+   "name": "ask: a bad ref",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "204",
+    "--session",
+    "s",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-ask: repo is owner/name and ref is #<n>\n",
+   "code": 2
+  },
+  {
+   "name": "ask: no options",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--kind",
+    "design-choice",
+    "--q",
+    "Q?"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": null,
+   "code": 2
+  },
+  {
+   "name": "ask: no kind",
+   "argv": [
+    "ask",
+    "--repo",
+    "dashnash/stacks",
+    "--ref",
+    "#204",
+    "--session",
+    "stacks-204-ledger",
+    "--q",
+    "Q?",
+    "--option",
+    "a",
+    "--option",
+    "b"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": null,
+   "code": 2
+  },
+  {
+   "name": "answer: in chat",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261215T2012Z-1a03",
+    "--answer",
+    "auri",
+    "--match",
+    "yes",
+    "--via",
+    "chat:stacks-204-ledger/65633c2e-909c-4930-b594-230dad5e7ab0"
+   ],
+   "tree": null,
+   "stdout": "**Owner answer** to `d-20261215T2012Z-1a03`: **auri** (match: yes).\n\n<!-- owner-answer v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"answer\":\"auri\",\"match\":\"yes\",\"via\":\"chat:stacks-204-ledger/65633c2e-909c-4930-b594-230dad5e7ab0\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "answer: on GitHub, with a note",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261215T2012Z-1a03",
+    "--answer",
+    "auri -- but later",
+    "--match",
+    "partial",
+    "--via",
+    "github:https://github.com/dashnash/stacks/pull/204#issuecomment-1",
+    "--note",
+    "said \"later\""
+   ],
+   "tree": null,
+   "stdout": "**Owner answer** to `d-20261215T2012Z-1a03`: **auri - but later** (match: partial).\n\n<!-- owner-answer v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"answer\":\"auri - but later\",\"match\":\"partial\",\"via\":\"github:https://github.com/dashnash/stacks/pull/204#issuecomment-1\",\"note\":\"said 'later'\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "answer: text beyond ASCII",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261215T2012Z-1a03",
+    "--answer",
+    "café 😀",
+    "--match",
+    "yes",
+    "--via",
+    "chat:stacks-204-ledger/65633c2e-909c-4930-b594-230dad5e7ab0",
+    "--note",
+    "über"
+   ],
+   "tree": null,
+   "stdout": "**Owner answer** to `d-20261215T2012Z-1a03`: **café 😀** (match: yes).\n\n<!-- owner-answer v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"answer\":\"café 😀\",\"match\":\"yes\",\"via\":\"chat:stacks-204-ledger/65633c2e-909c-4930-b594-230dad5e7ab0\",\"note\":\"über\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "answer: on Gitea",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261215T2012Z-1a03",
+    "--answer",
+    "no",
+    "--match",
+    "no",
+    "--via",
+    "gitea:https://styx.lab.iamdashnash.com/homelab/homelab/issues/1113#issuecomment-1"
+   ],
+   "tree": null,
+   "stdout": "**Owner answer** to `d-20261215T2012Z-1a03`: **no** (match: no).\n\n<!-- owner-answer v1 {\"id\":\"d-20261215T2012Z-1a03\",\"t\":\"2026-12-15T20:12Z\",\"answer\":\"no\",\"match\":\"no\",\"via\":\"gitea:https://styx.lab.iamdashnash.com/homelab/homelab/issues/1113#issuecomment-1\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "answer: a bad via",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261215T2012Z-1a03",
+    "--answer",
+    "a",
+    "--match",
+    "yes",
+    "--via",
+    "slack:x"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-answer: via is gitea:<url>, github:<url> or chat:<session>/<message uuid>\n",
+   "code": 2
+  },
+  {
+   "name": "answer: a chat via with no uuid",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261215T2012Z-1a03",
+    "--answer",
+    "a",
+    "--match",
+    "yes",
+    "--via",
+    "chat:s/xyz"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-answer: via is gitea:<url>, github:<url> or chat:<session>/<message uuid>\n",
+   "code": 2
+  },
+  {
+   "name": "answer: a bad id",
+   "argv": [
+    "answer",
+    "--id",
+    "d-2026-1a03",
+    "--answer",
+    "a",
+    "--match",
+    "yes",
+    "--via",
+    "chat:s/65633c2e"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-answer: bad id 'd-2026-1a03'\n",
+   "code": 2
+  },
+  {
+   "name": "answer: an id with no such day",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261315T2012Z-1a03",
+    "--answer",
+    "a",
+    "--match",
+    "yes",
+    "--via",
+    "chat:s/65633c2e"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-answer: bad id 'd-20261315T2012Z-1a03'\n",
+   "code": 2
+  },
+  {
+   "name": "answer: an empty answer",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261215T2012Z-1a03",
+    "--answer",
+    " ",
+    "--match",
+    "yes",
+    "--via",
+    "chat:s/65633c2e"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: answer must be a non-empty string\n",
+   "code": 2
+  },
+  {
+   "name": "answer: a match outside yes, partial, no",
+   "argv": [
+    "answer",
+    "--id",
+    "d-20261215T2012Z-1a03",
+    "--answer",
+    "a",
+    "--match",
+    "maybe",
+    "--via",
+    "chat:s/65633c2e"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": null,
+   "code": 2
+  },
+  {
+   "name": "outcome: F3",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F3",
+    "--ref",
+    "dashnash/stacks#210"
+   ],
+   "tree": null,
+   "stdout": "Records failure F3 for dashnash/stacks#204 in the decision ledger.\n\n<!-- owner-outcome v1 {\"pr\":\"dashnash/stacks#204\",\"f\":\"F3\",\"ref\":\"dashnash/stacks#210\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "outcome: F1 with a reason",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F1",
+    "--reason",
+    "red -- smoke"
+   ],
+   "tree": null,
+   "stdout": "Records failure F1 for dashnash/stacks#204 in the decision ledger.\n\n<!-- owner-outcome v1 {\"pr\":\"dashnash/stacks#204\",\"f\":\"F1\",\"reason\":\"red - smoke\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "outcome: an exclusion",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F1",
+    "--exclude",
+    "--ref",
+    "https://github.com/dashnash/stacks/actions/runs/1",
+    "--reason",
+    "flaky"
+   ],
+   "tree": null,
+   "stdout": "Excludes failure F1 for dashnash/stacks#204 in the decision ledger.\n\n<!-- owner-outcome v1 {\"pr\":\"dashnash/stacks#204\",\"f\":\"F1\",\"ref\":\"https://github.com/dashnash/stacks/actions/runs/1\",\"reason\":\"flaky\",\"exclude\":true} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "outcome: a flag given a value",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F1",
+    "--exclude=false",
+    "--ref",
+    "x"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": null,
+   "code": 2
+  },
+  {
+   "name": "outcome: a value given with =",
+   "argv": [
+    "outcome",
+    "--pr=dashnash/stacks#204",
+    "--f=F3"
+   ],
+   "tree": null,
+   "stdout": "Records failure F3 for dashnash/stacks#204 in the decision ledger.\n\n<!-- owner-outcome v1 {\"pr\":\"dashnash/stacks#204\",\"f\":\"F3\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "outcome: an exclusion with no ref",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F1",
+    "--exclude"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-outcome: an exclusion needs the ref of the failure it excludes\n",
+   "code": 2
+  },
+  {
+   "name": "outcome: F4 with no P0 issue",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F4"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-outcome: an F4's ref is the P0 issue, owner/name#<n>\n",
+   "code": 2
+  },
+  {
+   "name": "outcome: F4 with its P0 issue",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F4",
+    "--ref",
+    "dashnash/stacks#9"
+   ],
+   "tree": null,
+   "stdout": "Records failure F4 for dashnash/stacks#204 in the decision ledger.\n\n<!-- owner-outcome v1 {\"pr\":\"dashnash/stacks#204\",\"f\":\"F4\",\"ref\":\"dashnash/stacks#9\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "outcome: a ref that clean() changes",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F2",
+    "--ref",
+    "run  42 -- red"
+   ],
+   "tree": null,
+   "stdout": "Records failure F2 for dashnash/stacks#204 in the decision ledger.\n\n<!-- owner-outcome v1 {\"pr\":\"dashnash/stacks#204\",\"f\":\"F2\",\"ref\":\"run 42 - red\"} -->\n",
+   "stderr": "",
+   "code": 0
+  },
+  {
+   "name": "outcome: a bad pr",
+   "argv": [
+    "outcome",
+    "--pr",
+    "#204",
+    "--f",
+    "F3"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": "owner_ask: owner-outcome: pr is owner/name#<n>\n",
+   "code": 2
+  },
+  {
+   "name": "outcome: a failure outside F1-F4",
+   "argv": [
+    "outcome",
+    "--pr",
+    "dashnash/stacks#204",
+    "--f",
+    "F5"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": null,
+   "code": 2
+  },
+  {
+   "name": "no command",
+   "argv": [],
+   "tree": null,
+   "stdout": "",
+   "stderr": null,
+   "code": 2
+  },
+  {
+   "name": "an unknown command",
+   "argv": [
+    "asks"
+   ],
+   "tree": null,
+   "stdout": "",
+   "stderr": null,
+   "code": 2
+  },
+  {
+   "name": "via: the first typed message after the ask, past every line that is not the owner's",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "typed",
+   "stdout": "chat:stacks-204-ledger/a-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: a line from before origin was recorded",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "old-typed",
+   "stdout": "chat:stacks-204-ledger/a-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: a pick in AskUserQuestion",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "picked",
+   "stdout": "chat:stacks-204-ledger/a-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: a message whose content is a list",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "list",
+   "stdout": "chat:stacks-204-ledger/a-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: a message sent mid-turn",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "queued",
+   "stdout": "chat:stacks-204-ledger/q-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: no line is the owner's",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "noise",
+   "stdout": "",
+   "stderr": "owner_ask: no message from the owner in session stacks-204-ledger since d-20261216T0012Z-1a03 under $ROOT\n",
+   "code": 1
+  },
+  {
+   "name": "via: the first after the ask, whatever the file order",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "order",
+   "stdout": "chat:stacks-204-ledger/a-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: a later ask",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--id",
+    "d-20261216T0021Z-1a03"
+   ],
+   "tree": "order",
+   "stdout": "chat:stacks-204-ledger/a-2\n",
+   "stderr": "2026-12-16T00:30:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: nothing after the ask",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--id",
+    "d-20261216T0031Z-1a03"
+   ],
+   "tree": "order",
+   "stdout": "",
+   "stderr": "owner_ask: no message from the owner in session stacks-204-ledger since d-20261216T0031Z-1a03 under $ROOT\n",
+   "code": 1
+  },
+  {
+   "name": "via: a message in the ask's own minute",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "minute",
+   "stdout": "",
+   "stderr": "owner_ask: the owner's message at 2026-12-16T00:12:05Z is in the ask's own minute and may predate it: give --after (the time `ask` printed)\n",
+   "code": 3
+  },
+  {
+   "name": "via: --after",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--after",
+    "2026-12-16T00:12:40Z"
+   ],
+   "tree": "minute",
+   "stdout": "chat:stacks-204-ledger/a-4\n",
+   "stderr": "2026-12-16T00:14:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: --after at the minute's start",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--after",
+    "2026-12-16T00:12:00Z"
+   ],
+   "tree": "minute",
+   "stdout": "chat:stacks-204-ledger/e-1\n",
+   "stderr": "2026-12-16T00:12:05Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: --after outside the ask's minute",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--after",
+    "2026-12-16T00:13:00Z"
+   ],
+   "tree": "minute",
+   "stdout": "",
+   "stderr": "owner_ask: --after 2026-12-16T00:13:00Z is not in the minute of d-20261216T0012Z-1a03\n",
+   "code": 2
+  },
+  {
+   "name": "via: --after with no date",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--after",
+    "00:12:40"
+   ],
+   "tree": "minute",
+   "stdout": "",
+   "stderr": "owner_ask: --after '00:12:40' is not 2026-12-15T20:12:40Z\n",
+   "code": 2
+  },
+  {
+   "name": "via: --after to the minute",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--after",
+    "2026-12-16T00:12Z"
+   ],
+   "tree": "minute",
+   "stdout": "",
+   "stderr": "owner_ask: --after '2026-12-16T00:12Z' is not 2026-12-15T20:12:40Z\n",
+   "code": 2
+  },
+  {
+   "name": "via: a message after the ask's minute",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--id",
+    "d-20261216T0013Z-1a03"
+   ],
+   "tree": "minute",
+   "stdout": "chat:stacks-204-ledger/a-4\n",
+   "stderr": "2026-12-16T00:14:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: two sessions of the slug",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "two",
+   "stdout": "",
+   "stderr": "owner_ask: sessions sess-a, sess-b of the slug each have an owner message after the ask: give --in-session <the session you asked in>\n",
+   "code": 3
+  },
+  {
+   "name": "via: --in-session",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--in-session",
+    "sess-b"
+   ],
+   "tree": "two",
+   "stdout": "chat:stacks-204-ledger/u-7\n",
+   "stderr": "2026-12-16T00:30:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: two sessions, the earlier one's message in the ask's minute",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "two-minute",
+   "stdout": "",
+   "stderr": "owner_ask: the owner's message at 2026-12-16T00:12:05Z is in the ask's own minute and may predate it: give --after (the time `ask` printed)\nowner_ask: sessions sess-a, sess-b of the slug each have an owner message after the ask: give --in-session <the session you asked in>\n",
+   "code": 3
+  },
+  {
+   "name": "via: two sessions, past the minute",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--after",
+    "2026-12-16T00:12:40Z"
+   ],
+   "tree": "two-minute",
+   "stdout": "chat:stacks-204-ledger/q-5\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: --after with no such second",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--after",
+    "2026-12-16T00:12:61Z"
+   ],
+   "tree": "minute",
+   "stdout": "",
+   "stderr": "owner_ask: --after '2026-12-16T00:12:61Z' is not 2026-12-15T20:12:40Z\n",
+   "code": 2
+  },
+  {
+   "name": "via: --after before the ask's minute",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--after",
+    "2026-12-16T00:11:59Z"
+   ],
+   "tree": "minute",
+   "stdout": "",
+   "stderr": "owner_ask: --after 2026-12-16T00:11:59Z is not in the minute of d-20261216T0012Z-1a03\n",
+   "code": 2
+  },
+  {
+   "name": "via: --in-session with no message",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--in-session",
+    "sess-z"
+   ],
+   "tree": "two",
+   "stdout": "",
+   "stderr": "owner_ask: no message from the owner in session stacks-204-ledger since d-20261216T0012Z-1a03 under $ROOT\n",
+   "code": 1
+  },
+  {
+   "name": "via: a session id",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "sess-d"
+   ],
+   "tree": "two",
+   "stdout": "chat:sess-d/u-9\n",
+   "stderr": "2026-12-16T00:50:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: a session id in a slug's folder",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "sess-a"
+   ],
+   "tree": "two",
+   "stdout": "chat:sess-a/q-5\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: no such session",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "nobody"
+   ],
+   "tree": "two",
+   "stdout": "",
+   "stderr": "owner_ask: no message from the owner in session nobody since d-20261216T0012Z-1a03 under $ROOT\n",
+   "code": 1
+  },
+  {
+   "name": "via: a resumed session's lines carry their own id",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "resumed",
+   "stdout": "",
+   "stderr": "owner_ask: sessions sess-a, sess-old of the slug each have an owner message after the ask: give --in-session <the session you asked in>\n",
+   "code": 3
+  },
+  {
+   "name": "via: --in-session names the lines' id",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--in-session",
+    "sess-old"
+   ],
+   "tree": "resumed",
+   "stdout": "chat:stacks-204-ledger/v-2\n",
+   "stderr": "2026-12-16T00:21:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: a file whose lines are another session's",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "sess-f"
+   ],
+   "tree": "resumed",
+   "stdout": "",
+   "stderr": "owner_ask: no message from the owner in session sess-f since d-20261216T0012Z-1a03 under $ROOT\n",
+   "code": 1
+  },
+  {
+   "name": "via: a session id is looked for in the file of that name",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "sess-old"
+   ],
+   "tree": "resumed",
+   "stdout": "",
+   "stderr": "owner_ask: no message from the owner in session sess-old since d-20261216T0012Z-1a03 under $ROOT\n",
+   "code": 1
+  },
+  {
+   "name": "via: a line with no session id takes its file's",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "sess-g"
+   ],
+   "tree": "nosid",
+   "stdout": "chat:sess-g/n-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: lines that are not JSON objects are skipped",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "junk",
+   "stdout": "chat:stacks-204-ledger/a-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: a broken link under the root is skipped",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger"
+   ],
+   "tree": "broken-link",
+   "stdout": "chat:stacks-204-ledger/a-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: a bad id",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--id",
+    "d-2026-bad"
+   ],
+   "tree": "typed",
+   "stdout": "",
+   "stderr": "owner_ask: bad id 'd-2026-bad'\n",
+   "code": 2
+  },
+  {
+   "name": "via: the id given twice: the last counts",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT",
+    "--session",
+    "stacks-204-ledger",
+    "--id",
+    "d-20261216T0012Z-1a03"
+   ],
+   "tree": "typed",
+   "stdout": "chat:stacks-204-ledger/a-1\n",
+   "stderr": "2026-12-16T00:20:00Z\n",
+   "code": 0
+  },
+  {
+   "name": "via: no session",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--transcripts",
+    "$ROOT"
+   ],
+   "tree": "typed",
+   "stdout": "",
+   "stderr": null,
+   "code": 2
+  },
+  {
+   "name": "via: --transcripts names a file",
+   "argv": [
+    "via",
+    "--id",
+    "d-20261216T0012Z-1a03",
+    "--session",
+    "stacks-204-ledger",
+    "--transcripts",
+    "$ROOT/-home-dash-Morpheus-stacks-204-ledger/sess-a.jsonl"
+   ],
+   "tree": "typed",
+   "stdout": "",
+   "stderr": "owner_ask: no message from the owner in session stacks-204-ledger since d-20261216T0012Z-1a03 under $ROOT/-home-dash-Morpheus-stacks-204-ledger/sess-a.jsonl\n",
+   "code": 1
+  }
+ ]
+}

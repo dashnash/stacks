@@ -66,6 +66,10 @@ the recommended one first, marked "(Recommended)". The owner can always type "Ot
 - In the last round, include **"Spec this and mark Ready?"** with the options *Mark Ready*, *One
   more round* and *Save the spec, leave it in Backlog*.
 - If the owner says something mid-item ("skip this one", "do X when done"), follow it and carry on.
+- **Record every question with `/owner-ask`** on the item's issue, before the round: one `ask` per
+  question, with your recommended option as `--rec` (scope, naming and rollout are `scope-choice` or
+  `design-choice`; "Spec this and mark Ready?" is `plan-choice`). When the picks come, post each `answer`
+  (an "Other" in the owner's words is `partial` or `no`).
 
 ### c. Write the spec into the issue description
 
