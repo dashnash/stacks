@@ -276,9 +276,11 @@ final class BleSessionTests: XCTestCase {
         s.radio("poweredOff")
         XCTAssertEqual(batch(s).map { $0["type"]?.stringValue }, ["connected", "disconnected", "state"])
         s.subscribed(frameBytes: 64, now: 0)
+        XCTAssertTrue(s.send(.event, #"{"over":{"reason":"left"}}"#))
         let r = Collected()
         for f in s.goodbye() { r.reader.push(f) }
-        XCTAssertEqual(r.messages.map { $0.1 }, [#"{"bye":true}"#])
+        // Queued events go out before the goodbye.
+        XCTAssertEqual(r.messages.map { $0.1 }, [#"{"over":{"reason":"left"}}"#, #"{"bye":true}"#])
         XCTAssertFalse(s.connected)
     }
 

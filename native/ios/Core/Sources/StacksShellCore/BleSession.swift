@@ -153,11 +153,13 @@ public final class BleSession {
         return f
     }
 
-    /// `ble.stop`: the goodbye frames to send before going.
+    /// `ble.stop`: the goodbye frames to send before going: what is queued first (control frames
+    /// would jump ahead of events), then `bye`.
     public func goodbye() -> [[UInt8]] {
         guard connected else { return [] }
-        outbox.push(.control, #"{"bye":true}"#)
         var frames: [[UInt8]] = []
+        while let f = outbox.next() { frames.append(f) }
+        outbox.push(.control, #"{"bye":true}"#)
         while let f = outbox.next() { frames.append(f) }
         disconnected("stopped")
         return frames
