@@ -116,7 +116,8 @@ final class BleServer: NSObject {
         let s = BleSession(name: name, appVersion: shell?.settings.appVersion ?? "")
         session = s
         if UIApplication.shared.applicationState == .background { s.pause() }
-        s.radio(Self.name(m.state))
+        // The reply carries the radio's state now; the channel carries only later changes.
+        let state = Self.name(m.state)
         if m.state == .poweredOn { publish() }
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -126,7 +127,7 @@ final class BleServer: NSObject {
         let link = CADisplayLink(target: BleDisplayLinkTarget(self), selector: #selector(BleDisplayLinkTarget.tick))
         link.add(to: .main, forMode: .common)
         self.link = link
-        return .object(["channel": .string(id)])
+        return .object(["channel": .string(id), "state": .string(state)])
     }
 
     /// `ble.send`.
