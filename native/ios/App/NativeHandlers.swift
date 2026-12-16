@@ -118,7 +118,7 @@ enum NativeHandlers {
         }
         router.register("ble.serve") { @MainActor [weak shell] args in
             guard let shell else { throw BridgeError(.failed, "The app is closing") }
-            return try await shell.gameKit.ble.serve(name: try BleKit.serveName(args))
+            return try await shell.gameKit.ble.serve(name: try BleKit.serveName(args), channel: BleKit.serveChannel(args))
         }
         router.register("ble.send") { @MainActor [weak shell] args in
             let send = try BleKit.send(args)

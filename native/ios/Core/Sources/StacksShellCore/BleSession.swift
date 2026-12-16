@@ -10,6 +10,17 @@ public enum BleKit {
         return name
     }
 
+    /// `ble.serve`'s optional `channel` (`^ble-[a-z0-9-]{1,32}$`): the page picks it and listens
+    /// before calling, so a desktop that connects before the reply isn't missed. Nil when absent or
+    /// not of that form (the app then names one).
+    public static func serveChannel(_ args: [String: JSONValue]) -> String? {
+        guard let c = args["channel"]?.stringValue, c.hasPrefix("ble-") else { return nil }
+        let rest = c.utf8.dropFirst(4)
+        guard (1...32).contains(rest.count) else { return nil }
+        let ok = rest.allSatisfy { (UInt8(ascii: "a")...UInt8(ascii: "z")).contains($0) || (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) || $0 == UInt8(ascii: "-") }
+        return ok ? c : nil
+    }
+
     /// `ble.send`'s `channel`, `ch` and `data`.
     public static func send(_ args: [String: JSONValue]) throws -> (channel: String, ch: BleChannel, data: String) {
         let channel = try GameKit.channel(args)

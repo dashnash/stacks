@@ -102,7 +102,8 @@ final class BleServer: NSObject {
     // MARK: Serve, send, stop
 
     /// `ble.serve`: one per page, so a running one stops first.
-    func serve(name: String) async throws -> JSONValue {
+    /// `channel`: the page's own (it listens before calling), or nil to name one here.
+    func serve(name: String, channel wanted: String?) async throws -> JSONValue {
         stop()
         if Self.authorization == "notDetermined" { _ = await requestPermission() }
         guard Self.authorization == "allowed" else {
@@ -111,7 +112,7 @@ final class BleServer: NSObject {
         let m = await readyManager()
         if m.state == .unsupported { throw BridgeError(.unsupported, "This device can't serve Bluetooth LE") }
         serves += 1
-        let id = "ble-\(serves)"
+        let id = wanted ?? "ble-\(serves)"
         channel = id
         let s = BleSession(name: name, appVersion: shell?.settings.appVersion ?? "")
         session = s

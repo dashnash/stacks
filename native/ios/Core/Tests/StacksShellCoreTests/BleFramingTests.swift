@@ -285,6 +285,12 @@ final class BleSessionTests: XCTestCase {
     func testServeAndSendArguments() throws {
         XCTAssertEqual(try BleKit.serveName(["name": .string("DQK7RM")]), "DQK7RM")
         XCTAssertThrowsError(try BleKit.serveName(["name": .string("Ann's phone")]))
+        XCTAssertEqual(BleKit.serveChannel(["channel": .string("ble-k3x9q2")]), "ble-k3x9q2")
+        XCTAssertNil(BleKit.serveChannel([:]))
+        XCTAssertNil(BleKit.serveChannel(["channel": .string("ble-")]))
+        XCTAssertNil(BleKit.serveChannel(["channel": .string("ble-K3X")]))
+        XCTAssertNil(BleKit.serveChannel(["channel": .string("motion-1")]))
+        XCTAssertNil(BleKit.serveChannel(["channel": .string("ble-" + String(repeating: "a", count: 33))]))
         let s = try BleKit.send(["channel": .string("ble-1"), "ch": .string("event"), "data": .string("{}")])
         XCTAssertEqual(s.ch, .event)
         XCTAssertThrowsError(try BleKit.send(["channel": .string("ble-1"), "ch": .string("nope"), "data": .string("{}")]))
