@@ -132,6 +132,11 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
   private readonly direct = new Map<string, PlayerLink>();
   /** Signs resume tokens; random per server, so a token is good only on the server that made it. */
   private readonly resumeKey = randomToken('room-resume-');
+  /**
+   * One random epoch per seat taken through `admit`, in its resume tokens: cleared when the seat
+   * is let go, so a token from an earlier time in the seat never works again.
+   */
+  private readonly seatEpochs = new Map<string, string>();
   private unsubscribe: (() => void) | null = null;
   private stopLoop: (() => void) | null = null;
   private watchingWarm = false;
@@ -167,6 +172,7 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
       onEnd: (end) => void this.shutdown(end),
       onPlayerGone: (player) => {
         void store.delete(roomKeys.player(roomId, player.id).PK, roomKeys.player(roomId, player.id).SK).catch((err) => this.log('player record not removed', err));
+        this.seatEpochs.delete(player.id);
         this.releaseDirect(player.id);
       },
       log: this.log,
@@ -387,7 +393,8 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     // Signed first: from `connect` on, the game talks on the link (`welcome`), and the resume
     // token must already be on its way (control goes ahead of events), so no drop leaves a
     // seated phone without it.
-    const resume = await signHmacToken(RESUME_PREFIX, this.resumeKey, { r: this.opts.roomId, ...player });
+    const epoch = this.seatEpochs.get(player.id) ?? randomToken('');
+    const resume = await signHmacToken(RESUME_PREFIX, this.resumeKey, { r: this.opts.roomId, e: epoch, ...player });
     if (this.host !== host || host.ended) return { refused: 'ended' };
     const result = host.connect(player, link);
     if ('refused' in result) {
@@ -395,6 +402,7 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
       return { refused: result.refused };
     }
     this.direct.set(player.id, link);
+    this.seatEpochs.set(player.id, epoch);
     return { connection: result, player, resume };
   }
 
@@ -404,8 +412,9 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
   }
 
   private async readResume(token: string): Promise<GamePlayer | null> {
-    const c = (await openHmacToken(RESUME_PREFIX, this.resumeKey, token)) as Partial<GamePlayer> & { r?: string } | null;
-    if (!c || c.r !== this.opts.roomId || typeof c.id !== 'string' || typeof c.userId !== 'string' || typeof c.device !== 'string' || typeof c.name !== 'string') return null;
+    const c = (await openHmacToken(RESUME_PREFIX, this.resumeKey, token)) as Partial<GamePlayer> & { r?: string; e?: string } | null;
+    // The seat's current epoch: a token from before the seat was let go is no good.
+    if (!c || c.r !== this.opts.roomId || typeof c.e !== 'string' || c.e !== this.seatEpochs.get(c.id ?? '') || typeof c.id !== 'string' || typeof c.userId !== 'string' || typeof c.device !== 'string' || typeof c.name !== 'string') return null;
     return { id: c.id, userId: c.userId, device: c.device, name: c.name };
   }
 

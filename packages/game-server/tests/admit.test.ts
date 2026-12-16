@@ -103,6 +103,21 @@ describe('RoomServer.admit (a phone over Bluetooth, #177)', () => {
     expect(await t.server.admit({ resume: first.resume }, phoneLink().link)).toEqual({ refused: 'ticket' });
   });
 
+  it('a resume token from an earlier time in a seat is no good once the seat was let go and taken again', async () => {
+    const t = await setup();
+    await t.server.start();
+    const first = await t.server.admit({ ticket: await t.ticket(ANN, 'Ann', { device: 'gun' }) }, phoneLink().link);
+    if (!('connection' in first)) throw new Error('not seated');
+    first.connection.dropped();
+    t.advance(REJOIN_GRACE_MS + 100);
+    const again = await t.server.admit({ ticket: await t.ticket(ANN, 'Ann', { device: 'gun' }) }, phoneLink().link);
+    if (!('connection' in again)) throw new Error('not seated again');
+    // The same seat id is in the room again, but the old token was for its earlier occupancy.
+    expect(await t.server.admit({ resume: first.resume }, phoneLink().link)).toEqual({ refused: 'ticket' });
+    again.connection.dropped();
+    expect(await t.server.admit({ resume: again.resume }, phoneLink().link)).toHaveProperty('connection');
+  });
+
   it('when a phone\'s seat is let go (away past the grace, or it left), its link hears "game over" and is closed', async () => {
     const t = await setup();
     await t.server.start();

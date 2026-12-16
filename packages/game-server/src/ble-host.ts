@@ -222,6 +222,8 @@ class Phone {
     } finally {
       this.opening = false;
     }
+    // Dropped while subscribing: `disconnected` has it in hand (and its grace clock is running).
+    if (this.gatt !== server) return;
     // Usable now: the grace clock starts again from the next drop (not from a failed half-open).
     this.lost = false;
     this.droppedAt = null;
