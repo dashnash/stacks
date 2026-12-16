@@ -13,6 +13,11 @@
         "auth.google",
         "auth.signedOut",
         "badge.set",
+        "ble.requestPermission",
+        "ble.send",
+        "ble.serve",
+        "ble.status",
+        "ble.stop",
         "body.requestPermission",
         "body.start",
         "body.stop",
@@ -67,6 +72,31 @@
     "app": "Only an app's page whose GET /native/config entry lists the call's `capability` (its manifest's `native`). The portal may not."
   },
   "events": {
+    "ble": {
+      "doc": "ble.serve's stream: once per display frame, `events` holds what happened since the last batch, in order. `state` (the radio, as in ble.status); `connected` (a desktop connected and subscribed; `mtu` is the largest frame either way, header included); `disconnected` (`reason`: `closed`, `silent`, `out of range`, `bluetooth off`, `backed up`, `broken: …`, `stopped`); `message` (a whole message from the desktop: `ch` `state`, `event` or `control`; keepalives and `bye` are handled by the app and never sent); `stats` about once a second while connected (`mtu`, `sentFrames`, `sentBytes`, `receivedFrames`, `receivedBytes`, `dropped` state messages). While the app is in the background the page doesn't run: events wait and arrive in one batch when it comes back (state messages and stats that went stale are left out).",
+      "example": {
+        "events": [
+          {
+            "type": "connected",
+            "mtu": 182
+          },
+          {
+            "type": "message",
+            "ch": "event",
+            "data": "{\"welcome\":{}}"
+          },
+          {
+            "type": "stats",
+            "mtu": 182,
+            "sentFrames": 120,
+            "sentBytes": 21000,
+            "receivedFrames": 40,
+            "receivedBytes": 6000,
+            "dropped": 3
+          }
+        ]
+      }
+    },
     "body": {
       "doc": "body.start's stream: once per display frame, `frames` holds every frame since the last one (at most 4, oldest dropped first), and `stats` comes about once a second. Coordinates are 0-1 in the upright portrait picture as the camera sees it (unmirrored: the person's left hand is `leftWrist`, on the right of the picture for the front camera), origin top left, x to the right, y down; `size` is the picture in pixels (x and y are fractions of different lengths). `t`: seconds from the start to the capture; `ms`: capture to the moment the app hands the frame to the page. `joints`: the biggest person's, by Vision's names, only those at `minConfidence` or more (`c`, 0-1); a missing joint is absent, never guessed. `people`: bodies seen (0: `joints` is {} and no `outline`). `outline`: [x, y] points, clockwise on screen, around the biggest person blob (the mask covers everyone in frame). `stats`: the last second (`captured`, `processed`, `tracked` per second; tracked = three quarters of the mode's required joints), `drops` since the start, `latency` and `vision` p50/p95 ms over the last 5 s, `state` (`running`, `paused` in the background, `interrupted` when iOS takes the camera), `thermal`, the degrade `level`, the current `hz` and whether the `outline` is on. A last batch with `end` ({ code, message }: `cancelled` when the person pressed Stop, `failed`) means the stream stopped. No picture, mask or image data ever crosses the bridge: a frame has only `frameKeys`, stats only `statsKeys`, and a frame is at most `maxFrameBytes` of JSON.",
       "joints": [
@@ -342,6 +372,60 @@
       "origins": "auth",
       "args": {
         "count": 3
+      },
+      "result": {}
+    },
+    "ble.requestPermission": {
+      "doc": "Bluetooth permission for DashyHQ: `granted` or `denied`. Shows iOS's prompt the first time (it creates the peripheral manager). Call it from a tap. Apps that declare \"bluetooth\" (sensitive). App 1.3.0+ (#177, docs/specs/177-bluetooth-controllers.md).",
+      "origins": "app",
+      "capability": "bluetooth",
+      "args": {},
+      "result": {
+        "permission": "granted"
+      }
+    },
+    "ble.send": {
+      "doc": "Queues one whole message on the link `channel` serves; the app frames it (native/protocol/ble-v1.json) and paces it to the radio. `ch`: `state` replaces a state message that hasn't started going out (newest wins); `event` and `control` are kept in order and never dropped. `queued` is false when no desktop is connected, or when more than 64 KB of events and control are waiting (the app then gives up the link: a `disconnected` event follows). Apps that declare \"bluetooth\" (sensitive). App 1.3.0+ (#177, docs/specs/177-bluetooth-controllers.md).",
+      "origins": "app",
+      "capability": "bluetooth",
+      "args": {
+        "channel": "ble-1",
+        "ch": "state",
+        "data": "{\"i\":{\"seq\":1}}"
+      },
+      "result": {
+        "queued": true
+      }
+    },
+    "ble.serve": {
+      "doc": "Advertises the Stacks game service (00239a39-136a-4471-a570-af41429ff6f4) with local name `name` (`DQ` and a 4-character room code; anything else is `failed`) and serves one desktop (a Web Bluetooth central) at a time; link events stream to `channel` (see events.ble). The app sends a keepalive after 1 s with nothing sent and drops a desktop it hasn't heard from for 3 s; on going to the background it sends the control message {\"pause\":true}, and {\"pause\":false} on coming back. One per page: serving again stops the previous one. Stops (with {\"bye\":true}) when the page goes away. `channel` (optional, `ble-` and 1-32 of a-z, 0-9, -) names the event channel: the page picks it and listens first, so nothing the app reports is missed; otherwise the app names one. The result carries the radio's `state` at that moment (the channel then reports changes), so the page hears it even before it listens. `forbidden`: not declared, or Bluetooth permission denied. Apps that declare \"bluetooth\" (sensitive). App 1.3.0+ (#177, docs/specs/177-bluetooth-controllers.md).",
+      "origins": "app",
+      "capability": "bluetooth",
+      "args": {
+        "name": "DQK7RM",
+        "channel": "ble-k3x9q2"
+      },
+      "result": {
+        "channel": "ble-k3x9q2",
+        "state": "poweredOn"
+      }
+    },
+    "ble.status": {
+      "doc": "The radio's state (CBManagerState by name: `unknown`, `resetting`, `unsupported`, `unauthorized`, `poweredOff`, `poweredOn`) and the app's Bluetooth permission (`notDetermined`, `restricted`, `denied`, `allowed`). Never prompts. Apps that declare \"bluetooth\" (sensitive). App 1.3.0+ (#177, docs/specs/177-bluetooth-controllers.md).",
+      "origins": "app",
+      "capability": "bluetooth",
+      "args": {},
+      "result": {
+        "state": "poweredOn",
+        "authorization": "allowed"
+      }
+    },
+    "ble.stop": {
+      "doc": "Says goodbye to the desktop ({\"bye\":true}), disconnects and stops advertising (no error if it already stopped). Apps that declare \"bluetooth\" (sensitive). App 1.3.0+ (#177, docs/specs/177-bluetooth-controllers.md).",
+      "origins": "app",
+      "capability": "bluetooth",
+      "args": {
+        "channel": "ble-1"
       },
       "result": {}
     },

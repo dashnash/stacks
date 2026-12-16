@@ -81,7 +81,7 @@ enum NativeHandlers {
             return .object([:])
         }
 
-        // The Game kit (apps that declared "motion", "camera", "body", "haptics" or "screen"; checked by the router).
+        // The Game kit (apps that declared "motion", "camera", "body", "bluetooth", "haptics" or "screen"; checked by the router).
         router.register("motion.start") { @MainActor [weak shell] args in
             guard let shell else { throw BridgeError(.failed, "The app is closing") }
             return try shell.gameKit.startMotion(try GameKit.motionStart(args))
@@ -104,6 +104,29 @@ enum NativeHandlers {
         }
         router.register("body.stop") { @MainActor [weak shell] args in
             shell?.gameKit.stopBody(channel: try GameKit.channel(args))
+            return .object([:])
+        }
+        // Bluetooth controllers (#177): the phone serves a game link to a nearby desktop (BleServer,
+        // BleSession in Core).
+        router.register("ble.status") { @MainActor [weak shell] _ in
+            guard let shell else { throw BridgeError(.failed, "The app is closing") }
+            return await shell.gameKit.ble.status()
+        }
+        router.register("ble.requestPermission") { @MainActor [weak shell] _ in
+            guard let shell else { throw BridgeError(.failed, "The app is closing") }
+            return .object(["permission": .string(await shell.gameKit.ble.requestPermission())])
+        }
+        router.register("ble.serve") { @MainActor [weak shell] args in
+            guard let shell else { throw BridgeError(.failed, "The app is closing") }
+            return try await shell.gameKit.ble.serve(name: try BleKit.serveName(args), channel: BleKit.serveChannel(args))
+        }
+        router.register("ble.send") { @MainActor [weak shell] args in
+            let send = try BleKit.send(args)
+            guard let shell else { return .object(["queued": .bool(false)]) }
+            return shell.gameKit.ble.send(channel: send.channel, ch: send.ch, data: send.data)
+        }
+        router.register("ble.stop") { @MainActor [weak shell] args in
+            shell?.gameKit.ble.stop(channel: try GameKit.channel(args))
             return .object([:])
         }
         router.register("haptics.impact") { @MainActor [weak shell] args in

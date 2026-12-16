@@ -91,8 +91,42 @@ expect(ann.state).toMatchObject({ … });   // latest snapshot; ann.events, ann.
 ```
 
 Also `ann.drop()` / `ann.rejoin()` / `ann.leave()`, `g.stall(ms)` (a frozen server), `g.ended`.
+`playGame(game, { transport: 'local', mtu: 182, linkKbps: 100 })` plays every seat over a pretend
+Bluetooth link (below) with the real frames and pacing; `ann.pause()` / `ann.unpause()`, `ann.link.stats`.
 See `packages/testing/README.md`. In the demo (`npm run demo -w apps/<slug>`) the game runs in the
 page: pass `game` in `demoOptions()`.
+
+## Phones over Bluetooth (#177, `docs/specs/177-bluetooth-controllers.md`)
+
+A room hosted in a desktop tab (Chrome or Edge on a Mac or Windows) can take DashyHQ phones over
+Bluetooth Low Energy: no network between them once a phone has joined. The phone is the peripheral
+(the app's `native.ble`), the tab the central (Web Bluetooth).
+
+```ts
+const host = new BleHost({ server, roomCode: room.code });  // server: this tab's RoomServer
+await bleSupport();                 // 'ok' | 'no-api' (Safari, Firefox, Linux) | 'no-adapter'
+await host.addPhone();              // from a click: Chrome's chooser shows `DQ<code>` phones; null if cancelled
+host.phones;                        // [{ id, name, status, refusal, player, stats }]; host.subscribe(fn)
+host.close();                       // goodbye to every phone (the room is over)
+```
+
+- A phone says hello with its join ticket; `RoomServer.admit` checks it exactly as a WebRTC offer's
+  (forged, other room, expired, full, seats, ended, rate limits) and seats it on the same `GameHost`.
+  It answers with a resume token (`sgr1.…`, signed with a key of this server's, good only while the
+  seat is held), so a phone that drops (out of range, app in the background) gets its seat back
+  within the 20 s grace with no network. Past the grace the phone hears "game over" (`left`).
+- Phone `status`: `connecting`, `live`, `paused` (app in the background: the grace runs), `away`
+  (reconnecting by itself), `lost` (gave up after the grace: add it again), `refused` (`refusal`: the
+  room's `ticket`/`full`/`seats`/`ended`; `busy`, playing on another computer; `link`, too small;
+  `hello`, said nothing within 10 s), `closed`.
+- Pacing: control first, then events (reliable, in order), then the newest snapshot (newest wins: a
+  waiting one is replaced, never queued). Snapshots go at most 15 a second (`snapshotHz`) whatever the
+  tick rate; phone input that the link can't carry is dropped the same way. `stats` per second:
+  `inputsPerSec`, `snapshotsPerSec`, `dropped`, `mtu`, `upBytesPerSec`, `downBytesPerSec`.
+- `LocalLinkHost` is the transport-free half (frames in and out, hello, keepalive, 3 s silence,
+  pause); `BleHost` drives it over GATT. Wire format: `native/protocol/ble-v1.json`.
+- The demo hosts phones over a pretend radio: `useLocalPhones(roomId)` from `@stacks/web` in the tab
+  hosting the room, `useGameRoom(roomId, { host: 'local' })` on the phone.
 
 ## How it is put together
 

@@ -19,6 +19,11 @@ public enum BridgeProtocol {
         "auth.google": .auth,
         "auth.signedOut": .auth,
         "badge.set": .auth,
+        "ble.requestPermission": .app,
+        "ble.send": .app,
+        "ble.serve": .app,
+        "ble.status": .app,
+        "ble.stop": .app,
         "body.requestPermission": .app,
         "body.start": .app,
         "body.stop": .app,
@@ -40,6 +45,11 @@ public enum BridgeProtocol {
 
     /// The manifest capability each `.app` call needs.
     public static let capabilities: [String: String] = [
+        "ble.requestPermission": "bluetooth",
+        "ble.send": "bluetooth",
+        "ble.serve": "bluetooth",
+        "ble.status": "bluetooth",
+        "ble.stop": "bluetooth",
         "body.requestPermission": "body",
         "body.start": "body",
         "body.stop": "body",

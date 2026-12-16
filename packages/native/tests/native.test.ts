@@ -11,6 +11,7 @@ describe('the protocol file', () => {
     const names: (keyof Calls)[] = [
       'app.info', 'auth.apple', 'auth.google', 'auth.signedOut', 'badge.set', 'body.requestPermission', 'body.start', 'body.stop', 'camera.locate', 'push.register', 'push.saveDevice', 'push.status', 'share', 'share.page',
       'haptics.impact', 'haptics.notification', 'haptics.pattern', 'motion.start', 'motion.stop', 'screen.immersive', 'screen.keepAwake', 'screen.lockOrientation',
+      'ble.requestPermission', 'ble.send', 'ble.serve', 'ble.status', 'ble.stop',
     ];
     expect(Object.keys(protocol.calls).sort()).toEqual([...names].sort());
     expect(protocol.global.example.calls.sort()).toEqual([...names].sort());

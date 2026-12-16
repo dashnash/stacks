@@ -54,6 +54,14 @@ A body-tracking experience: arms steer particles and synthesised music on the de
 | --- | --- | --- | --- |
 | 1 | [#198 Conductor](198-conductor.md) | `packages/body-room` (#196's run-log copy), then `apps/conductor/` (new app; `body` needs code-owner review) | yes: the Conductor device gate (standing and seated, latency posted) |
 
+## Local Bluetooth controllers (December 2026)
+
+The iOS app as a BLE peripheral and the desktop tab as the central, for game input with no network in the path (#177); Whee's Local mode (#176).
+
+| Order | Spec | Touches | Needs the owner after merge |
+| --- | --- | --- | --- |
+| 1 | [#177 Bluetooth controllers (draft)](177-bluetooth-controllers.md) | this spec, then `packages/game-server`, `web`, `native`, `manifest`, `demo`, `testing`, `native/protocol`, then `native/ios`, then `apps/sky-shot/` (after #176 part A) | yes: decisions and Stage A device checks before code; DashyHQ Test 1.3.0 and Stage B after the iOS release |
+
 ## Sharing (November 2026)
 
 | Order | Spec | Touches | Needs the owner after merge |

@@ -1,3 +1,5 @@
+import type { LocalLinkFactory } from './localLink';
+
 /** Header the API requires on state-changing calls (CSRF); the client always sends it. */
 export const CSRF_HEADER = 'X-Stacks-Request';
 
@@ -24,6 +26,11 @@ export interface ClientOptions {
   webSocket?: (url: string, protocols: string[]) => SocketLike;
   /** How game rooms open their WebRTC connection (the demo passes an in-browser one). Defaults to `new RTCPeerConnection`. */
   peerConnection?: (config: { iceServers: { urls: string[]; username?: string; credential?: string }[] }) => unknown;
+  /**
+   * How a phone reaches a room hosted on a nearby screen over Bluetooth (#177): a `LocalLinkFactory`.
+   * The demo passes a pretend app; defaults to the DashyHQ app's (`nativeLocalLink()`).
+   */
+  localLink?: LocalLinkFactory;
 }
 
 /** The part of a WebSocket the realtime hub uses. */
@@ -88,6 +95,8 @@ export function createClient(opts: ClientOptions = {}) {
     /** For game rooms: open a WebRTC peer connection (the real one, or the demo's stand-in). */
     openPeer: (config: { iceServers: { urls: string[]; username?: string; credential?: string }[] }): unknown =>
       opts.peerConnection ? opts.peerConnection(config) : new RTCPeerConnection(config),
+    /** For game rooms on a nearby screen: the local link factory, if not the app's. */
+    localLink: opts.localLink,
     /** For realtime: open its socket (a real WebSocket, or the demo's bus). */
     openSocket: (url: string, protocols: string[]): SocketLike => (opts.webSocket ? opts.webSocket(url, protocols) : (new WebSocket(url, protocols) as unknown as SocketLike)),
   };

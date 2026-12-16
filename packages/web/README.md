@@ -83,6 +83,14 @@ function App() {
   when the connection drops. It interpolates nothing itself: `interpolate(a, b, t)` blends two states
   (numbers lerp, list items match by `id`), `createStateBuffer({ delayMs })` does it over time. Works
   in Safari and the iOS app's web view with no extra bridge.
+  **Local rooms** (#177): with `{ host: 'local' }` (or a room the API marks `host: 'local'`) the
+  phone joins once through the API, then reaches the room's screen over Bluetooth through the
+  DashyHQ app (1.3.0+) instead of WebRTC. `room.transport` is `'local'` and `room.local` says
+  `{ name: 'DQK7RM', status, detail }`: `waiting` (pick `name` on the screen), `connected`,
+  `away`, `refused`, `unsupported` (a browser, an older app), `bluetooth_off`, `bluetooth_denied`.
+  The screen tab: `const { support, phones, addPhone } = useLocalPhones(roomId)`, where `addPhone`
+  is called from a click (Chrome's chooser) and `support` is `ok`, `no-api` (needs Chrome or Edge on
+  a Mac or Windows), `no-adapter` or `no-host` (this tab doesn't host the room).
 - **Pre-warming**: `const warm = usePrewarmRoom(enabled)` starts a game server early (`POST /rooms/warm`) so the
   next `POST /rooms` finds it up instead of waiting 30-60 s. Call it where a game is likely (a title screen with
   Play; not on a phone that only joins). Warms each time `enabled` turns true, again when the warm room expires
