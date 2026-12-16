@@ -193,10 +193,16 @@ final class BleSessionTests: XCTestCase {
         return events.compactMap { if case .object(let e) = $0 { return e } else { return nil } }
     }
 
+    /// The desktop's reader for each session (sequence numbers run on across calls).
+    private var readers: [ObjectIdentifier: Collected] = [:]
+
     private func frames(_ s: BleSession, now: Double = 0) -> [(BleChannel, String)] {
-        let r = Collected()
+        let r = readers[ObjectIdentifier(s)] ?? Collected()
+        readers[ObjectIdentifier(s)] = r
+        let before = r.messages.count
         while let f = s.nextFrame(now: now) { r.reader.push(f) }
-        return r.messages
+        XCTAssertEqual(r.broken, [])
+        return Array(r.messages[before...])
     }
 
     func testInfoSaysMtuZeroUntilACentralSubscribes() throws {
