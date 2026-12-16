@@ -26,7 +26,7 @@ const info = await native.call('app.info'); // { version, build, platform, proto
   on the page (`remove()` takes it away); `getNative(globalLike)` builds a client for a given global.
 - `versionAtLeast(native.version, '1.2.0')` when a feature needs a newer app.
 
-## Game kit (manifest `"native": ["motion", "camera", "body", "haptics", "screen"]`)
+## Game kit (manifest `"native": ["motion", "camera", "body", "bluetooth", "haptics", "screen"]`)
 
 The app answers these only for apps that declare the capability (else `forbidden`); `motion` is a
 sensitive capability (code-owner review). Each has a web fallback, so the same code runs in Safari.
@@ -123,6 +123,33 @@ if (native.body.available) {
   `thermal(state)`, `deny()`, `stopByUser()`; `installFakeNative({ ...body.handlers })`. `set(points)`
   strikes any synthetic pose (`FakePoints`: `{ leftWrist: [x, y], … }`, 0-1 unmirrored, a joint left
   out is absent) until `pose(name)`; a game's demo uses it to strike its own poses.
+
+**Bluetooth** (`bluetooth`, sensitive; app 1.3.0+, #177, `docs/specs/177-bluetooth-controllers.md`): the
+phone serves a game link to a nearby desktop tab. Pages normally use `@stacks/web`'s local link
+(`useGameRoom(roomId, { host: 'local' })`), which drives this; the raw API:
+
+```ts
+if ((await native.ble.requestPermission()) !== 'granted') { /* "Turn on Bluetooth for DashyHQ in Settings" */ }
+const server = native.ble.serve({ name: bleName(room.code), onEvent: (e) => {
+  // { type: 'state', state } | { type: 'connected', mtu } | { type: 'disconnected', reason }
+  // | { type: 'message', ch: 'control' | 'state' | 'event', data } | { type: 'stats', … }
+} });
+await server.ready;                  // rejects: unsupported (a browser, app < 1.3.0), forbidden, failed
+server.send('state', json);          // also 'event' (reliable, in order) and 'control'
+server.stop();                       // says goodbye, stops advertising
+await native.ble.status();           // { state: 'poweredOn' | 'poweredOff' | 'unauthorized' | …, authorization }
+```
+
+- The app advertises `DQ<code>` and the Stacks game service, frames messages to the link's size
+  (3-byte header: channel, first/last, sequence), paces them (newest state wins) and answers
+  keepalives; the page sends and gets whole JSON messages. While the app is in the background it
+  tells the desktop (`{ pause: true }`), holds events for the page and drops stale states.
+- Wire format and shared fixtures: `native/protocol/ble-v1.json` (`encodeFrames`, `FrameReader`,
+  `Outbox`, the UUIDs and timings are exported). No web fallback: Safari has no Web Bluetooth.
+- Demos and tests: `fakeBle({ radio })` is a pretend app (`installFakeNative(ble.handlers)`;
+  `pause()`, `unpause()`, `outOfRange(ms)`, `powerOff()`, `deny()`, `allow()`), `fakeBluetooth({ radio })` a
+  pretend `navigator.bluetooth` with a chooser; they meet on `memoryRadio()` or `broadcastRadio(name)`
+  (across tabs).
 
 **Demos and tests**: `fakeMotion({ wobble: true })` is a pretend CoreMotion: `installFakeNative({
 ...motion.handlers, ...fakeGameKit() })`, then `motion.set({ roll, pitch })` tilts it (arrow keys,

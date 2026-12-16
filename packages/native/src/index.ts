@@ -15,10 +15,14 @@ import {
 } from './motion';
 import type { CameraLocateArgs, CameraLocateResult } from './camera';
 import { bodyArgs, type BodyBatch, type BodyFrame, type BodyStartArgs, type BodyStartResult, type BodyStats } from './body';
+import { BLE_NAME, type BleChannel } from './ble-wire';
+import type { BleAuthorization, BleBatch, BleServeEvent, BleState } from './ble';
 
 export * from './motion';
 export * from './camera';
 export * from './body';
+export * from './ble-wire';
+export * from './ble';
 
 /** The protocol this package speaks (native/protocol/v1.json). */
 export const PROTOCOL = 1;
@@ -82,6 +86,15 @@ export interface Calls {
   /** Apps that declare `body`: joints (and an outline) on `channel`, never a picture (use `native.body.start`). */
   'body.start': { args: BodyStartArgs; result: BodyStartResult };
   'body.stop': { args: { channel: string }; result: Record<string, never> };
+  /** Apps that declare `bluetooth`: the radio's state and the app's permission. Never prompts. */
+  'ble.status': { args: Record<string, never>; result: { state: BleState; authorization: BleAuthorization } };
+  /** Apps that declare `bluetooth`: shows iOS's prompt the first time (call it from a tap). */
+  'ble.requestPermission': { args: Record<string, never>; result: { permission: 'granted' | 'denied' } };
+  /** Apps that declare `bluetooth`: advertise the game service as `name` and stream link events on `channel` (use `native.ble.serve`). */
+  'ble.serve': { args: { name: string; channel?: string }; result: { channel: string; state?: BleState } };
+  /** Send one whole message on the link `channel` serves: `state` replaces a waiting one, `event` and `control` queue in order. */
+  'ble.send': { args: { channel: string; ch: BleChannel; data: string }; result: { queued: boolean } };
+  'ble.stop': { args: { channel: string }; result: Record<string, never> };
   /** Apps that declare `haptics`. */
   'haptics.impact': { args: { style: ImpactStyle }; result: Record<string, never> };
   'haptics.notification': { args: { type: NotificationType }; result: Record<string, never> };
@@ -130,6 +143,23 @@ export interface BodyOptions extends BodyStartArgs {
   onStats?: (stats: BodyStats) => void;
   /** It couldn't start, or it stopped: `cancelled` (the person pressed Stop) or `failed`. */
   onError?: (err: NativeError) => void;
+}
+
+export interface BleServeOptions {
+  /** The advertised name: `bleName(roomCode)`, e.g. `DQK7RM`. */
+  name: string;
+  /** Link events, in order: the radio's state, a desktop connecting or going, whole messages, stats. */
+  onEvent(event: BleServeEvent): void;
+}
+
+/** A served game link (`native.ble.serve`): one per page. */
+export interface BleServer {
+  /** Queue one whole message (the app frames and paces it). Dropped quietly once stopped. */
+  send(ch: BleChannel, data: string): void;
+  /** Say goodbye to the desktop, disconnect and stop advertising. */
+  stop(): void;
+  /** Resolves once advertising; rejects with `unsupported`, `forbidden` or `failed`. */
+  readonly ready: Promise<void>;
 }
 
 /** Stops body tracking; also says where it comes from and, once started, what it runs at. */
@@ -231,6 +261,17 @@ export interface Native {
      * outline). The app shows its own camera view; the page never sees a picture. One stream per page.
      */
     start(opts: BodyOptions, onFrame: (frame: BodyFrame) => void): BodyStop;
+  };
+  /** A Bluetooth game link to a nearby desktop (#177): the app is the peripheral. App only, 1.3.0+. */
+  ble: {
+    /** Can this app version serve a game link? (False in a browser and in apps before 1.3.0.) */
+    readonly available: boolean;
+    /** The radio and the permission, without prompting; `unsupported` where there is no link. */
+    status(): Promise<{ state: BleState | 'unavailable'; authorization: BleAuthorization }>;
+    /** iOS asks the first time. `unsupported` where there is no link. */
+    requestPermission(): Promise<'granted' | 'denied' | 'unsupported'>;
+    /** Advertise and serve one game link; `ready` rejects with `unsupported` outside a new enough app. */
+    serve(opts: BleServeOptions): BleServer;
   };
   /** Felt in the app; `navigator.vibrate` where the browser has it; otherwise nothing (never throws for lack of support). */
   haptics: {
@@ -432,6 +473,89 @@ export function getNative(g: Global = globalThis as Global): Native {
         return Object.assign(stop, { source, ready }) as BodyStop;
       },
     },
+    ble: {
+      get available() {
+        const b = h();
+        // 1.3.0 too: a build between the SDK and the shell's handlers lists the calls but can't serve.
+        return !!b && b.calls.includes('ble.serve') && typeof b.listen === 'function' && versionAtLeast(b.version, BLE_MIN_APP_VERSION);
+      },
+      async status() {
+        if (!native.ble.available) return { state: 'unavailable', authorization: 'denied' };
+        try {
+          return await native.call('ble.status', {});
+        } catch (err) {
+          if (err instanceof NativeError && err.code === 'unsupported') return { state: 'unavailable', authorization: 'denied' };
+          throw err;
+        }
+      },
+      async requestPermission() {
+        if (!native.ble.available) return 'unsupported';
+        try {
+          return (await native.call('ble.requestPermission', {})).permission;
+        } catch (err) {
+          if (err instanceof NativeError && err.code === 'unsupported') return 'unsupported';
+          throw err;
+        }
+      },
+      serve(opts) {
+        let stopped = false;
+        let channel: string | null = null;
+        let unlisten = () => {};
+        const ready = (async () => {
+          if (!native.ble.available) throw new NativeError('unsupported', 'A Bluetooth link needs the DashyHQ app (1.3.0 or newer)');
+          if (!BLE_NAME.test(opts.name)) throw new NativeError('failed', `"${opts.name}" is not a game link name (DQ and a room code)`);
+          // Listen before asking: the app may report the link (a desktop connecting) before its answer arrives.
+          const mine = `ble-${Math.random().toString(36).slice(2, 12)}`;
+          // Sends go to it at once too: the page may answer `connected` (hello) before the reply.
+          channel = mine;
+          let sawState = false;
+          unlisten = h()!.listen!(mine, (p) => {
+            if (stopped) return;
+            for (const e of (p as BleBatch).events ?? []) {
+              if (e.type === 'state') sawState = true;
+              opts.onEvent(e);
+            }
+          });
+          let started: { channel: string; state?: BleState };
+          try {
+            started = await native.call('ble.serve', { name: opts.name, channel: mine });
+          } catch (err) {
+            unlisten();
+            channel = null;
+            throw err;
+          }
+          if (stopped) {
+            void native.call('ble.stop', { channel: started.channel }).catch(() => {});
+            return;
+          }
+          channel = started.channel;
+          if (started.channel !== mine) {
+            // An app that names its own channel.
+            unlisten();
+            unlisten = h()!.listen!(started.channel, (p) => {
+              if (stopped) return;
+              for (const e of (p as BleBatch).events ?? []) opts.onEvent(e);
+            });
+          }
+          // The radio's state when serving began, unless a newer one already came on the channel.
+          if (started.state && !sawState) opts.onEvent({ type: 'state', state: started.state });
+        })();
+        ready.catch(() => {}); // the caller may never look
+        return {
+          ready,
+          send(ch, data) {
+            if (stopped || !channel) return;
+            void native.call('ble.send', { channel, ch, data }).catch(() => {});
+          },
+          stop() {
+            if (stopped) return;
+            stopped = true;
+            unlisten();
+            if (channel) void native.call('ble.stop', { channel }).catch(() => {});
+          },
+        };
+      },
+    },
     haptics: {
       async impact(style = 'medium') {
         if (native.has('haptics.impact')) return void (await native.call('haptics.impact', { style }));
@@ -502,6 +626,9 @@ const wakeLocks = new WeakMap<object, { release(): Promise<void> }>();
 export const native: Native = getNative();
 
 /** Is version `a` at least `b`? ("1.2.0" vs "1.10.0" compare as numbers.) */
+/** The first app version with Bluetooth game links (#177). */
+export const BLE_MIN_APP_VERSION = '1.3.0';
+
 export function versionAtLeast(a: string, b: string): boolean {
   const pa = a.split('.').map((n) => parseInt(n, 10) || 0);
   const pb = b.split('.').map((n) => parseInt(n, 10) || 0);

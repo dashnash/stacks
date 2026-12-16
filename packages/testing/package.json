@@ -12,8 +12,9 @@
   },
   "dependencies": {
     "@stacks/api": "*",
+    "@stacks/game-server": "*",
     "@stacks/manifest": "*",
-    "@stacks/game-server": "*"
+    "@stacks/native": "*"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.145"

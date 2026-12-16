@@ -20,7 +20,7 @@ import {
 import type { GameDefinition } from '@stacks/game-server';
 import { gameServerSettings, hasModule, type AppManifest } from '@stacks/manifest';
 import { createClient, type Client, type Navigator } from '@stacks/web';
-import { DemoGames, DemoPeerConnection } from './games';
+import { demoLocalLink, DemoGames, DemoPeerConnection } from './games';
 import { DemoRealtimeBus } from './realtime';
 
 export interface Persona {
@@ -301,7 +301,7 @@ export function createDemo<D extends AppDeps = AppDeps>(opts: DemoOptions<D>): D
     client: createClient({
       fetch: demoFetch as typeof fetch,
       ...(realtime ? { webSocket: realtime.open } : {}),
-      ...(gamesOn ? { peerConnection: () => new DemoPeerConnection(opts.manifest.slug) } : {}),
+      ...(gamesOn ? { peerConnection: () => new DemoPeerConnection(opts.manifest.slug), localLink: demoLocalLink(opts.manifest.slug) } : {}),
     }),
     navigator,
     personas,

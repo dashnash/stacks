@@ -4,9 +4,10 @@
  * of the app reach it with the real signaling over the demo's realtime bus and a stand-in for
  * WebRTC over a `BroadcastChannel`. No AWS, and two personas can play side by side.
  */
-import { randomToken, type Games, type IceCandidateInit, type IceServer, type Store } from '@stacks/api';
-import { RoomServer, type GameDefinition, type PeerFactory, type PeerHooks, type ServerPeer, type Signaling } from '@stacks/game-server';
-import type { ChannelLike, PeerLike } from '@stacks/web';
+import { randomToken, roomKeys, type Games, type IceCandidateInit, type IceServer, type Item, type Store } from '@stacks/api';
+import { BleHost, bleSupport, RoomServer, type GameDefinition, type PeerFactory, type PeerHooks, type ServerPeer, type Signaling } from '@stacks/game-server';
+import { broadcastRadio, fakeBle, fakeBluetooth, getNative, installFakeNative, type FakeRadio } from '@stacks/native';
+import { nativeLocalLink, registerLocalPhones, type ChannelLike, type LocalLinkFactory, type PeerLike } from '@stacks/web';
 import type { GameServerSettings } from '@stacks/manifest';
 import type { DemoRealtimeBus } from './realtime';
 
@@ -160,6 +161,36 @@ export class DemoPeerConnection implements PeerLike {
   }
 }
 
+/**
+ * The demo's Bluetooth (#177): every demo tab of the app shares one pretend radio. A phone tab's
+ * local link runs on a pretend DashyHQ app (`fakeBle`, the JS twin of the Swift peripheral); the
+ * tab hosting a room picks phones with a pretend chooser (`fakeBluetooth`, a stand-in for Chrome's).
+ */
+const demoRadios = new Map<string, FakeRadio>();
+function demoRadio(slug: string): FakeRadio {
+  let r = demoRadios.get(slug);
+  if (!r) demoRadios.set(slug, (r = broadcastRadio(`stacks-demo-ble:${slug}`)));
+  return r;
+}
+
+/** The phone's end: `localLink` for the demo's client. Each link gets its own pretend app. */
+export function demoLocalLink(slug: string): LocalLinkFactory {
+  return (opts) => {
+    const app = fakeBle({ radio: demoRadio(slug) });
+    const page: Record<string, unknown> = {};
+    installFakeNative(app.handlers, page as never, { version: '1.3.0' });
+    const link = nativeLocalLink(getNative(page as never))(opts);
+    return {
+      name: link.name,
+      send: link.send,
+      stop() {
+        link.stop();
+        app.close();
+      },
+    };
+  };
+}
+
 /** The server's end, for `RoomServer`. */
 export function demoPeers(slug: string): PeerFactory {
   return (hooks: PeerHooks): ServerPeer => {
@@ -217,6 +248,8 @@ export interface DemoGamesOptions {
 /** `deps.games` in the demo. */
 export class DemoGames implements Games {
   private readonly servers = new Map<string, RoomServer<any, any, any>>();
+  /** Bluetooth phones for the rooms this tab hosts (#177). */
+  private readonly phones = new Map<string, () => void>();
   private readonly starting = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly control: BroadcastChannel | null;
   private readonly beat: ReturnType<typeof setInterval>;
@@ -273,10 +306,15 @@ export class DemoGames implements Games {
       this.servers.set(roomId, server);
       void server
         .start()
-        .then((opened) => !opened && this.servers.delete(roomId))
+        .then(async (opened) => {
+          if (!opened) return void this.servers.delete(roomId);
+          await this.hostPhones(roomId, server);
+        })
         .catch((err) => console.error('Demo game server failed', err));
       void server.done.then(() => {
         this.servers.delete(roomId);
+        this.phones.get(roomId)?.();
+        this.phones.delete(roomId);
         try {
           localStorage.removeItem(this.beatKey(roomId));
         } catch {
@@ -285,6 +323,29 @@ export class DemoGames implements Games {
       });
     };
     this.starting.set(roomId, setTimeout(begin, this.opts.startDelayMs ?? 1200));
+  }
+
+  /** Let phones join the room over the demo's Bluetooth: `useLocalPhones(roomId)` in this tab. */
+  private async hostPhones(roomId: string, server: RoomServer<any, any, any>): Promise<void> {
+    const meta = await this.opts.store.get<Item & { code?: string }>(roomKeys.meta(roomId).PK, roomKeys.meta(roomId).SK);
+    // The room may have ended while we read it: then there is nothing to host (and no cleanup to come).
+    if (!meta?.code || this.closed || this.servers.get(roomId) !== server) return;
+    const bluetooth = fakeBluetooth({ radio: demoRadio(this.opts.slug) });
+    const host = new BleHost({ server, roomCode: meta.code, bluetooth, log: (m, d) => console.debug(`[demo bluetooth ${roomId}] ${m}`, d ?? '') });
+    const off = registerLocalPhones(roomId, {
+      get phones() {
+        return host.phones;
+      },
+      subscribe: (fn) => host.subscribe(fn),
+      addPhone: () => host.addPhone(),
+      support: () => bleSupport(bluetooth),
+    });
+    this.phones.set(roomId, () => {
+      off();
+      host.close();
+      // After the links' goodbye ("game over", "bye"), as a real phone would hear it.
+      setTimeout(() => bluetooth.close(), 1500);
+    });
   }
 
   async stop(roomId: string): Promise<void> {
@@ -346,6 +407,8 @@ export class DemoGames implements Games {
     for (const timer of this.starting.values()) clearTimeout(timer);
     this.starting.clear();
     for (const server of this.servers.values()) server.stop('stopped');
+    for (const off of this.phones.values()) off();
+    this.phones.clear();
     this.control?.close();
   }
 }

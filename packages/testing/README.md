@@ -47,3 +47,8 @@ ann.state; ann.states; ann.tick; ann.events; ann.roster; ann.welcome; ann.over; 
 ann.drop(); ann.rejoin(); ann.leave(); ann.raw('state', 'not json');
 g.ended; g.gone; g.logs; g.host;
 ```
+
+`playGame(game, { transport: 'local' })` (#177) runs every seat over a pretend Bluetooth link: the
+real frames, hello/resume, newest-wins pacing and the 15/s snapshot cap of `LocalLinkHost`. Options
+`mtu` (default 182), `linkKbps` (default unthrottled), `snapshotHz` (15). Then `ann.pause()` /
+`ann.unpause()` (the app in the background) and `ann.link` (`{ status, refusal, stats }`).

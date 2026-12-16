@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppManifest } from '@stacks/manifest';
 import { DEVICE_LABEL, setLogSink, type AppDeps, type AppRoutes, type LogLine } from '@stacks/api';
 import { defineGame, type GameRoom } from '@stacks/game-server';
-import { GAME_DEVICE_LABEL, GameRoomClient, hubSignaling, RealtimeHub, type GameRoomSnapshot, type PeerLike } from '@stacks/web';
+import { GAME_DEVICE_LABEL, GameRoomClient, hubSignaling, localPhonesHost, RealtimeHub, type GameRoomSnapshot, type PeerLike } from '@stacks/web';
 import { createDemo, type Demo } from '../src/index';
 
 const manifest: AppManifest = {
@@ -62,7 +62,7 @@ async function tab(email: string, withGame = true) {
 }
 
 /** What `useGameRoom` does, without React (`device` as `useGameRoom(roomId, { device })`; `hub` to share one, as a page does). */
-function play(demo: Demo, roomId: string, opts: { device?: string; hub?: RealtimeHub } = {}) {
+function play(demo: Demo, roomId: string, opts: { device?: string; hub?: RealtimeHub; local?: boolean } = {}) {
   const seen = { states: [] as { me: string; dots: { id: string; name: string; x: number }[] }[], events: [] as unknown[], snapshot: null as GameRoomSnapshot | null, statuses: [] as string[] };
   const client = new GameRoomClient({
     roomId,
@@ -70,6 +70,7 @@ function play(demo: Demo, roomId: string, opts: { device?: string; hub?: Realtim
     api: demo.client,
     signaling: hubSignaling(opts.hub ?? new RealtimeHub(demo.client), demo.current()!.email),
     createPeer: (config) => demo.client.openPeer(config) as PeerLike,
+    ...(opts.local ? { host: 'local' as const, createLocalLink: demo.client.localLink! } : {}),
     onState: (s) => seen.states.push(s as (typeof seen.states)[number]),
     onEvent: (e) => seen.events.push(e),
     onChange: (s) => {
@@ -148,6 +149,30 @@ describe('demo game rooms', () => {
     await atPat.client.leave();
     await vi.waitFor(() => expect(atOlive.seen.snapshot!.players.map((p) => p.name)).toEqual(['Olive']));
     await vi.waitFor(() => expect(atOlive.dots()).toEqual({ Olive: 0.25 }));
+  }, 20_000);
+
+  it('a phone joins over the demo\'s Bluetooth (#177): the screen adds it from the chooser, then no network in the path', async () => {
+    const olive = await tab('olive@demo');
+    const pat = await tab('pat@demo');
+    const { room } = await olive.client.post<{ room: { id: string; code: string } }>('/rooms', {});
+    const atOlive = play(olive, room.id);
+    await vi.waitFor(() => expect(atOlive.seen.snapshot?.status).toBe('live'), { timeout: 5000 });
+    // The tab hosting the room can take phones.
+    const host = localPhonesHost(room.id)!;
+    expect(await host.support()).toBe('ok');
+
+    const atPat = play(pat, room.id, { device: 'gun', local: true });
+    await vi.waitFor(() => expect(atPat.seen.snapshot).toMatchObject({ transport: 'local', local: { name: `DQ${room.code}`, status: 'waiting' } }));
+    await host.addPhone();
+    await vi.waitFor(() => expect(atPat.seen.snapshot?.status).toBe('live'), { timeout: 5000 });
+    expect(host.phones).toMatchObject([{ status: 'live', player: { device: 'gun' } }]);
+    await vi.waitFor(() => expect(atOlive.seen.snapshot!.players.map((p) => p.name).sort()).toEqual(['Olive', 'Pat']));
+
+    atPat.client.sendInput({ x: 0.5 });
+    await vi.waitFor(() => expect(atOlive.dots()).toEqual({ Olive: 0, Pat: 0.5 }));
+    await vi.waitFor(() => expect(atPat.dots()).toEqual({ Olive: 0, Pat: 0.5 }));
+    expect(atPat.client.sendEvent('bump')).toBe(true);
+    await vi.waitFor(() => expect(atOlive.seen.events).toEqual([{ shake: 'Pat' }]));
   }, 20_000);
 
   it('one persona holds two seats in one page (a screen and a controller), and both stay live', async () => {
