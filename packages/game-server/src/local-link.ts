@@ -12,7 +12,6 @@ import {
   encodeText,
   FrameReader,
   KEEPALIVE_MS,
-  MAX_MESSAGE_BYTES,
   Outbox,
   readControl,
   SILENCE_MS,
@@ -30,6 +29,8 @@ const TRANSIENT_RETRY_MS = 2000;
 export const DEFAULT_LOCAL_SNAPSHOT_HZ = 15;
 /** How long a refused phone gets to hear why before the link closes. */
 const REFUSE_LINGER_MS = 300;
+/** The largest event sent to a Bluetooth phone (a quarter of the link's 64 KB queue). */
+export const LOCAL_EVENT_MAX_BYTES = 16_000;
 /** A phone that hasn't said hello by then (it has no ticket: offline, the last one refused) is hung up. */
 export const HELLO_WAIT_MS = 10_000;
 
@@ -417,10 +418,10 @@ export class LocalLinkHost {
       event: (json) => {
         if (a.gone) return;
         if (json.startsWith('{"over"')) a.saidOver = true;
-        // Over what a phone takes (MAX_MESSAGE_BYTES), it would be skipped there anyway: say so here,
-        // and keep the link (WebRTC carries it; keep events under 48 KB for Bluetooth phones).
+        // Over LOCAL_EVENT_MAX_BYTES it isn't sent (logged), and the link stays: that leaves room in
+        // the 64 KB queue for the rest, "game over" too (WebRTC carries it; keep events small).
         const bytes = encodeText(json).length;
-        if (bytes > MAX_MESSAGE_BYTES) {
+        if (bytes > LOCAL_EVENT_MAX_BYTES) {
           this.log(`an event of ${bytes} bytes is too large for a Bluetooth phone: not sent`);
           return;
         }

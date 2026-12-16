@@ -146,7 +146,7 @@ describe('LocalLinkHost: the seat taken over', () => {
 });
 
 describe('LocalLinkHost: what a Bluetooth link does not carry', () => {
-  it('an event over 48 KB is not sent (the phone would skip it), and the link stays up', async () => {
+  it('an event over 16 KB is not sent to a Bluetooth phone, and the link stays up', async () => {
     let link!: PlayerLink;
     const t = rig([
       async (l) => {

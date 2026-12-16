@@ -407,24 +407,12 @@ export class RoomServer<S = unknown, E = unknown, V = unknown> {
     // The seat's epoch now: its current one while it is held, else a new one (a new occupancy).
     const current = () => (host.players.some((p) => p.id === seatId) ? this.seatEpochs.get(seatId) : undefined);
     const held = current();
-    let epoch = held;
-    // `fresh`: an epoch for a new occupancy (the seat wasn't held), not a held seat's.
-    let fresh = epoch === undefined;
-    epoch ??= randomToken('');
-    // A resume rotates the epoch: the token it used (which crossed the radio) is no good after it.
-    if ('resume' in hello) epoch = randomToken('');
-    let resume = await sign(epoch);
+    // Every admit starts a new epoch (a ticket proves who it is; a resume's token crossed the
+    // radio): tokens handed out before stop working, except the one before the newest
+    // (prevEpochs), once. Never an old epoch, so nothing carries into a new occupancy either.
+    const epoch = randomToken('');
+    const resume = await sign(epoch);
     if (this.host !== host || host.ended) return { refused: 'ended' };
-    // A ticket's seat may have been let go (or taken up) while signing: never carry an old epoch
-    // into a new occupancy, or tokens from before would work again.
-    for (let i = 0; i < 3 && !('resume' in hello); i++) {
-      const now = current();
-      if (now === epoch || (now === undefined && fresh)) break;
-      epoch = now ?? randomToken('');
-      fresh = now === undefined;
-      resume = await sign(epoch);
-      if (this.host !== host || host.ended) return { refused: 'ended' };
-    }
     // A resume only takes back a seat still held, in the same occupancy, after the await too.
     if ('resume' in hello && (!host.players.some((p) => p.id === player.id) || this.seatEpochs.get(player.id) !== held)) return { refused: 'ticket' };
     const result = host.connect(player, link);

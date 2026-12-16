@@ -123,8 +123,8 @@ host.close();                       // goodbye to every phone (the room is over)
   waiting one is replaced, never queued). Snapshots go at most 15 a second (`snapshotHz`) whatever the
   tick rate; phone input that the link can't carry is dropped the same way. `stats` per second:
   `inputsPerSec`, `snapshotsPerSec`, `dropped`, `mtu`, `upBytesPerSec`, `downBytesPerSec`.
-- Keep events (`send`, `broadcast`, `over` results) under 48 KB: a Bluetooth phone can't take more,
-  so a larger one isn't sent to it (logged), though WebRTC players get it.
+- Keep events (`send`, `broadcast`, `over` results) under 16 KB (`LOCAL_EVENT_MAX_BYTES`): a larger
+  one isn't sent to a Bluetooth phone (logged), though WebRTC players get it.
 - `LocalLinkHost` is the transport-free half (frames in and out, hello, keepalive, 3 s silence,
   pause); `BleHost` drives it over GATT. Wire format: `native/protocol/ble-v1.json`.
 - The demo hosts phones over a pretend radio: `useLocalPhones(roomId)` from `@stacks/web` in the tab

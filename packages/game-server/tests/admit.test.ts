@@ -115,6 +115,19 @@ describe('RoomServer.admit (a phone over Bluetooth, #177)', () => {
     expect(sent.events.filter((e) => 'over' in e)).toMatchObject([{ over: { reason: 'time_limit' } }]);
   });
 
+  it('taking the seat back with the ticket starts a new epoch too: a token caught before it is no good', async () => {
+    const t = await setup();
+    await t.server.start();
+    const first = await t.server.admit({ ticket: await t.ticket(ANN, 'Ann', { device: 'gun' }) }, phoneLink().link);
+    if (!('connection' in first)) throw new Error('not seated');
+    first.connection.dropped();
+    const byTicket = await t.server.admit({ ticket: await t.ticket(ANN, 'Ann', { device: 'gun' }) }, phoneLink().link);
+    if (!('connection' in byTicket)) throw new Error('not seated by ticket');
+    byTicket.connection.dropped();
+    expect(await t.server.admit({ resume: first.resume }, phoneLink().link)).toEqual({ refused: 'ticket' });
+    expect(await t.server.admit({ resume: byTicket.resume }, phoneLink().link)).toHaveProperty('connection');
+  });
+
   it('a resume rotates the token: the one it used (it crossed the radio) stops working once the new one is used', async () => {
     const t = await setup();
     await t.server.start();
