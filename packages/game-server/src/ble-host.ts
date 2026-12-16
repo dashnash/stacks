@@ -130,6 +130,8 @@ class Phone {
   private retry: ReturnType<typeof setTimeout> | undefined;
   private unlistenUp: (() => void) | null = null;
   private attempts = 0;
+  /** One per connection opened: Chrome hands back the same objects on reconnect, so they can't tell. */
+  private generation = 0;
   /** The attempt that set `opening`. */
   private openingBy = 0;
   private readonly onDisconnect = () => this.disconnected();
@@ -225,13 +227,13 @@ class Phone {
     const known = [write !== undefined && write >= MIN_FRAME_BYTES ? write : undefined, info.mtu > 0 ? info.mtu : undefined].filter((n): n is number => typeof n === 'number' && n > 0);
     const limit = known.length ? Math.min(MAX_FRAME_BYTES, ...known) : MIN_FRAME_BYTES;
     if (limit < MIN_FRAME_BYTES) {
-      this.link.refusal = 'link';
-      this.link.status = 'refused';
+      this.link.refuse('link');
       server.disconnect();
       this.host.changed();
       return;
     }
     this.gatt = server;
+    this.generation++;
     this.down = down;
     // Chrome gives back the same server and characteristic objects on reconnect: one listener at a time.
     this.unlistenUp?.();
@@ -275,8 +277,8 @@ class Phone {
       if (stale()) return;
       if (after && after.mtu > 0 && after.mtu < MIN_FRAME_BYTES) {
         // Too small a link for the game (an ATT MTU under 67): say so rather than fail every write.
-        this.link.refusal = 'link';
-        this.link.status = 'refused';
+        // Detached first: a hello that comes before the hang-up can't seat it.
+        this.link.refuse('link');
         server.disconnect();
         this.host.changed();
         return;
@@ -292,17 +294,18 @@ class Phone {
   private async pump(): Promise<void> {
     if (this.writing || this.opening) return;
     this.writing = true;
-    const began = this.down;
+    const began = this.generation;
     try {
       for (let frame = this.link.nextFrame(); frame && this.down; frame = this.link.nextFrame()) {
         const down = this.down;
         const gatt = this.gatt;
+        const gen = this.generation;
         try {
           await down.writeValueWithoutResponse(frame);
         } catch (err) {
           this.log('write failed', err);
           // Only if it is still this connection: a reconnect meanwhile has its own.
-          if (this.down === down) {
+          if (this.generation === gen) {
             gatt?.disconnect();
             this.disconnected();
           }
@@ -313,7 +316,7 @@ class Phone {
       this.writing = false;
     }
     // A reconnect while the last write hung found us busy: its frames go now.
-    if (this.down && this.down !== began) void this.pump();
+    if (this.down && this.generation !== began) void this.pump();
   }
 
   tick(): void {
@@ -438,6 +441,8 @@ export class BleHost {
       if ((err as Error)?.name === 'NotFoundError') return null;
       throw err;
     }
+    // The room may have ended while the chooser was open.
+    if (this.closed) return null;
     let phone = this.phonesById.get(device.id);
     // Already here and connected: picking it again must not disturb its seat.
     if (phone?.active) return phone.view;

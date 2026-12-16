@@ -9,8 +9,10 @@
  * the phone comes back with its resume token.
  */
 import {
+  encodeText,
   FrameReader,
   KEEPALIVE_MS,
+  MAX_MESSAGE_BYTES,
   Outbox,
   readControl,
   SILENCE_MS,
@@ -189,6 +191,13 @@ export class LocalLinkHost {
     if (a.link && this.player) this.opts.forget?.(this.player.id, a.link);
     this.log(`local link detached: ${reason}`);
     if (this.status === 'live' || this.status === 'paused') this.setStatus('away');
+  }
+
+  /** Turn the phone away on the transport's say (`link`: too small): detached, so nothing that comes later seats it. */
+  refuse(reason: string): void {
+    this.detach(reason);
+    this.refusal = reason;
+    this.setStatus('refused');
   }
 
   /** The link is open now (the phone can only talk once subscribed): its silence counts from here. */
@@ -404,6 +413,13 @@ export class LocalLinkHost {
       },
       event: (json) => {
         if (a.gone) return;
+        // Over what a phone takes (MAX_MESSAGE_BYTES), it would be skipped there anyway: say so here,
+        // and keep the link (WebRTC carries it; keep events under 48 KB for Bluetooth phones).
+        const bytes = encodeText(json).length;
+        if (bytes > MAX_MESSAGE_BYTES) {
+          this.log(`an event of ${bytes} bytes is too large for a Bluetooth phone: not sent`);
+          return;
+        }
         if (!a.outbox.push('event', json)) {
           this.log('local link backed up');
           return this.drop(a, 'backed up');

@@ -112,6 +112,37 @@ describe('LocalLinkHost: goodbye', () => {
   });
 });
 
+describe('LocalLinkHost: what a Bluetooth link does not carry', () => {
+  it('an event over 48 KB is not sent (the phone would skip it), and the link stays up', async () => {
+    let link!: PlayerLink;
+    const t = rig([
+      async (l) => {
+        link = l;
+        return seated();
+      },
+    ]);
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    await Promise.resolve();
+    await Promise.resolve();
+    t.drain();
+    t.got.length = 0;
+    link.event(JSON.stringify({ map: 'm'.repeat(60_000) }));
+    link.event(JSON.stringify({ small: 1 }));
+    t.pass(20);
+    expect(t.got).toEqual([['event', { small: 1 }]]);
+    expect(t.host.status).toBe('live');
+    expect(t.closed()).toBe(false);
+  });
+
+  it('refused by the transport (`link`: too small): a hello that comes after can\'t seat it', () => {
+    const t = rig([seated()]);
+    t.host.refuse('link');
+    t.say({ hello: { ticket: 'sgt1.ok' } });
+    expect(t.hellos).toEqual([]);
+    expect(t.host).toMatchObject({ status: 'refused', refusal: 'link' });
+  });
+});
+
 describe('LocalLinkHost: a phone that is busy with another computer', () => {
   it('says `busy`: refused, hung up, and not to be reconnected', () => {
     const t = rig([]);
