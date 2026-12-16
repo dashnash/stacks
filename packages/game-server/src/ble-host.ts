@@ -99,6 +99,21 @@ export interface BleHostOptions {
 }
 
 const TICK_MS = 250;
+/** A connect (or opening the link) that hasn't finished by then has failed. */
+const CONNECT_TIMEOUT_MS = 10_000;
+
+function withTimeout<T>(p: Promise<T>, ms: number, onTimeout: () => void): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      onTimeout();
+      reject(Object.assign(new Error('Bluetooth connection timed out'), { name: 'NetworkError' }));
+    }, ms);
+    p.then(
+      (v) => (clearTimeout(timer), resolve(v)),
+      (e) => (clearTimeout(timer), reject(e)),
+    );
+  });
+}
 
 class Phone {
   readonly link: LocalLinkHost;
@@ -149,10 +164,11 @@ class Phone {
     try {
       const gatt = this.device.gatt;
       if (!gatt) throw new Error('This device has no GATT server');
-      const server = await gatt.connect();
+      // CoreBluetooth may never answer a connect to a phone out of range: give up after a while.
+      const server = await withTimeout(gatt.connect(), CONNECT_TIMEOUT_MS, () => gatt.disconnect());
       // Connected, but not a game phone (or it went meanwhile): don't keep the connection.
       try {
-        await this.open(server);
+        await withTimeout(this.open(server), CONNECT_TIMEOUT_MS, () => server.disconnect());
       } catch (err) {
         server.disconnect();
         throw err;
@@ -199,13 +215,14 @@ class Phone {
     this.unlistenUp = () => up.removeEventListener('characteristicvaluechanged', onValue);
     this.opening = true;
     this.link.attach(limit, () => server.disconnect());
-    this.lost = false;
-    this.droppedAt = null;
     try {
       await this.subscribe(up, server, known.length > 0, readInfoNow);
     } finally {
       this.opening = false;
     }
+    // Usable now: the grace clock starts again from the next drop (not from a failed half-open).
+    this.lost = false;
+    this.droppedAt = null;
     if (this.link.status !== 'refused') void this.pump();
     this.host.changed();
   }
@@ -305,8 +322,9 @@ class Phone {
     this.link.close();
     this.closed = true;
     this.device.removeEventListener('gattserverdisconnected', this.onDisconnect);
-    // Let "bye" go out before the connection closes.
-    setTimeout(() => this.gatt?.disconnect(), 300);
+    // The link flushes ("game over", "bye") and then closes the connection itself; this is the
+    // backstop, after its 500 ms flush window.
+    setTimeout(() => this.gatt?.disconnect(), 1500);
   }
 
   private log(message: string, detail?: unknown): void {

@@ -339,6 +339,48 @@ describe('GameRoomClient in a local room', () => {
     expect(u.client.current.status).toBe('live');
   });
 
+  it('while waiting for the screen, the ticket is fetched again before it runs out (spec: every 45 s of 60)', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const joins = () => t.api.post.mock.calls.filter(([p]) => String(p).endsWith('/join')).length;
+    expect(joins()).toBe(1);
+    // The fake hands out 5-minute tickets: nothing until less than 20 s is left.
+    await wait(LOCAL_CHECK_MS * 2);
+    expect(joins()).toBe(1);
+    vi.setSystemTime(Date.now() + 285_000);
+    await wait(LOCAL_CHECK_MS);
+    expect(joins()).toBe(2);
+    t.api.post.mockRejectedValueOnce(new Error('offline'));
+    expect(await t.local.made[0]!.opts.ticket()).toBe('ticket-2');
+  });
+
+  it('leaving while the screen check is in flight stays left, not "screen_gone"', async () => {
+    const t = setup({ host: 'local' });
+    await t.start();
+    const link = t.local.made[0]!;
+    link.opts.events.onMessage('event', JSON.stringify({ welcome: { you: { id: 'u_ann~gun', name: 'Ann' }, players: [], tickHz: 60, rejoined: false } }));
+    let fail!: (e: Error) => void;
+    t.api.get.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+    link.opts.events.onStatus('away', 'closed');
+    await wait(LOCAL_SCREEN_GRACE_MS);
+    await t.client.leave();
+    fail(new Error('offline'));
+    await wait(0);
+    expect(t.client.current).toMatchObject({ status: 'offline', error: 'left' });
+  });
+
+  it('a link refused while it was being made is stopped, not left advertising', async () => {
+    let stopped = false;
+    const eager: LocalLinkFactory = ({ roomCode, events }) => {
+      events.onStatus('refused', 'full');
+      return { name: `DQ${roomCode}`, send: () => {}, stop: () => void (stopped = true) };
+    };
+    const t = setup({ host: 'local', factory: eager });
+    await t.start();
+    expect(t.client.current).toMatchObject({ status: 'offline', error: 'full' });
+    expect(stopped).toBe(true);
+  });
+
   it('refusals: full and seats are offline, ended is ended', async () => {
     for (const [detail, want] of [
       ['full', { status: 'offline', error: 'full' }],

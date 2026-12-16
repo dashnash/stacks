@@ -78,7 +78,8 @@ interface Attached {
   pauseAsked: boolean;
   lastSent: number;
   lastHeard: number;
-  lastState: number;
+  /** When the next snapshot may go (the cap's schedule). */
+  nextState: number;
   gone: boolean;
 }
 
@@ -123,7 +124,7 @@ export class LocalLinkHost {
       pauseAsked: false,
       lastSent: now,
       lastHeard: now,
-      lastState: -Infinity,
+      nextState: -Infinity,
       gone: false,
     };
     a.reader = new FrameReader({
@@ -349,9 +350,10 @@ export class LocalLinkHost {
       state: (json) => {
         if (a.gone || !a.connection) return;
         const now = this.now();
-        // A millisecond of slack: ticks land a hair early (timers, float error) and a 60 Hz cap would skip every other one.
-        if (now - a.lastState < minGap - 1) return;
-        a.lastState = now;
+        // Due times, not gaps since the last send: at a 20 Hz tick a 15/s cap then sends 3 of every 4
+        // (a gap rule would send every other one: 10/s). A millisecond of slack for ticks landing early.
+        if (now < a.nextState - 1) return;
+        a.nextState = Math.max(a.nextState + minGap, now - minGap / 2);
         this.counts.snapshots++;
         a.outbox.setState(json);
         this.opts.onReady?.();

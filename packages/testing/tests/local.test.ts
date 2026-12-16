@@ -49,6 +49,15 @@ describe('playGame with transport "local" (a phone over Bluetooth, #177)', () =>
     const rate = (ann.states.length - before) / 2;
     expect(rate).toBeGreaterThanOrEqual(14);
     expect(rate).toBeLessThanOrEqual(15);
+    // A 20 Hz game (the default tick) gets 15 too: 3 of every 4 ticks, not every other one.
+    const slow = playGame(defineGame({ ...game, tickHz: 20 }), { transport: 'local' });
+    const cy = slow.join('cy@test.dev');
+    slow.advance(100);
+    const at = cy.states.length;
+    slow.advance(4000);
+    // One more may land at the window's edge.
+    expect(cy.states.length - at).toBeGreaterThanOrEqual(59);
+    expect(cy.states.length - at).toBeLessThanOrEqual(61);
     const fast = playGame(game, { transport: 'local', snapshotHz: 60 });
     const bob = fast.join('bob@test.dev');
     fast.advance(1100);

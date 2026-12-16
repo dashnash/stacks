@@ -134,6 +134,8 @@ export function broadcastRadio(name: string): FakeRadio {
   };
 }
 
+/** A channel name the page may pick for `ble.serve`. */
+const BLE_CHANNEL = /^ble-[a-z0-9-]{1,32}$/;
 const randomId = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
 const AD_EVERY_MS = 400;
 const AD_FRESH_MS = 1500;
@@ -294,10 +296,10 @@ export function fakeBle(opts: FakeBleOptions) {
       if (authorization === 'notDetermined') authorization = 'allowed';
       return { permission: authorization === 'allowed' ? 'granted' : 'denied' };
     },
-    'ble.serve': ({ name }, ctx) => {
+    'ble.serve': ({ name, channel }, ctx) => {
       stop();
       const s: Serving = {
-        channel: `ble-${next++}`,
+        channel: typeof channel === 'string' && BLE_CHANNEL.test(channel) ? channel : `ble-${next++}`,
         name,
         id: randomId(),
         ctx,

@@ -140,6 +140,8 @@ export const STARTING_POLL_MS = 5000;
 export const LOCAL_CHECK_MS = 15_000;
 /** A local room's screen gone this long (the seat's 20 s grace and a little): the game is over, if the API can't say otherwise. */
 export const LOCAL_SCREEN_GRACE_MS = 25_000;
+/** While a local room's phone waits, its ticket is fetched again when less than this is left (spec: every 45 s of a 60 s ticket). */
+const TICKET_REFRESH_LEFT_MS = 20_000;
 /** How long one connection attempt may take, signaling to "welcome". */
 export const ATTEMPT_TIMEOUT_MS = 15_000;
 /** A "disconnected" peer gets this long to recover before the room reconnects. */
@@ -434,6 +436,8 @@ export class GameRoomClient {
         },
       },
     });
+    // A status reported during `create` may already have stopped us (refused: full): let it go.
+    if (this.stopped) return void link.stop();
     this.localLink = link;
     this.watchLocal();
   }
@@ -449,9 +453,10 @@ export class GameRoomClient {
       if (this.stopped || this.snapshot.status === 'live' || this.snapshot.status === 'ended') return;
       void this.opts.api.get<{ room: Room }>(`/rooms/${this.opts.roomId}`).then(
         ({ room }) => {
+          if (this.stopped) return;
           if (room.status === 'ended') this.ended({ reason: room.endedReason ?? 'ended', ...(room.results !== undefined ? { results: room.results } : {}) });
         },
-        () => this.snapshot.status !== 'live' && this.ended({ reason: 'screen_gone' }),
+        () => !this.stopped && this.snapshot.status !== 'live' && this.ended({ reason: 'screen_gone' }),
       );
     }, LOCAL_SCREEN_GRACE_MS);
   }
@@ -460,15 +465,20 @@ export class GameRoomClient {
     this.clearTimer('local');
     this.timers.local = setTimeout(() => {
       if (this.stopped || !this.localLink || this.snapshot.status === 'ended' || this.snapshot.status === 'offline') return;
-      if (this.snapshot.status !== 'live') void this.check();
+      if (this.snapshot.status !== 'live') {
+        void this.check();
+        // Keep a good ticket while waiting for the screen, so going offline later still leaves one.
+        const last = this.lastJoin;
+        if (last && last.expiresAt - Date.now() < TICKET_REFRESH_LEFT_MS) void this.freshTicket(true).catch(() => {});
+      }
       this.watchLocal();
     }, LOCAL_CHECK_MS);
   }
 
   /** The ticket from `join`, fetched again when it is about to expire and the network allows. */
-  private async freshTicket(): Promise<string> {
+  private async freshTicket(early = false): Promise<string> {
     const last = this.lastJoin;
-    if (last && last.expiresAt - Date.now() > 5000) return last.ticket;
+    if (last && last.expiresAt - Date.now() > (early ? TICKET_REFRESH_LEFT_MS : 5000)) return last.ticket;
     try {
       const join = await this.seatPost<JoinResponse>('join');
       this.lastJoin = { ticket: join.ticket, expiresAt: join.expiresAt ? Date.parse(join.expiresAt) : Date.now() + 60_000 };
