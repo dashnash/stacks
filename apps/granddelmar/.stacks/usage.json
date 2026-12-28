@@ -41,6 +41,13 @@
       "minutes": 15.6,
       "filesChanged": 1,
       "note": "link preview image"
+    },
+    {
+      "step": "change",
+      "at": "2026-12-28T18:27:33.390Z",
+      "minutes": 923.3,
+      "filesChanged": 2,
+      "note": "Tuesday dinner"
     }
   ]
 }
