@@ -34,6 +34,13 @@
       "at": "2026-12-28T02:48:39.251Z",
       "minutes": 0,
       "filesChanged": 32
+    },
+    {
+      "step": "change",
+      "at": "2026-12-28T03:04:13.485Z",
+      "minutes": 15.6,
+      "filesChanged": 1,
+      "note": "link preview image"
     }
   ]
 }
