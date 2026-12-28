@@ -36,7 +36,7 @@ export const days: Day[] = [
     date: '2026-12-29',
     weekday: 'Tuesday',
     theme: 'bricks',
-    plans: [{ time: '8:15am', title: 'Amaya' }, { title: 'Legoland' }, { time: '6:30pm', title: 'Amaya' }],
+    plans: [{ time: '8:15am', title: 'Amaya' }, { title: 'Legoland' }, { time: '6:30pm', title: 'Windmill Food Hall' }],
   },
   {
     date: '2026-12-30',
