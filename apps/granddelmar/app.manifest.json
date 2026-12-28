@@ -1,0 +1,18 @@
+{
+  "slug": "granddelmar",
+  "name": "Grand Del Mar",
+  "tagline": "Our family trip, day by day.",
+  "description": "A one-page family itinerary for a few days by the coast: what's on, when and where, with today at the top of mind.",
+  "category": "Family",
+  "visibility": "public",
+  "roles": [
+    { "id": "OWNER", "label": "Owner", "canManageAccess": true, "canManageApprovers": true },
+    { "id": "MEMBER", "label": "Member" }
+  ],
+  "topRole": "OWNER",
+  "defaultRole": "MEMBER",
+  "publicRoutes": ["/"],
+  "modules": [],
+  "accountMenu": "standard",
+  "owners": ["dashiell.nash@gmail.com"]
+}
