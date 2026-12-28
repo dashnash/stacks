@@ -1,0 +1,83 @@
+@font-face { font-family: Federo; src: url('./fonts/federo-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; src: url('./fonts/alegreya-sans-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; src: url('./fonts/alegreya-sans-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+:root {
+  --stone: #ead9bd;
+  --ink: #33241f;
+  --display: Federo, 'Gill Sans', 'Trebuchet MS', sans-serif;
+  font-family: 'Alegreya Sans', 'Gill Sans', system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.35;
+  font-variant-numeric: lining-nums;
+  color: var(--ink);
+  background: var(--stone);
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px; /* the sticky day links */
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p, ol { margin: 0; padding: 0; }
+h1, h2 { font-family: var(--display); font-weight: 400; line-height: 1; }
+
+/* Title over the coast at sunset */
+.top { position: relative; height: clamp(260px, 44vw, 400px); padding: 16px; }
+.hero-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bar { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; max-width: 1040px; margin: 0 auto; }
+h1 { font-size: clamp(2.5rem, 11vw, 5rem); max-width: 5.5em; color: #3a1420; text-wrap: balance; }
+.account { flex-shrink: 0; font-size: 1rem; --stacks-menu-accent: #7a2230; --stacks-menu-font: 'Alegreya Sans', system-ui, sans-serif; }
+.dates { position: relative; max-width: 1040px; margin: 8px auto 0; font-size: 1.2rem; font-weight: 700; color: #3a1420; }
+
+/* Jump to a day; stays in reach while scrolling */
+.days { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--ink); }
+.days a { display: grid; justify-items: center; padding: 7px 0 8px; color: #f5e6cd; text-decoration: none; line-height: 1.1; }
+.days b { font: 400 1.5rem/1 var(--display); }
+.days a[aria-current] { background: #ffd257; color: var(--ink); font-weight: 700; }
+.days a:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+
+main { display: grid; gap: 28px; max-width: 1040px; margin: 0 auto; padding: 28px 14px 40px; }
+
+/* Each day is seen through one of the estate's arched windows, on its own ground colour */
+.day { --ground: #fff; --text: var(--ink); --time: var(--ink); --line: rgb(0 0 0 / 16%); background: var(--ground); color: var(--text); border-radius: 50% 50% 0 0 / 90px 90px 0 0; overflow: hidden; }
+.scene { display: block; width: 100%; height: 190px; }
+.plan { padding: 18px 18px 12px; }
+.day-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+h2 { font-size: 2.1rem; }
+.date { display: block; margin-top: 5px; font: 400 1.1rem/1.2 'Alegreya Sans', system-ui, sans-serif; }
+ol { list-style: none; margin-top: 12px; }
+li { display: grid; grid-template-columns: 5.4em 1fr; gap: 12px; align-items: baseline; padding: 11px 0; border-top: 2px solid var(--line); }
+.time { font-weight: 700; color: var(--time); white-space: nowrap; }
+.what { font-size: 1.25rem; line-height: 1.2; }
+.note { display: block; margin-top: 3px; font-size: 1rem; }
+.untimed { grid-template-columns: 1fr; }
+.untimed .what { font: 400 1.7rem/1.1 var(--display); }
+
+.story { --ground: #39366f; --text: #fff4dc; --time: #ffd27a; --line: rgb(255 255 255 / 20%); }
+.beach { --ground: #ffe0bd; --time: #a3302a; }
+.bricks { --ground: #ffd500; --text: #1b2530; --time: #1b2530; --line: #1b2530; border-radius: 0; }
+.garden { --ground: #dcebcb; --text: #1f3a29; --time: #1f5c3c; }
+.road { --ground: #f7fbfc; --text: #1f3540; --time: #1c6478; }
+.bricks .untimed { margin: 0 -18px; padding: 16px 18px 14px; background: #d92f26; color: #fff; border: 0; }
+.bricks .untimed .what { font-size: 2.1rem; }
+.bricks .untimed + li { border-top: 0; }
+
+.today { box-shadow: 0 0 0 5px var(--stone), 0 0 0 11px #a3302a; }
+.today-flag { padding: 7px 16px 8px; background: #a3302a; color: #fff; font: 400 1.35rem/1 var(--display); }
+.today .what { font-size: 1.45rem; }
+.today .time { font-size: 1.12rem; }
+
+.foot { padding: 0 16px 32px; text-align: center; font-size: 0.85rem; color: #5b473c; }
+.build { color: inherit; }
+
+@media (min-width: 760px) {
+  .top { height: clamp(290px, 36vw, 640px); }
+  h1 { max-width: none; font-size: 4.2rem; }
+  .day { display: grid; grid-template-columns: 3fr 2fr; border-radius: 0; }
+  .scene { height: 100%; min-height: 320px; border-radius: 50% 50% 0 0 / 130px 130px 0 0; }
+  .bricks .scene { border-radius: 0; }
+  .plan { padding: 28px 32px 20px; align-self: center; }
+  h2 { font-size: 2.6rem; }
+  .bricks .untimed { margin: 0 -32px; padding-inline: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } }
