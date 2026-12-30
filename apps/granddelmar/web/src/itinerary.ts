@@ -50,7 +50,17 @@ export const days: Day[] = [
       { time: '5:30pm', title: 'Amaya' },
     ],
   },
-  { date: '2026-12-31', weekday: 'Thursday', theme: 'road', plans: [{ title: 'Checkout' }, { time: '8:15am', title: 'Amaya' }] },
+  {
+    date: '2026-12-31',
+    weekday: 'Thursday',
+    theme: 'road',
+    plans: [
+      { title: 'Checkout' },
+      { time: '8:15am', title: 'Amaya' },
+      { time: '11:21am', title: 'Choi-Nashes fly DL 2508', note: 'Delta, lands in Seattle 2:40pm' },
+      { time: '12:24pm', title: 'Giri-Nashes fly AS 3035', note: 'Alaska, lands in Sacramento 2:23pm' },
+    ],
+  },
 ];
 
 /** Today's date where the trip is, whatever time zone the phone is set to. */

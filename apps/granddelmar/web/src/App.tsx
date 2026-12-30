@@ -3,6 +3,7 @@ import { AccountMenu, BuildVersion } from '@stacks/web';
 import { manifest } from '../../api/manifest';
 import { dayId, dayNumber, days, tripDate, type Day } from './itinerary';
 import { HeroScene, Scene } from './scenes';
+import { useForecast, type DayWeather } from './weather';
 
 /** Today's trip date, kept right when the page is left open overnight or reopened from the background. */
 function useTripDate(): string {
@@ -19,7 +20,17 @@ function useTripDate(): string {
   return date;
 }
 
-function DaySection({ day, today }: { day: Day; today: boolean }) {
+function Weather({ weather }: { weather: DayWeather }) {
+  const { high, low, text, rain } = weather;
+  const temps = [high !== undefined && `High ${high}°`, low !== undefined && `Low ${low}°`, rain && `${rain}% rain`].filter(Boolean);
+  return (
+    <p className="weather">
+      <b>{high === undefined ? `Tonight: ${text}` : text}</b> <span>{temps.join(' · ')}</span>
+    </p>
+  );
+}
+
+function DaySection({ day, today, weather }: { day: Day; today: boolean; weather?: DayWeather }) {
   const id = dayId(day);
   return (
     <section id={id} className={`day ${day.theme}${today ? ' today' : ''}`} aria-labelledby={`${id}-title`}>
@@ -31,6 +42,7 @@ function DaySection({ day, today }: { day: Day; today: boolean }) {
           </h2>
           {today && <p className="today-flag">Today</p>}
         </div>
+        {weather && <Weather weather={weather} />}
         <ol>
           {day.plans.map((p, i) => (
             <li key={i} className={p.time ? undefined : 'untimed'}>
@@ -49,6 +61,7 @@ function DaySection({ day, today }: { day: Day; today: boolean }) {
 
 export function App() {
   const today = useTripDate();
+  const forecast = useForecast();
   const opened = useRef(false);
 
   // Open on today's plan, unless the link points at a day. Sunday is already just under the title.
@@ -84,12 +97,12 @@ export function App() {
       </nav>
       <main>
         {days.map((d) => (
-          <DaySection key={d.date} day={d} today={d.date === today} />
+          <DaySection key={d.date} day={d} today={d.date === today} weather={d.date >= today ? forecast[d.date] : undefined} />
         ))}
       </main>
       {/* Platform rule: the build is shown on every screen (tools/app-conformance). */}
       <footer className="foot">
-        <BuildVersion className="build" />
+        Forecast: National Weather Service · <BuildVersion className="build" />
       </footer>
     </div>
   );
