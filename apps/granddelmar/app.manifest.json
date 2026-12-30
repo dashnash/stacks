@@ -13,6 +13,7 @@
   "defaultRole": "MEMBER",
   "publicRoutes": ["/"],
   "modules": [],
+  "csp": { "connectSrc": ["https://api.weather.gov"] },
   "accountMenu": "standard",
   "owners": ["dashiell.nash@gmail.com"]
 }

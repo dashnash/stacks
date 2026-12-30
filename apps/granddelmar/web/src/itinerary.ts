@@ -2,7 +2,7 @@
 export type Theme = 'story' | 'beach' | 'bricks' | 'garden' | 'road';
 
 export interface Plan {
-  /** As it should read on the page; left out when no time was given. */
+  /** The left column, as it should read: a time, or a flight number. Left out when no time was given. */
   time?: string;
   title: string;
   note?: string;
@@ -50,7 +50,17 @@ export const days: Day[] = [
       { time: '5:30pm', title: 'Amaya' },
     ],
   },
-  { date: '2026-12-31', weekday: 'Thursday', theme: 'road', plans: [{ title: 'Checkout' }, { time: '8:15am', title: 'Amaya' }] },
+  {
+    date: '2026-12-31',
+    weekday: 'Thursday',
+    theme: 'road',
+    plans: [
+      { title: 'Checkout' },
+      { time: '8:15am', title: 'Amaya' },
+      { time: 'DL 2508', title: 'Choi-Nashes fly', note: 'Delta' },
+      { time: 'AS 3035', title: 'Giri-Nashes fly', note: 'Alaska Airlines' },
+    ],
+  },
 ];
 
 /** Today's date where the trip is, whatever time zone the phone is set to. */
