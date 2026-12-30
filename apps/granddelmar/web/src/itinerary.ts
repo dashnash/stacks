@@ -6,6 +6,8 @@ export interface Plan {
   time?: string;
   title: string;
   note?: string;
+  /** A page with live details, e.g. a flight's status. */
+  link?: { label: string; url: string };
 }
 
 export interface Day {
@@ -57,8 +59,19 @@ export const days: Day[] = [
     plans: [
       { title: 'Checkout' },
       { time: '8:15am', title: 'Amaya' },
-      { time: '11:21am', title: 'Choi-Nashes fly DL 2508', note: 'Delta, lands in Seattle 2:40pm' },
-      { time: '12:24pm', title: 'Giri-Nashes fly AS 3035', note: 'Alaska, lands in Sacramento 2:23pm' },
+      {
+        time: '11:21am',
+        title: 'Choi-Nashes fly DL 2508',
+        note: 'Delta, lands in Seattle 2:40pm',
+        // The flight number is used twice that day; flightId picks the leg out of San Diego.
+        link: { label: 'DL 2508 flight status', url: 'https://www.flightstats.com/v2/flight-tracker/DL/2508?year=2026&month=12&date=31&flightId=1427796510' },
+      },
+      {
+        time: '12:24pm',
+        title: 'Giri-Nashes fly AS 3035',
+        note: 'Alaska, lands in Sacramento 2:23pm',
+        link: { label: 'AS 3035 flight status', url: 'https://www.flightstats.com/v2/flight-tracker/AS/3035?year=2026&month=12&date=31&flightId=1427783385' },
+      },
     ],
   },
 ];

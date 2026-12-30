@@ -55,6 +55,13 @@
       "minutes": 1990.1,
       "filesChanged": 9,
       "note": "weather forecast, Thursday flights"
+    },
+    {
+      "step": "change",
+      "at": "2026-12-30T05:01:40.120Z",
+      "minutes": 84,
+      "filesChanged": 5,
+      "note": "flight status links"
     }
   ]
 }

@@ -41,7 +41,7 @@ describe(`${manifest.name} UI (on the demo backend)`, () => {
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     for (const d of days) {
       const items = within(screen.getByRole('region', { name: new RegExp(d.weekday) })).getAllByRole('listitem');
-      expect(items.map((li) => li.textContent)).toEqual(d.plans.map((p) => `${p.time ?? ''}${p.title}${p.note ?? ''}`));
+      expect(items.map((li) => li.textContent)).toEqual(d.plans.map((p) => `${p.time ?? ''}${p.title}${p.note ?? ''}${p.link?.label ?? ''}`));
     }
   });
 
@@ -51,6 +51,12 @@ describe(`${manifest.name} UI (on the demo backend)`, () => {
     expect(flag.closest('section')).toHaveAttribute('id', 'tuesday');
     expect(screen.getByRole('link', { name: 'Tuesday 29, today' })).toHaveAttribute('aria-current', 'date');
     expect(screen.getAllByRole('link').filter((a) => a.hasAttribute('aria-current'))).toHaveLength(1);
+  });
+
+  it('links each flight to its status page', async () => {
+    renderOn('2026-12-31T16:00:00Z');
+    expect(await screen.findByRole('link', { name: 'DL 2508 flight status' })).toHaveAttribute('href', expect.stringContaining('/DL/2508?year=2026&month=12&date=31'));
+    expect(screen.getByRole('link', { name: 'AS 3035 flight status' })).toHaveAttribute('href', expect.stringContaining('/AS/3035?year=2026&month=12&date=31'));
   });
 
   it('highlights nothing once the trip is over', async () => {
