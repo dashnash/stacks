@@ -50,6 +50,11 @@ function DaySection({ day, today, weather }: { day: Day; today: boolean; weather
               <span className="what">
                 {p.title}
                 {p.note && <span className="note">{p.note}</span>}
+                {p.link && (
+                  <a className="more" href={p.link.url} target="_blank" rel="noreferrer">
+                    {p.link.label}
+                  </a>
+                )}
               </span>
             </li>
           ))}

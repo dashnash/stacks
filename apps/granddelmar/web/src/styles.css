@@ -53,6 +53,7 @@ li { display: grid; grid-template-columns: 5.4em 1fr; gap: 12px; align-items: ba
 .time { font-weight: 700; color: var(--time); white-space: nowrap; }
 .what { font-size: 1.25rem; line-height: 1.2; }
 .note { display: block; margin-top: 3px; font-size: 1rem; }
+.more { display: inline-block; padding: 8px 0 6px; font-size: 1rem; font-weight: 700; color: var(--time); text-underline-offset: 3px; }
 .untimed { grid-template-columns: 1fr; }
 .untimed .what { font: 400 1.7rem/1.1 var(--display); }
 
